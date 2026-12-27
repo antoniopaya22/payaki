@@ -17,5 +17,9 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // Sin esto, en desarrollo la página se recarga sola la primera vez que se usa OpenSSL.
+    optimizeDeps: { include: ["openssl-wasm"] },
+    // Módulos que OpenSSL solo carga en Node; en el navegador no llega a pedirlos.
+    worker: { format: "es", rolldownOptions: { external: ["ws", "fs", "path", "crypto"] } },
   },
 });

@@ -8,6 +8,7 @@ orden: 3
 import Cadena from "../../components/Cadena.astro";
 import Inspector from "../../components/Inspector.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import { ruta } from "../../lib/rutas";
 
 Un certificado afirma que una clave pública pertenece a un nombre, y alguien firma esa afirmación.
 Comprobar la firma es fácil. Lo difícil es decidir si te fías de quien firma.
@@ -52,3 +53,10 @@ revocado. Cada fallo se arregla de una manera distinta, así que lee el motivo a
   No. Todas las firmas pueden ser correctas y aun así la cadena termina en alguien en quien no
   confías. Si bastara con enviar la raíz, cualquiera podría crear la suya y hacerse pasar por otra web.
 </Pregunta>
+
+## Ahora, sin pistas
+
+Aquí sabías qué estaba roto. En el ejercicio te toca encontrarlo: cada caso es nuevo y falla por una
+sola cosa, o por ninguna.
+
+<p><a class="boton" href={ruta("practicar/certificado/")}>Practicar con casos nuevos</a></p>

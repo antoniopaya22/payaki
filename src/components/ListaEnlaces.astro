@@ -1,5 +1,5 @@
 ---
-// Navegación completa: las lecciones y el resto de páginas. La usan el menú lateral y el del móvil.
+// Navegación completa: las lecciones, la práctica y el resto de páginas. La usan el menú lateral y el del móvil.
 import { leccionesOrdenadas } from "../lib/lecciones";
 import { ruta } from "../lib/rutas";
 
@@ -9,6 +9,7 @@ const grupos = [
     nombre: "Lecciones",
     enlaces: (await leccionesOrdenadas()).map(({ id, data }) => ({ texto: data.titulo, destino: ruta(`lecciones/${id}/`) })),
   },
+  { nombre: "Práctica", enlaces: [{ texto: "¿Es válido este certificado?", destino: ruta("practicar/certificado/") }] },
   { nombre: "Consulta", enlaces: [{ texto: "Glosario", destino: ruta("glosario/") }] },
 ];
 ---

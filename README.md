@@ -8,12 +8,13 @@ La web es estática: se publica en GitHub Pages y no tiene servidor, cuentas ni 
 
 ## Desarrollo
 
-Requiere Node 22.12 o posterior.
+Requiere Node 22.18 o posterior.
 
 ```bash
 npm install
 npm run dev      # http://localhost:4321
 npm run check    # tipos y contenido
+npm test         # casos del ejercicio, comprobados con OpenSSL
 npm run build    # genera dist/
 ```
 
@@ -34,6 +35,18 @@ orden: 1
 Los componentes que se pueden usar dentro están en `src/components/`, y los colores, en
 `src/styles/global.css`. La página [Sistema de diseño](https://antoniopaya22.github.io/payaki/diseno/)
 los enseña todos.
+
+## El ejercicio de certificados
+
+`src/practica/` crea los casos de «¿Es válido este certificado?»:
+
+- `caso.ts` saca un caso completo de un código de cuatro caracteres.
+- `revisa.ts` hace las ocho comprobaciones y explica cada una.
+- `openssl.ts` convierte el caso en certificados reales y llama a `openssl verify`. En la web se ejecuta
+  con [openssl-wasm](https://github.com/engineeringstuff/openssl-wasm).
+
+Las pruebas exigen que las tres partes coincidan en todas las variantes. Si cambias el generador,
+cambiarán los casos de los códigos que ya se hayan compartido.
 
 ## Publicación
 

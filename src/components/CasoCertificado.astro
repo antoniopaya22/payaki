@@ -1,0 +1,444 @@
+---
+// Ejercicio: un caso nuevo cada vez, con el veredicto y el motivo a cargo de quien practica.
+// El caso se dibuja en el navegador a partir de su código (src/practica/).
+import { ruta } from "../lib/rutas";
+import { motivos } from "../practica/caso";
+import Estado from "./Estado.astro";
+
+const ficha =
+  "cursor-pointer rounded-full bg-relleno px-4 py-2.5 leading-snug font-medium hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca has-disabled:cursor-default has-disabled:not-has-checked:opacity-55 has-disabled:not-has-checked:hover:bg-relleno";
+---
+
+<caso-certificado class="block">
+  <noscript>
+    <p class="mb-5 rounded-2xl bg-tarjeta p-6">Los casos se crean en tu navegador, así que este ejercicio necesita JavaScript.</p>
+  </noscript>
+
+  <section aria-label="El caso" class="@container min-h-[34rem] overflow-hidden rounded-3xl bg-tarjeta">
+    <div class="flex min-h-12 items-center justify-between gap-x-3 gap-y-1 bg-relleno px-5 py-2 max-sm:flex-col max-sm:items-stretch max-sm:py-3">
+      <span class="flex w-24 gap-2 max-sm:hidden" aria-hidden="true">
+        {[1, 2, 3].map(() => <span class="size-2.5 rounded-full bg-tinta/20" />)}
+      </span>
+      <p class="min-w-0 rounded-full bg-tarjeta px-5 py-1 text-center text-sm break-words">
+        <span class="sr-only">Visitas&nbsp;</span><span class="text-suave">https://</span><span data-sitio class="font-semibold"></span>
+      </p>
+      <p class="shrink-0 text-sm text-suave max-sm:text-center sm:w-24 sm:text-right">
+        Caso <span data-codigo class="font-mono font-medium text-tinta"></span>
+      </p>
+    </div>
+
+    <div class="grid @3xl:grid-cols-[19rem_1fr]">
+      <div class="sobre-bloque bg-bloque p-5 text-white @3xl:p-6">
+        <p class="text-sm text-white/75">Hoy es</p>
+        <p data-hoy class="font-titulo text-xl font-bold tracking-[-0.02em]"></p>
+        <fieldset class="mt-5">
+          <legend class="text-sm text-white/75">Te envía la web</legend>
+          <div data-enviados class="mt-2 grid gap-2 @xl:@max-3xl:grid-cols-3"></div>
+        </fieldset>
+        <fieldset class="mt-5">
+          <legend class="text-sm text-white/75">Ya está en tu equipo</legend>
+          <div data-equipo class="mt-2 grid grid-cols-2 gap-2 @xl:@max-3xl:grid-cols-4"></div>
+        </fieldset>
+      </div>
+      <div data-fichas class="grid p-5 @3xl:px-9 @3xl:py-7"></div>
+    </div>
+  </section>
+
+  <form data-respuesta class="mt-5 rounded-3xl bg-tarjeta p-5 sm:p-8">
+    <fieldset data-decision>
+      <legend class="font-titulo text-[1.6rem] leading-tight font-bold tracking-[-0.025em]">¿Aceptas el certificado?</legend>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <label class={ficha}><input type="radio" name="veredicto" value="si" required class="sr-only" />Sí, es válido</label>
+        <label class={ficha}><input type="radio" name="veredicto" value="no" class="sr-only" />No, algo falla</label>
+      </div>
+    </fieldset>
+    <fieldset data-motivos hidden disabled class="mt-7">
+      <legend class="font-titulo text-xl font-bold tracking-[-0.02em]">¿Qué falla?</legend>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {
+          Object.entries(motivos).map(([motivo, texto], i) => (
+            <label class={ficha}>
+              <input type="radio" name="motivo" value={motivo} required={i === 0} class="sr-only" />
+              {texto}
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+    <button class="boton mt-7">Comprobar</button>
+  </form>
+
+  <section data-resultado aria-labelledby="titulo-resultado" hidden class="mt-5 grid gap-5">
+    <div class="rounded-3xl bg-tarjeta p-5 sm:p-8">
+      <h2 id="titulo-resultado" tabindex="-1" class="text-3xl outline-none md:text-4xl"></h2>
+      <dl data-explicacion class="mt-5 grid max-w-3xl gap-5"></dl>
+      <button type="button" data-otro class="boton mt-7">Otro caso</button>
+      <details class="group mt-7 border-t border-relleno pt-5">
+        <summary class="w-fit rounded-md font-semibold text-marca">Ver las ocho comprobaciones</summary>
+        <ul data-comprobaciones class="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2"></ul>
+      </details>
+    </div>
+
+    <div class="sobre-bloque rounded-3xl bg-bloque p-5 text-white sm:p-8">
+      <h2 class="text-2xl">Lo que dice OpenSSL</h2>
+      <p data-openssl-estado role="status" class="mt-2 max-w-3xl text-white/80"></p>
+      <div data-openssl hidden>
+        <pre data-consola class="mt-5 rounded-2xl bg-bloque-2 p-5 font-mono text-[0.8rem] leading-relaxed break-words whitespace-pre-wrap sm:text-[0.9rem]"></pre>
+        <p class="mt-5 max-w-3xl text-white/80">
+          Puedes repetirlo en tu terminal con estos archivos. <code class="font-mono text-[0.9em]">-attime</code> le dice a
+          OpenSSL que hoy es el día del caso.
+        </p>
+        <ul data-archivos class="mt-3 flex flex-wrap gap-2"></ul>
+        <p class="mt-5 text-sm text-white/75">
+          OpenSSL 3.5.10, con <a class="rounded-md underline underline-offset-4 hover:text-lima" href={ruta("licencias/openssl.txt")}>licencia Apache 2.0</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="mt-5 grid gap-5 lg:grid-cols-[1.7fr_1fr]">
+    <section class="rounded-3xl bg-tarjeta p-5 sm:p-8" aria-labelledby="titulo-progreso">
+      <h2 id="titulo-progreso" class="text-2xl">Lo que ya reconoces</h2>
+      <p class="mt-2 text-suave">
+        Cada punto es un acierto seguido. Lo que peor llevas sale más a menudo. Solo se guarda en este navegador.
+      </p>
+      <ul data-progreso class="mt-5 grid gap-x-8 gap-y-2.5 sm:grid-cols-2"></ul>
+      <button type="button" data-borrar class="enlace mt-5 rounded-md">Empezar de cero</button>
+    </section>
+    <section class="rounded-3xl bg-tarjeta p-5 sm:p-8" aria-labelledby="titulo-codigo">
+      <h2 id="titulo-codigo" class="text-2xl">Comparte este caso</h2>
+      <p class="mt-2 text-suave">Con el mismo código, a cualquiera le sale el mismo caso.</p>
+      <button type="button" data-copiar class="boton boton-2 mt-4 w-full bg-relleno! hover:bg-claro!">Copiar el enlace</button>
+      <form class="mt-6">
+        <label for="codigo" class="font-semibold">Abrir otro código</label>
+        <div class="mt-2 flex gap-2">
+          <input
+            id="codigo"
+            name="caso"
+            required
+            maxlength="4"
+            pattern="[2-9B-DF-HJKMNP-TV-Zb-df-hjkmnp-tv-z]{4}"
+            title="Cuatro letras o números, sin vocales"
+            placeholder="K7F2"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            class="h-12 w-full min-w-0 rounded-xl bg-relleno px-4 font-mono text-lg uppercase placeholder:text-suave"
+          />
+          <button class="boton boton-2 bg-relleno! hover:bg-claro!">Abrir</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <template data-icono="valido"><Estado tipo="valido" /></template>
+  <template data-icono="invalido"><Estado tipo="invalido" /></template>
+  <template data-icono="duda"><Estado tipo="duda" /></template>
+</caso-certificado>
+
+<script>
+  import { creaCaso, leeCodigo, motivos, siguienteCodigo, usos, type Caso, type Certificado, type Motivo, type Respuesta } from "../practica/caso";
+  import type { Mensaje } from "../practica/openssl.worker";
+  import { fecha, firmante, lista, nombreDe, remedios, revisa, type Comprobacion } from "../practica/revisa";
+
+  type Hijo = Node | string;
+  const crea = <K extends keyof HTMLElementTagNameMap>(etiqueta: K, clase: string, ...hijos: Hijo[]) => {
+    const elemento = document.createElement(etiqueta);
+    elemento.className = clase;
+    elemento.append(...hijos);
+    return elemento;
+  };
+
+  const GUARDADO = "payaki:certificado";
+  const respuestas: Record<Respuesta, string> = { ...motivos, valido: "Es válido" };
+  type Aciertos = Partial<Record<Respuesta, number>>;
+
+  class CasoCertificado extends HTMLElement {
+    caso!: Caso;
+    trabajador?: Worker;
+    pedido = "";
+    enlaces: string[] = [];
+    aciertos: Aciertos = {};
+
+    pieza = <T extends HTMLElement>(nombre: string) => this.querySelector<T>(`[data-${nombre}]`)!;
+
+    connectedCallback() {
+      try {
+        const guardado = JSON.parse(localStorage.getItem(GUARDADO) ?? "{}");
+        for (const r of Object.keys(respuestas) as Respuesta[]) {
+          if ([1, 2, 3].includes(guardado?.[r])) this.aciertos[r] = guardado[r];
+        }
+      } catch {}
+      this.pintaProgreso();
+
+      const desdeLaDireccion = () => leeCodigo(new URLSearchParams(location.search).get("caso"));
+      const inicial = desdeLaDireccion() ?? siguienteCodigo(this.aciertos);
+      history.replaceState(null, "", `?caso=${inicial}`);
+      this.abre(inicial);
+      addEventListener("popstate", () => {
+        const codigo = desdeLaDireccion();
+        if (codigo && codigo !== this.caso.codigo) this.abre(codigo);
+      });
+
+      this.pieza("enviados").closest("section")!.addEventListener("change", (e) => {
+        const elegida = (e.target as HTMLInputElement).value;
+        for (const ficha of this.pieza("fichas").children) ficha.classList.toggle("invisible", (ficha as HTMLElement).dataset.id !== elegida);
+      });
+
+      const formulario = this.pieza<HTMLFormElement>("respuesta");
+      const porque = this.pieza<HTMLFieldSetElement>("motivos");
+      formulario.addEventListener("change", () => {
+        porque.hidden = porque.disabled = new FormData(formulario).get("veredicto") !== "no";
+        this.pideVeredicto(); // así suele estar listo cuando se pulsa «Comprobar»
+      });
+      formulario.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const datos = new FormData(formulario);
+        this.corrige(datos.get("veredicto") === "si" ? "valido" : (datos.get("motivo") as Motivo));
+      });
+
+      this.pieza("otro").addEventListener("click", () => {
+        const codigo = siguienteCodigo(this.aciertos);
+        history.pushState(null, "", `?caso=${codigo}`);
+        this.abre(codigo);
+        this.scrollIntoView();
+        this.querySelector<HTMLInputElement>("[data-enviados] input")!.focus({ preventScroll: true });
+      });
+      this.pieza("borrar").addEventListener("click", () => {
+        this.aciertos = {};
+        this.guarda();
+      });
+      this.pieza("copiar").addEventListener("click", async (e) => {
+        const boton = e.currentTarget as HTMLElement;
+        const texto = await navigator.clipboard.writeText(location.href).then(
+          () => "Enlace copiado",
+          () => "No se ha podido copiar",
+        );
+        boton.textContent = texto;
+        setTimeout(() => (boton.textContent = "Copiar el enlace"), 2500);
+      });
+    }
+
+    abre(codigo: string) {
+      const caso = (this.caso = creaCaso(codigo));
+      this.pieza("sitio").textContent = caso.sitio;
+      this.pieza("codigo").textContent = codigo;
+      this.pieza("hoy").textContent = fecha(caso.hoy);
+
+      const boton = (id: string, texto: string, nota: string) => {
+        const radio = crea("input", "sr-only");
+        Object.assign(radio, { type: "radio", name: "pieza", value: id, checked: id === "web" });
+        return crea(
+          "label",
+          "cursor-pointer rounded-xl bg-bloque-2 px-3.5 py-2.5 text-[0.95rem] leading-snug hover:outline-2 hover:outline-white/35 has-checked:bg-lima has-checked:text-botella has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-lima",
+          radio,
+          crea("span", "block font-semibold break-words", texto),
+          crea("span", "block text-sm", nota),
+        );
+      };
+      // Si la web envía también una raíz instalada, es el mismo certificado en dos sitios.
+      this.pieza("enviados").replaceChildren(...caso.enviados.map((c, i) => boton(i ? `enviado-${c.id}` : c.id, c.nombre, i ? "Certificado adjunto" : "Certificado de la web")));
+      this.pieza("equipo").replaceChildren(
+        ...caso.raices.map((c) => boton(c.id, c.nombre, "Raíz")),
+        ...(caso.revocados ? [boton("lista", "Anulados", "Lista (CRL)")] : []),
+      );
+      this.pieza("fichas").replaceChildren(
+        ...caso.enviados.map((c, i) => this.ficha(i ? `enviado-${c.id}` : c.id, c)),
+        ...caso.raices.map((c) => this.ficha(c.id, c)),
+        ...(caso.revocados ? [this.listaDeRevocacion(caso.revocados)] : []),
+      );
+
+      this.pieza<HTMLFormElement>("respuesta").reset();
+      this.pieza<HTMLFieldSetElement>("decision").disabled = false;
+      const porque = this.pieza<HTMLFieldSetElement>("motivos");
+      porque.hidden = porque.disabled = true;
+      this.querySelector<HTMLElement>("[data-respuesta] button")!.hidden = false;
+      this.pieza("resultado").hidden = true;
+      this.querySelector("details")!.open = false;
+      this.pieza("openssl").hidden = true;
+      this.pieza("openssl-estado").textContent = "OpenSSL está creando estos certificados en tu navegador…";
+      this.enlaces.splice(0).forEach(URL.revokeObjectURL);
+    }
+
+    panel(id: string, titulo: string, ...hijos: Hijo[]) {
+      const panel = crea("div", `[grid-area:1/1] ${id === "web" ? "" : "invisible"}`, crea("h2", "text-[1.6rem] break-words", titulo), ...hijos);
+      panel.dataset.id = id;
+      return panel;
+    }
+
+    /** Los datos de un certificado, sin decir si están bien o mal. */
+    ficha(id: string, c: Certificado) {
+      const quien = `«${nombreDe(this.caso, c.emisor)}»`;
+      const propia = c.emisor === c.id;
+      const firma = c.hastaOriginal
+        ? `No encaja con la clave de ${quien}`
+        : propia
+          ? "Encaja con su propia clave"
+          : firmante(this.caso, c)
+            ? `Encaja con la clave de ${quien}`
+            : `Sin comprobar: no tienes el certificado de ${quien}`;
+      const codigo = (texto: string) => crea("span", "block font-mono text-[0.95em] break-words", texto);
+      const filas: [string, string, ...Hijo[]][] = [
+        ["Nombre común", "CN", codigo(c.nombre)],
+        ...(c.nombres ? [["Nombres alternativos", "subjectAltName", ...c.nombres.map(codigo)] as [string, string, ...Hijo[]]] : []),
+        ["Lo firma", "issuer", propia ? `${quien}, él mismo` : quien],
+        ["Plazo", "notBefore, notAfter", `Del ${fecha(c.desde)} al ${fecha(c.hasta)}`],
+        ...(c.usos ? [["Sirve para", "extendedKeyUsage", lista(c.usos.map((u) => usos[u]))] as [string, string, string]] : []),
+        ["¿Es una CA?", "basicConstraints", c.esCA ? "Sí" : "No"],
+        ["Número de serie", "serialNumber", codigo(c.serie)],
+        ["Firma", "signature", firma],
+      ];
+      return this.panel(
+        id,
+        c.nombre,
+        crea(
+          "dl",
+          "mt-4 grid divide-y divide-relleno",
+          ...filas.map(([nombre, campo, ...valor]) =>
+            crea(
+              "div",
+              "grid gap-x-6 py-2.5 leading-snug @xl:grid-cols-[11.5rem_1fr]",
+              crea("dt", "font-semibold", nombre, crea("span", "block font-mono text-[0.8rem] font-normal text-suave", campo)),
+              crea("dd", "min-w-0", ...valor),
+            ),
+          ),
+        ),
+      );
+    }
+
+    listaDeRevocacion({ emisor, series }: NonNullable<Caso["revocados"]>) {
+      return this.panel(
+        "lista",
+        "Certificados anulados",
+        crea("p", "mt-2 text-suave", `Lista de revocación (CRL) de «${nombreDe(this.caso, emisor)}». Publica los números de serie que ya no valen.`),
+        crea(
+          "ul",
+          "mt-4 grid divide-y divide-relleno",
+          ...series.map((r) =>
+            crea("li", "py-2.5 leading-snug", crea("span", "block font-mono text-[0.95em] break-words", r.serie), crea("span", "text-suave", `Anulado el ${fecha(r.fecha)}`)),
+          ),
+        ),
+      );
+    }
+
+    renglon({ tipo, texto }: Comprobacion, titulo: string, etiqueta: "li" | "div") {
+      const icono = this.querySelector<HTMLTemplateElement>(`template[data-icono=${tipo}]`)!.content.cloneNode(true);
+      const [nombre, valor] = etiqueta === "li" ? (["span", "span"] as const) : (["dt", "dd"] as const);
+      const cuerpo = [crea(nombre, "block font-semibold", titulo), crea(valor, "block", texto)];
+      if (etiqueta === "div") cuerpo[0].prepend(icono);
+      return etiqueta === "li"
+        ? crea("li", "flex gap-3.5 leading-normal", icono, crea("span", "min-w-0", ...cuerpo))
+        : crea("div", "relative pl-9.5 leading-normal [&_svg]:absolute [&_svg]:left-0", ...cuerpo);
+    }
+
+    corrige(elegida: Respuesta) {
+      const { caso } = this;
+      const correcta = caso.respuesta;
+      const acierto = elegida === correcta;
+      const comprobaciones = revisa(caso);
+
+      const texto = respuestas[correcta];
+      this.querySelector("#titulo-resultado")!.replaceChildren(
+        acierto ? "Has acertado: " : "No es eso: ",
+        crea("em", "", `${texto[0].toLowerCase()}${texto.slice(1)}.`),
+      );
+      const explicacion: HTMLElement[] = [];
+      if (!acierto && elegida !== "valido") explicacion.push(this.renglon(comprobaciones[elegida], `«${motivos[elegida]}» no es el problema`, "div"));
+      explicacion.push(
+        correcta === "valido"
+          ? this.renglon({ tipo: "valido", texto: "Las ocho comprobaciones salen bien. Las tienes más abajo, una a una." }, "No falla nada", "div")
+          : this.renglon(comprobaciones[correcta], "Lo que falla", "div"),
+        crea("div", "pl-9.5 leading-normal", crea("dt", "font-semibold", correcta === "valido" ? "Ojo" : "Qué hay que hacer"), crea("dd", "", remedios[correcta])),
+      );
+      this.pieza("explicacion").replaceChildren(...explicacion);
+
+      const nombres: Record<Motivo, string> = {
+        plazo: "Plazo",
+        nombre: "Nombre",
+        raiz: "Raíz de confianza",
+        intermedia: "Cadena completa",
+        firma: "Firmas",
+        ca: "Quien firma es una CA",
+        uso: "Uso",
+        revocado: "Revocación",
+      };
+      this.pieza("comprobaciones").replaceChildren(
+        ...(Object.keys(nombres) as Motivo[]).map((m) => this.renglon(comprobaciones[m], nombres[m], "li")),
+      );
+
+      this.pieza<HTMLFieldSetElement>("decision").disabled = this.pieza<HTMLFieldSetElement>("motivos").disabled = true;
+      this.querySelector<HTMLElement>("[data-respuesta] button")!.hidden = true;
+      this.pieza("resultado").hidden = false;
+      const titulo = this.querySelector<HTMLElement>("#titulo-resultado")!;
+      titulo.focus({ preventScroll: true });
+      titulo.scrollIntoView({ block: "center" });
+
+      this.aciertos[correcta] = acierto ? Math.min(3, (this.aciertos[correcta] ?? 0) + 1) : 0;
+      this.guarda();
+      this.pideVeredicto();
+    }
+
+    guarda() {
+      try {
+        localStorage.setItem(GUARDADO, JSON.stringify(this.aciertos));
+      } catch {}
+      this.pintaProgreso();
+    }
+
+    pintaProgreso() {
+      this.pieza("progreso").replaceChildren(
+        ...(Object.keys(respuestas) as Respuesta[]).map((r) => {
+          const n = this.aciertos[r] ?? 0;
+          const puntos = crea("span", "flex shrink-0 gap-1.5", ...[1, 2, 3].map((i) => crea("span", `size-3 rounded-full ${i <= n ? "bg-marca" : "bg-claro"}`)));
+          puntos.ariaHidden = "true";
+          return crea("li", "flex items-center justify-between gap-3 leading-snug", respuestas[r], crea("span", "sr-only", `: ${n} de 3`), puntos);
+        }),
+      );
+    }
+
+    /** Pide a OpenSSL que cree y compruebe este caso. La primera vez lo descarga (1,4 MB). */
+    pideVeredicto() {
+      const { codigo } = this.caso;
+      if (this.pedido === codigo) return;
+      this.pedido = codigo;
+      if (!this.trabajador) {
+        this.trabajador = new Worker(new URL("../practica/openssl.worker.ts", import.meta.url), { type: "module" });
+        this.trabajador.addEventListener("message", ({ data }: MessageEvent<Mensaje>) => this.pintaVeredicto(data));
+        this.trabajador.addEventListener("error", (e) => this.pintaVeredicto({ codigo: this.pedido, fallo: e.message }));
+      }
+      this.trabajador.postMessage(codigo);
+    }
+
+    pintaVeredicto(mensaje: Mensaje) {
+      if (mensaje.codigo !== this.caso.codigo) return;
+      const estado = this.pieza("openssl-estado");
+      if ("fallo" in mensaje) {
+        console.warn(mensaje.fallo);
+        this.pedido = "";
+        estado.textContent = "OpenSSL no se ha podido cargar en este navegador. La explicación de arriba no depende de él.";
+        return;
+      }
+      const { veredicto, coincide } = mensaje;
+      estado.textContent = !coincide
+        ? `OpenSSL no coincide con la explicación de arriba. Es un fallo de esta web: avisa del caso ${mensaje.codigo}.`
+        : veredicto.error === 0
+          ? "Ha creado estos certificados en tu navegador, los ha comprobado y los acepta."
+          : veredicto.error === 20
+            ? "Ha creado estos certificados en tu navegador y rechaza el de la web. Da el mismo error, el 20, cuando falta una intermedia y cuando no conoce la raíz: solo sabe que no encuentra a quien firma."
+            : `Ha creado estos certificados en tu navegador y rechaza el de la web con el error ${veredicto.error}.`;
+      const comando = veredicto.comando.replace(/ (?=-|web\.pem$)/g, " \\\n  ");
+      this.pieza("consola").replaceChildren(crea("span", "text-lima", "$ "), comando, "\n\n", crea("span", "text-white/80", veredicto.salida));
+      this.pieza("archivos").replaceChildren(
+        ...veredicto.archivos.map(({ nombre, contenido }) => {
+          const enlace = crea("a", "block rounded-full bg-bloque-2 px-4 py-2 font-mono text-[0.9rem] hover:outline-2 hover:outline-white/35", nombre);
+          enlace.href = URL.createObjectURL(new Blob([contenido], { type: "application/x-pem-file" }));
+          enlace.download = nombre;
+          this.enlaces.push(enlace.href);
+          return crea("li", "", enlace);
+        }),
+      );
+      this.pieza("openssl").hidden = false;
+    }
+  }
+  customElements.define("caso-certificado", CasoCertificado);
+</script>

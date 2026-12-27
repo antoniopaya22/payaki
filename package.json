@@ -4,11 +4,12 @@
   "type": "module",
   "version": "0.1.0",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "dev": "astro dev",
     "check": "astro check",
+    "test": "node --test \"pruebas/*.test.ts\"",
     "build": "astro build",
     "preview": "astro preview"
   },
@@ -19,6 +20,7 @@
     "@fontsource-variable/geist-mono": "^6.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.3",
+    "openssl-wasm": "3.5.10",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
