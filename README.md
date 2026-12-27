@@ -84,6 +84,13 @@ no va en la página, va su huella.
 Las pruebas exigen que la solución funcione, que al abrirlo no esté resuelto y que los errores típicos de
 `pruebas/torpezas-en-retos.ts` se expliquen.
 
+## El simulacro
+
+`src/practica/preguntas.ts` tiene las preguntas. La primera respuesta es la buena, y al salir se cambian de orden.
+Cada una apunta al apartado donde está explicada, y de ahí sale su tema. `simulacro.ts` las sortea (una por tema
+como poco, y antes las que no han salido) y las corrige. Las pruebas vigilan que todos los apartados tengan alguna
+y que la buena no se adivine por ser la más larga.
+
 ## Las fichas y las cuentas
 
 - `barajas.ts` tiene las fichas: una situación, la respuesta y su porqué. Las falladas vuelven a salir y se

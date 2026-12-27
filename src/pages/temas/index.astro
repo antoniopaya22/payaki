@@ -24,6 +24,11 @@ const temas = await recorrido();
           <a data-venga class="boton" href={temas[0].paradas[0].destino}>Venga</a>
         </div>
       </section>
+      <section aria-labelledby="simulacro" class="rounded-3xl bg-lima p-7 text-botella">
+        <h2 id="simulacro" class="text-2xl">¿Ya te lo sabes?</h2>
+        <p class="mt-2 mb-4 leading-snug">Diez preguntas en media hora, sin apuntes. Al final sale qué tema llevas peor.</p>
+        <a class="boton boton-botella" href={ruta("simulacro/")}>Hacer un simulacro</a>
+      </section>
       <section aria-labelledby="archivos" class="max-lg:hidden rounded-3xl bg-tarjeta p-7">
         <h2 id="archivos" class="text-2xl">Tu avance</h2>
         <p class="mt-2 mb-3.5 leading-snug text-suave">Se guarda en este navegador. Si cambias de ordenador, llévatelo.</p>

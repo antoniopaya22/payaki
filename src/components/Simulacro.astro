@@ -1,0 +1,324 @@
+---
+// Diez preguntas contra el reloj. Hasta el final no se dice nada, y entonces sale qué tema va flojo.
+import type { CollectionEntry } from "astro:content";
+import { ruta } from "../lib/rutas";
+import { temas } from "../practica/laboratorios/todos";
+import { preguntas } from "../practica/preguntas";
+import { CUANTAS, idDe, MINUTOS } from "../practica/simulacro";
+import Codigo from "./Codigo.astro";
+import Estado from "./Estado.astro";
+
+interface Props {
+  apartados: CollectionEntry<"apartados">[];
+}
+
+const { apartados } = Astro.props;
+const letrero = [
+  [CUANTAS, "preguntas"],
+  [MINUTOS, "minutos"],
+  [0, "apuntes"],
+] as const;
+---
+
+<simulacro-pki class="block">
+  <div data-antes class="grid items-start gap-4 lg:grid-cols-[1fr_21.5rem]">
+    <section aria-label="Cómo es" class="sobre-bloque rounded-3xl bg-bloque p-7 text-white sm:p-10">
+      <dl class="flex flex-wrap gap-x-10 gap-y-4">
+        {
+          letrero.map(([numero, que]) => (
+            <div class="flex flex-col-reverse">
+              <dt class="text-white/80">{que}</dt>
+              <dd class="font-titulo text-6xl leading-none font-bold tracking-[-0.04em] text-lima sm:text-7xl">{numero}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p class="mt-7 max-w-xl text-lg leading-normal">
+        Sale una de cada tema, como poco. Puedes ir y volver entre ellas, y dejar alguna en blanco, que cuenta como fallo. Si has acertado o no, te lo digo al final.
+      </p>
+      <button type="button" data-empieza class="boton mt-6">Empezar</button>
+      <noscript><p class="mt-4">El simulacro necesita JavaScript.</p></noscript>
+    </section>
+    <section data-anteriores hidden aria-labelledby="anteriores" class="rounded-3xl bg-tarjeta p-7">
+      <h2 id="anteriores" class="text-2xl">Los que llevas</h2>
+      <ul data-lista class="mt-3 grid gap-1.5"></ul>
+      <p data-flojo hidden class="mt-4 leading-snug text-suave">Lo que más se te resiste es <a class="enlace" href={ruta("temas/")}></a>.</p>
+    </section>
+  </div>
+
+  <form data-durante hidden class="max-w-3xl">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <ol data-numeros class="flex grow gap-1.5 max-sm:order-1 max-sm:basis-full" aria-label="Preguntas">
+        {
+          Array.from({ length: CUANTAS }, (_, i) => (
+            <li class="flex-1">
+              <button type="button" data-ir={i} class="h-11 w-full rounded-xl bg-relleno font-semibold tabular-nums hover:bg-claro data-contestada:bg-claro aria-[current]:bg-lima! aria-[current]:text-botella">{i + 1}</button>
+            </li>
+          ))
+        }
+      </ol>
+      <p role="timer" class="font-titulo text-2xl font-bold tabular-nums"><span class="sr-only">Quedan </span><span data-tiempo>{MINUTOS} min</span></p>
+    </div>
+
+    <div data-hoja class="mt-5">
+      {
+        preguntas.map(({ apartado, texto, respuestas, porque }) => {
+          const id = idDe(texto);
+          const { data } = apartados.find((a) => a.id === apartado)!;
+          return (
+            <fieldset data-pregunta={id} data-tema={data.tema} data-apartado={data.titulo} data-destino={ruta(`temas/${apartado}/`)} hidden>
+              <legend class="grid min-h-44 w-full content-center rounded-3xl bg-bloque p-6 font-titulo text-2xl leading-snug font-bold tracking-[-0.02em] text-balance text-white sm:p-9 [&_code]:bg-bloque-2">
+                <span data-enunciado><Codigo texto={texto} /></span>
+              </legend>
+              <div data-respuestas class="mt-3 grid gap-2.5">
+                {respuestas.map((respuesta, n) => (
+                  <label class="relative flex min-h-14 cursor-pointer items-center rounded-2xl bg-tarjeta px-5 py-3 text-lg leading-snug hover:bg-claro has-checked:bg-lima has-checked:text-botella has-checked:[&_code]:bg-white/50 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
+                    <input type="radio" name={id} value={n} class="sr-only" />
+                    <span><Codigo texto={respuesta} /></span>
+                  </label>
+                ))}
+              </div>
+              <p data-porque hidden><Codigo texto={porque} /></p>
+            </fieldset>
+          );
+        })
+      }
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center gap-2.5">
+      <button type="submit" data-siguiente class="boton">Siguiente</button>
+      <button type="button" data-anterior class="boton boton-2">Anterior</button>
+      <button type="button" data-entrega class="boton boton-botella ml-auto">Entregar</button>
+    </div>
+    <p data-aviso role="status" class="mt-4 empty:hidden"></p>
+    <p class="mt-6 text-suave"><button type="button" data-deja class="enlace rounded-md">Dejarlo para otro día</button></p>
+  </form>
+
+  <div data-despues hidden>
+    <div class="grid items-start gap-4 lg:grid-cols-[1fr_21.5rem]">
+      <section class="rounded-3xl bg-lima p-7 text-botella sm:p-10">
+        <h2 data-nota tabindex="-1" class="text-6xl outline-none sm:text-7xl"></h2>
+        <p data-moraleja class="mt-4 max-w-xl text-lg leading-normal"></p>
+        <button type="button" data-otro class="boton boton-botella mt-6">Hacer otro</button>
+      </section>
+      <section aria-labelledby="por-temas" class="rounded-3xl bg-tarjeta p-7">
+        <h2 id="por-temas" class="text-2xl">Por temas</h2>
+        <ul class="mt-3 grid gap-1">
+          {
+            temas.map(({ id, titulo }) => (
+              <li data-fila={id} class="flex items-center justify-between gap-3">
+                <a class="enlace leading-snug" href={ruta(`temas/#${id}`)}>{titulo}</a>
+                <span data-iconos class="flex shrink-0 gap-1 py-1.5"></span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+    <h2 class="mt-10 px-1 text-3xl">Una por una</h2>
+    <ul data-correccion class="mt-4 grid gap-2.5"></ul>
+  </div>
+
+  <template data-bien><Estado tipo="valido" /></template>
+  <template data-mal><Estado tipo="invalido" /></template>
+  <template data-corregida>
+    <li>
+      <details class="group rounded-3xl bg-tarjeta">
+        <summary class="flex cursor-pointer list-none items-start gap-4 rounded-3xl p-5 text-lg leading-snug font-semibold hover:bg-claro sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span data-icono class="mt-0.5"></span><span data-que></span>
+        </summary>
+        <div class="grid gap-2 px-5 pb-6 leading-normal sm:pr-6 sm:pl-16">
+          <p data-tuya class="text-suave">Has contestado: <span></span></p>
+          <p>La buena: <strong data-buena class="font-semibold"></strong></p>
+          <p data-explica></p>
+          <p>Está en <a data-donde class="enlace"></a>.</p>
+        </div>
+      </details>
+    </li>
+  </template>
+</simulacro-pki>
+
+<script>
+  import { borra, guarda, lee } from "../practica/guardado";
+  import { corrige, empieza, flojo, MINUTOS, sortea, tiempo, type EnMarcha, type Hecho } from "../practica/simulacro";
+
+  class SimulacroPki extends HTMLElement {
+    uno = <T extends HTMLElement>(cual: string, donde: ParentNode = this) => donde.querySelector<T>(cual)!;
+    preguntas = new Map([...this.querySelectorAll<HTMLFieldSetElement>("[data-pregunta]")].map((p) => [p.dataset.pregunta!, p]));
+    marcha?: EnMarcha;
+    puesto = 0;
+    reloj = 0;
+    avisado = false;
+
+    connectedCallback() {
+      this.uno("[data-empieza]").addEventListener("click", () => this.empieza());
+      this.uno("[data-otro]").addEventListener("click", () => this.empieza());
+      this.uno("form").addEventListener("submit", (e) => (e.preventDefault(), this.ve(this.puesto + 1)));
+      this.uno("[data-anterior]").addEventListener("click", () => this.ve(this.puesto - 1));
+      this.uno("[data-numeros]").addEventListener("click", (e) => {
+        const boton = (e.target as HTMLElement).closest<HTMLElement>("[data-ir]");
+        if (boton) this.ve(Number(boton.dataset.ir));
+      });
+      this.uno("[data-hoja]").addEventListener("change", (e) => {
+        this.marcha!.elegidas[this.puesto] = Number((e.target as HTMLInputElement).value);
+        guarda("simulacro", this.marcha);
+        this.pinta();
+      });
+      this.uno("[data-entrega]").addEventListener("click", () => this.entrega());
+      this.uno("[data-deja]").addEventListener("click", () => {
+        if (!confirm("Se pierde lo que llevas contestado. ¿Lo dejas?")) return;
+        this.para();
+        this.ensena("antes");
+      });
+
+      const guardada = lee<EnMarcha>("simulacro");
+      // Si las preguntas han cambiado desde entonces, no se puede seguir.
+      if (guardada?.ids.every((id) => this.preguntas.has(id))) this.sigue(guardada, guardada.elegidas.findIndex((e) => e === null));
+      else this.ensena("antes");
+    }
+
+    ensena(que: "antes" | "durante" | "despues") {
+      for (const parte of ["antes", "durante", "despues"]) this.uno(`[data-${parte}]`).hidden = parte !== que;
+      document.querySelector("[data-cabecera]")!.classList.toggle("sr-only", que !== "antes");
+      if (que === "antes") this.anteriores();
+      else scrollTo({ top: 0 });
+    }
+
+    anteriores() {
+      const hechos = lee<Hecho[]>("simulacros") ?? [];
+      this.uno("[data-anteriores]").hidden = !hechos.length;
+      this.uno("[data-lista]").replaceChildren(
+        ...hechos.slice(-5).reverse().map(({ cuando, bien, de }) => {
+          const fila = document.createElement("li");
+          fila.className = "flex items-baseline justify-between gap-3";
+          const nota = Object.assign(document.createElement("strong"), { className: "font-titulo text-xl", textContent: `${bien} de ${de}` });
+          const dia = Object.assign(document.createElement("span"), { className: "text-suave", textContent: new Date(cuando).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) });
+          fila.append(nota, dia);
+          return fila;
+        }),
+      );
+      const peor = flojo(hechos);
+      const enlace = peor && this.uno<HTMLAnchorElement>(`[data-fila="${peor}"] a`);
+      this.uno("[data-flojo]").hidden = !enlace;
+      if (enlace) Object.assign(this.uno("[data-flojo] a"), { href: enlace.href, textContent: `«${enlace.textContent}»` });
+    }
+
+    empieza() {
+      const papeletas = [...this.preguntas].map(([id, { dataset }]) => ({ id, tema: dataset.tema! }));
+      const marcha = empieza(sortea(papeletas, lee<string[]>("vistas")));
+      guarda("simulacro", marcha);
+      this.sigue(marcha, 0);
+    }
+
+    sigue(marcha: EnMarcha, puesto: number) {
+      this.marcha = marcha;
+      this.avisado = false;
+      this.uno("[data-aviso]").textContent = "";
+      this.uno("[data-entrega]").textContent = "Entregar";
+      marcha.ids.forEach((id, i) => {
+        const pregunta = this.preguntas.get(id)!;
+        const radios = [...pregunta.querySelectorAll<HTMLInputElement>("input")].sort((a, b) => Number(a.value) - Number(b.value));
+        for (const radio of radios) radio.checked = Number(radio.value) === marcha.elegidas[i];
+        this.uno("[data-respuestas]", pregunta).append(...marcha.orden[i].map((n) => radios[n].closest("label")!));
+      });
+      this.ensena("durante");
+      this.ve(Math.max(0, puesto));
+      clearInterval(this.reloj);
+      this.reloj = window.setInterval(() => this.tic(), 1000);
+      this.tic();
+    }
+
+    tic() {
+      const queda = this.marcha!.acaba - Date.now();
+      this.uno("[data-tiempo]").textContent = tiempo(queda);
+      if (queda <= 5 * 60_000 && !this.avisado) {
+        this.avisado = true;
+        if (queda > 0) this.uno("[data-aviso]").textContent = "Quedan menos de cinco minutos.";
+      }
+      if (queda <= 0) this.corrige();
+    }
+
+    ve(puesto: number) {
+      const { ids } = this.marcha!;
+      if (puesto < 0 || puesto >= ids.length) return;
+      this.puesto = puesto;
+      for (const [id, pregunta] of this.preguntas) pregunta.hidden = id !== ids[puesto];
+      this.uno("[data-siguiente]").hidden = puesto === ids.length - 1;
+      this.uno("[data-anterior]").hidden = puesto === 0;
+      this.pinta();
+      const pregunta = this.preguntas.get(ids[puesto])!;
+      (this.uno("input:checked", pregunta) ?? this.uno("input", pregunta)).focus({ preventScroll: true });
+    }
+
+    pinta() {
+      for (const boton of this.querySelectorAll<HTMLElement>("[data-ir]")) {
+        const i = Number(boton.dataset.ir);
+        const contestada = this.marcha!.elegidas[i] !== null;
+        boton.toggleAttribute("data-contestada", contestada);
+        boton.setAttribute("aria-label", `Pregunta ${i + 1}, ${contestada ? "contestada" : "sin contestar"}`);
+        if (i === this.puesto) boton.setAttribute("aria-current", "step");
+        else boton.removeAttribute("aria-current");
+      }
+    }
+
+    entrega() {
+      const enBlanco = this.marcha!.elegidas.filter((e) => e === null).length;
+      const boton = this.uno("[data-entrega]");
+      if (enBlanco && boton.textContent === "Entregar") {
+        this.uno("[data-aviso]").textContent = enBlanco === 1 ? "Te queda una sin contestar." : `Te quedan ${enBlanco} sin contestar.`;
+        boton.textContent = "Entregar así";
+        return;
+      }
+      this.corrige();
+    }
+
+    para() {
+      clearInterval(this.reloj);
+      borra("simulacro");
+    }
+
+    corrige() {
+      this.para();
+      const marcha = this.marcha!;
+      const hecho = corrige(marcha, (id) => this.preguntas.get(id)!.dataset.tema!);
+      guarda("simulacros", [...(lee<Hecho[]>("simulacros") ?? []), hecho].slice(-20));
+      guarda("vistas", [...new Set([...(lee<string[]>("vistas") ?? []), ...marcha.ids])].filter((id) => this.preguntas.has(id)));
+
+      for (const iconos of this.querySelectorAll("[data-iconos]")) iconos.replaceChildren();
+      const icono = (bien: boolean) => this.uno<HTMLTemplateElement>(bien ? "[data-bien]" : "[data-mal]").content.cloneNode(true);
+      this.uno("[data-correccion]").replaceChildren(
+        ...marcha.ids.map((id, i) => {
+          const pregunta = this.preguntas.get(id)!;
+          const elegida = marcha.elegidas[i];
+          const bien = elegida === 0;
+          const copia = (cual: string) => [...this.uno(cual, pregunta).cloneNode(true).childNodes];
+          const fila = this.uno<HTMLTemplateElement>("[data-corregida]").content.cloneNode(true) as DocumentFragment;
+          this.uno<HTMLDetailsElement>("details", fila).open = !bien;
+          this.uno("[data-icono]", fila).append(icono(bien));
+          this.uno("[data-que]", fila).append(...copia("[data-enunciado]"));
+          this.uno("[data-tuya]", fila).hidden = bien;
+          this.uno("[data-tuya] span", fila).append(...(elegida === null ? ["nada"] : copia(`input[value="${elegida}"] + span`)));
+          this.uno("[data-buena]", fila).append(...copia('input[value="0"] + span'));
+          this.uno("[data-explica]", fila).append(...copia("[data-porque]"));
+          Object.assign(this.uno("[data-donde]", fila), { href: pregunta.dataset.destino, textContent: `«${pregunta.dataset.apartado}»` });
+          this.uno(`[data-fila="${pregunta.dataset.tema}"] [data-iconos]`).append(icono(bien));
+          return fila;
+        }),
+      );
+
+      const minutos = Math.min(MINUTOS, Math.max(1, Math.round((Date.now() - marcha.acaba) / 60_000 + MINUTOS)));
+      this.uno("[data-nota]").textContent = `${hecho.bien} de ${hecho.de}`;
+      this.uno("[data-moraleja]").textContent = `Has tardado ${minutos === 1 ? "un minuto" : `${minutos} minutos`}. ${this.moraleja(hecho)}`;
+      this.ensena("despues");
+      this.uno("[data-nota]").focus({ preventScroll: true });
+    }
+
+    moraleja({ bien, de }: Hecho) {
+      if (bien === de) return "Ni un fallo. En el siguiente salen otras, a ver si se repite.";
+      if (bien >= de * 0.8) return "Lo llevas bien. Mira lo que se te ha escapado, que abajo tienes el porqué.";
+      if (bien >= de / 2) return "Vas por buen camino. Lee las que has fallado y vuelve al apartado de cada una antes de hacer otro.";
+      return "Todavía no está. No hagas otro ahora mismo: repasa los temas con más fallos y vuelve mañana.";
+    }
+  }
+  customElements.define("simulacro-pki", SimulacroPki);
+</script>

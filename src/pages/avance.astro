@@ -29,7 +29,10 @@ const paradas = temas.flatMap(({ paradas }) => paradas);
       <section aria-labelledby="pendiente" class="rounded-3xl bg-lima p-7 text-botella sm:p-9">
         <h2 id="pendiente" class="text-3xl" data-pendientes>No tienes fichas pendientes</h2>
         <p class="mt-2.5 text-lg">Las que fallas se quedan apuntadas. Salen de aquí cuando las aciertas a la primera.</p>
-        <a class="boton boton-botella mt-6" href={ruta("repaso/")}>Repasar</a>
+        <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <a class="boton boton-botella" href={ruta("repaso/")}>Repasar</a>
+          <a class="font-semibold underline underline-offset-4 hover:decoration-2" href={ruta("simulacro/")}>Hacer un simulacro</a>
+        </div>
       </section>
 
       <section aria-labelledby="llevatelo" class="rounded-3xl bg-tarjeta p-7 sm:p-9">

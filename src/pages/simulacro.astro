@@ -1,0 +1,16 @@
+---
+import Simulacro from "../components/Simulacro.astro";
+import Base from "../layouts/Base.astro";
+import { apartadosOrdenados } from "../lib/apartados";
+
+const apartados = await apartadosOrdenados();
+---
+
+<Base titulo="Simulacro" descripcion="Diez preguntas de PKI en media hora y sin apuntes. Al final sale qué tema llevas peor.">
+  <div class="mx-auto max-w-6xl px-5 pt-8 pb-28 md:px-8 md:pt-12">
+    <div data-cabecera>
+      <h1 class="mb-8 text-[clamp(2.4rem,6vw,3.6rem)]">Ponte <em>a prueba</em></h1>
+    </div>
+    <Simulacro apartados={apartados} />
+  </div>
+</Base>
