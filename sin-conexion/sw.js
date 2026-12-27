@@ -5,8 +5,8 @@ const LIGEROS = ["LIGEROS"];
 const PESADOS = ["PESADOS"];
 
 const base = new URL("./", self.location.href);
-// Los archivos de _astro/ llevan su huella en el nombre: si se llaman igual, son iguales.
-const inmutable = (url) => url.pathname.startsWith(`${base.pathname}_astro/`);
+// Los archivos de _astro/ llevan su huella en el nombre, y los de python/, su versión: si se llaman igual, son iguales.
+const inmutable = (url) => ["_astro/", "python/"].some((carpeta) => url.pathname.startsWith(base.pathname + carpeta));
 
 async function guarda(archivos) {
   const almacen = await caches.open(ALMACEN);
@@ -43,7 +43,8 @@ self.addEventListener("activate", (e) =>
 );
 
 self.addEventListener("message", (e) => {
-  if (e.data === "guarda-todo") e.waitUntil(guarda(PESADOS));
+  // Python son 9 MB: ese, solo cuando alguien lo usa.
+  if (e.data === "guarda-todo") e.waitUntil(guarda(PESADOS.filter((archivo) => !archivo.startsWith("python/"))));
 });
 
 async function responde(peticion, url) {

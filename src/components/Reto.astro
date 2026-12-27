@@ -1,8 +1,9 @@
 ---
-// Un reto: la historia y el encargo a un lado y la terminal al otro. Las pistas, de una en una.
+// Un reto: la historia y el encargo a un lado y la terminal, o el programa, al otro. Las pistas, de una en una.
 import { createHash } from "node:crypto";
 import { normaliza, type Reto } from "../practica/reto";
 import Codigo from "./Codigo.astro";
+import Cuaderno from "./Cuaderno.astro";
 import Siguiente from "./Siguiente.astro";
 import Terminal from "./Terminal.astro";
 
@@ -10,7 +11,7 @@ interface Props {
   reto: Reto;
 }
 
-const { id, historia, encargo, respuesta, pistas, solucion, final } = Astro.props.reto;
+const { id, historia, encargo, respuesta, python, pistas, solucion, final } = Astro.props.reto;
 // La respuesta no viaja en la página, solo su huella. Para algo son estos temas.
 const huellas = respuesta?.buenas.map((buena) => createHash("sha256").update(normaliza(buena)).digest("hex"));
 ---
@@ -59,12 +60,19 @@ const huellas = respuesta?.buenas.map((buena) => createHash("sha256").update(nor
       <button type="button" data-otra class="boton boton-2 mt-4 bg-relleno! hover:bg-claro!">Dame una pista</button>
     </section>
   </div>
-  <Terminal laboratorio={`reto-${id}`} conArchivos class="lg:sticky lg:top-22 lg:h-[calc(100dvh-7rem)]" />
+  {
+    python ? (
+      <Cuaderno codigo={python.codigo} reto={id} class="lg:sticky lg:top-22 lg:h-[calc(100dvh-7rem)]" />
+    ) : (
+      <Terminal laboratorio={`reto-${id}`} conArchivos class="lg:sticky lg:top-22 lg:h-[calc(100dvh-7rem)]" />
+    )
+  }
 </reto-pki>
 
 <script>
   import { borra, guarda, lee } from "../practica/guardado";
   import { normaliza } from "../practica/reto";
+  import type { CuadernoPython } from "../practica/cuaderno";
   import type { TerminalPki } from "../practica/terminal";
 
   class RetoPki extends HTMLElement {
@@ -73,7 +81,7 @@ const huellas = respuesta?.buenas.map((buena) => createHash("sha256").update(nor
     pistas = [...this.querySelectorAll<HTMLElement>("[data-pistas] li")];
 
     connectedCallback() {
-      const terminal = this.uno<TerminalPki>("terminal-pki");
+      const terminal = this.uno<TerminalPki | CuadernoPython>("terminal-pki, cuaderno-python");
       this.pinta();
       terminal.addEventListener("pasos", (e) => {
         const { hechos, pega } = (e as CustomEvent<{ hechos: number[]; pega?: { texto: string } }>).detail;

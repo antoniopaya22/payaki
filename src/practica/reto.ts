@@ -1,5 +1,5 @@
-// Qué es un reto: unos archivos, un problema y nada de pasos. Se acaba escribiendo la respuesta o
-// dejando los archivos como toca.
+// Qué es un reto: unos archivos, un problema y nada de pasos. Se acaba escribiendo la respuesta,
+// dejando los archivos como toca o arreglando un programa.
 import type { Laboratorio, Mesa, Veredicto } from "./laboratorio.ts";
 
 export const familias = { certificados: "Certificados", firmas: "Firmas", cifrado: "Cifrado y claves", accesos: "Accesos" } as const;
@@ -23,6 +23,8 @@ export interface Reto {
   respuesta?: { pregunta: string; buenas: string[] };
   /** Si se resuelve dejando los archivos bien */
   comprueba?(mesa: Mesa): Promise<Veredicto>;
+  /** Si se resuelve arreglando un programa. `prueba` define `prueba(p)`, que se queja con `assert`. */
+  python?: { codigo: string; prueba: string };
   /** De menos a más. Se piden de una en una. */
   pistas: string[];
   solucion: string;

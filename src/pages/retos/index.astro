@@ -7,7 +7,7 @@ import { familias } from "../../practica/reto";
 import { retos } from "../../practica/retos/todos";
 ---
 
-<Base oscura titulo="Retos" descripcion="Retos de PKI sin pasos: algo está roto, tienes los archivos y una terminal, y lo arreglas. Con pistas, si las pides.">
+<Base oscura titulo="Retos" descripcion="Retos de PKI sin pasos: algo está roto, tienes los archivos y una terminal, o un programa en Python, y lo arreglas. Con pistas, si las pides.">
   <div class="mx-auto max-w-6xl px-5 pt-6 pb-28 md:px-8 md:pt-8">
     <h1 class="sr-only">Retos</h1>
     <RetoEnGrande />
@@ -15,7 +15,7 @@ import { retos } from "../../practica/retos/todos";
     <div class="mt-7 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
       <div role="group" aria-label="Ver retos de" class="flex flex-wrap gap-2">
         {
-          Object.entries({ "": "Todos", ...familias }).map(([id, nombre]) => (
+          Object.entries({ "": "Todos", ...familias, python: "Con Python" }).map(([id, nombre]) => (
             <button type="button" data-familia={id} aria-pressed={id ? "false" : "true"} class="rounded-full bg-tarjeta px-4.5 py-2 font-semibold hover:bg-relleno aria-pressed:bg-tinta aria-pressed:text-papel">
               {nombre}
             </button>
@@ -27,8 +27,8 @@ import { retos } from "../../practica/retos/todos";
 
     <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {
-        retos.map(({ id, titulo, gancho, dificultad, familia }) => (
-          <li data-de={familia} data-clave={`laboratorio:reto-${id}`} data-total="1" class="group relative flex min-h-48 flex-col justify-between gap-5 rounded-3xl bg-tarjeta p-6 hover:bg-relleno">
+        retos.map(({ id, titulo, gancho, dificultad, familia, python }) => (
+          <li data-de={python ? `${familia} python` : familia} data-clave={`laboratorio:reto-${id}`} data-total="1" class="group relative flex min-h-48 flex-col justify-between gap-5 rounded-3xl bg-tarjeta p-6 hover:bg-relleno">
             <div>
               <h2 class="text-2xl">
                 <a href={ruta(`retos/${id}/`)} class="rounded-md after:absolute after:inset-0 after:rounded-3xl">{titulo}</a>
@@ -36,7 +36,10 @@ import { retos } from "../../practica/retos/todos";
               <p class="mt-2 leading-snug text-suave">{gancho}</p>
             </div>
             <div class="flex items-center justify-between">
-              <Dificultad nivel={dificultad} />
+              <div class="flex items-center gap-3">
+                <Dificultad nivel={dificultad} />
+                {python && <p class="rounded-full bg-claro px-3 py-0.5 text-sm font-semibold">Python</p>}
+              </div>
               <p class="text-[0.95rem] font-semibold text-suave group-data-[estado=hecho]:text-valido">
                 <span class="group-data-[estado]:hidden">Sin abrir</span>
                 <span class="hidden group-data-[estado=medias]:inline">A medias</span>
@@ -55,11 +58,12 @@ import { retos } from "../../practica/retos/todos";
 
   const tarjetas = [...document.querySelectorAll<HTMLElement>("[data-de]")];
   const botones = [...document.querySelectorAll<HTMLElement>("[data-familia]")];
-  for (const boton of botones)
-    boton.addEventListener("click", () => {
-      for (const b of botones) b.setAttribute("aria-pressed", String(b === boton));
-      for (const t of tarjetas) t.hidden = Boolean(boton.dataset.familia) && t.dataset.de !== boton.dataset.familia;
-    });
+  const elige = (familia: string) => {
+    for (const b of botones) b.setAttribute("aria-pressed", String(b.dataset.familia === familia));
+    for (const t of tarjetas) t.hidden = Boolean(familia) && !t.dataset.de!.split(" ").includes(familia);
+  };
+  for (const boton of botones) boton.addEventListener("click", () => elige(boton.dataset.familia!));
+  if (botones.some(({ dataset }) => dataset.familia === location.hash.slice(1))) elige(location.hash.slice(1));
   const hechos = tarjetas.filter((t) => t.dataset.estado === "hecho").length;
   if (hechos) document.querySelector("[data-llevas]")!.textContent = `Llevas ${hechos} de ${tarjetas.length}.`;
 </script>

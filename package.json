@@ -15,13 +15,20 @@
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.1",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@fontsource-variable/funnel-display": "^6.0.0",
     "@fontsource-variable/funnel-sans": "^6.0.0",
     "@fontsource-variable/geist-mono": "^6.0.1",
+    "@lezer/highlight": "^1.2.5",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.3",
     "just-bash": "3.6.5",
     "openssl-wasm": "3.5.10",
+    "pyodide": "314.0.8",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {

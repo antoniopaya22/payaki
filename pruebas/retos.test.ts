@@ -4,7 +4,7 @@ import { Consola } from "../src/practica/consola.ts";
 import { prepara } from "../src/practica/laboratorio.ts";
 import { temas } from "../src/practica/laboratorios/todos.ts";
 import { acierta, comoLaboratorio, normaliza } from "../src/practica/reto.ts";
-import { retos } from "../src/practica/retos/todos.ts";
+import { deTerminal, retos } from "../src/practica/retos/todos.ts";
 import { binario } from "./openssl.ts";
 import { torpezasEnRetos } from "./torpezas-en-retos.ts";
 
@@ -19,13 +19,13 @@ const abre = async (reto: (typeof retos)[number]) => {
 test("cada tema acaba con algún reto y todos tienen pistas y explicación", () => {
   for (const { id } of temas) assert.ok(retos.some((r) => r.tema === id), id);
   assert.equal(new Set(retos.map(({ id }) => id)).size, retos.length);
-  for (const { id, pistas, final, respuesta, comprueba } of retos) {
+  for (const { id, pistas, final, respuesta, comprueba, python } of retos) {
     assert.ok(pistas.length >= 3 && final.length >= 2, id);
-    assert.ok(Boolean(respuesta) !== Boolean(comprueba), `${id}: o se contesta o se arregla`);
+    assert.equal([respuesta, comprueba, python].filter(Boolean).length, 1, `${id}: o se contesta o se arregla`);
   }
 });
 
-for (const reto of retos) {
+for (const reto of deTerminal) {
   test(`${reto.id}: la solución lo resuelve y al abrirlo no lo estaba`, async () => {
     const consola = await abre(reto);
     assert.ok(Object.keys(await consola.archivos()).length, "no hay archivos");

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 // Solo se guarda lo que se usa siempre. Los alfabetos que no son el nuestro y la imagen para redes, no.
 const sobra = /(-ext-|-extra-|cyrillic|vietnamese|greek|symbols|compartir\.png|404\.html|^sw\.js)/;
 // Pesa demasiado para descargarlo sin que nadie lo haya pedido: se guarda al usarlo o al instalar la web.
-const pesado = /\.wasm$|\.worker-/;
+const pesado = /\.wasm$|\.worker-|^python\//;
 
 /** @returns {import("astro").AstroIntegration} */
 export default function sinConexion() {

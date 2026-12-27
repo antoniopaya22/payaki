@@ -84,6 +84,15 @@ no va en la página, va su huella.
 Las pruebas exigen que la solución funcione, que al abrirlo no esté resuelto y que los errores típicos de
 `pruebas/torpezas-en-retos.ts` se expliquen.
 
+### Los que son en Python
+
+Los de `retos/python.ts` dan un programa que funciona y tiene un fallo de seguridad. `cambios` es el arreglo,
+y `prueba` es un trozo de Python que usa las funciones de quien lo resuelve y se queja con `assert`.
+
+Python es [Pyodide](https://pyodide.org). `python/integracion.mjs` lo deja en `public/python/` al arrancar, junto con
+`cryptography`, que descarga la primera vez y comprueba con su huella. `src/practica/python.ts` ejecuta el
+programa, recorta los errores para que señalen la línea que toca y explica lo que en un navegador no se puede hacer.
+
 ## El simulacro
 
 `src/practica/preguntas.ts` tiene las preguntas. La primera respuesta es la buena, y al salir se cambian de orden.
@@ -108,7 +117,7 @@ pasa a OpenSSL y cuenta el resultado: `campos()` va campo por campo, `avisos()` 
 
 La web se puede instalar. `sin-conexion/integracion.mjs` escribe `sw.js` al construirla, con la lista de
 archivos que se guardan. Las páginas se piden siempre a la red y solo salen del almacén si no hay
-conexión; OpenSSL se guarda la primera vez que se usa. En desarrollo está desactivado.
+conexión; OpenSSL y Python se guardan la primera vez que se usan. En desarrollo está desactivado.
 
 ## Publicación
 

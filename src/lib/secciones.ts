@@ -11,9 +11,16 @@ export const secciones: Seccion[] = [
   { texto: "Inicio", destino: ruta() },
   { texto: "Temas", destino: ruta("temas/"), incluye: [ruta("practicar/")] },
   { texto: "Retos", destino: ruta("retos/") },
-  { texto: "Herramientas", destino: ruta("herramientas/"), incluye: [ruta("glosario/"), ruta("simulacro/"), ruta("lector/")] },
+  { texto: "Herramientas", destino: ruta("herramientas/"), incluye: ["glosario/", "simulacro/", "lector/", "practicar/terminal/", "practicar/python/", "practicar/certificado/"].map(ruta) },
 ];
 
-/** El valor de `aria-current` de una sección cuando se está en `aqui`. */
-export const estaEn = ({ destino, incluye = [] }: Seccion, aqui: string) =>
-  aqui === destino ? "page" : destino !== ruta() && [destino, ...incluye].some((d) => aqui.startsWith(d)) ? "true" : undefined;
+/** Cuánto de la dirección coincide con la sección. El inicio no cuenta, que es el principio de todas. */
+const coincide = ({ destino, incluye = [] }: Seccion, aqui: string) =>
+  Math.max(0, ...[destino, ...incluye].filter((d) => d !== ruta() && aqui.startsWith(d)).map((d) => d.length));
+
+/** El valor de `aria-current` de una sección cuando se está en `aqui`. Si caben varias, gana la más concreta. */
+export const estaEn = (seccion: Seccion, aqui: string) => {
+  if (aqui === seccion.destino) return "page";
+  const cuanto = coincide(seccion, aqui);
+  return cuanto && secciones.every((otra) => coincide(otra, aqui) <= cuanto) ? "true" : undefined;
+};

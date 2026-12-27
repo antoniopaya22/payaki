@@ -4,7 +4,7 @@ import { descargaOpenssl } from "./descarga.ts";
 import { esPregunta, prepara } from "./laboratorio.ts";
 import { laboratorios } from "./laboratorios/todos.ts";
 import { comoLaboratorio } from "./reto.ts";
-import { retos } from "./retos/todos.ts";
+import { deTerminal } from "./retos/todos.ts";
 
 export type Peticion =
   /** `archivos` son los guardados. Si no hay, se prepara la carpeta desde el principio. */
@@ -42,7 +42,7 @@ async function abre({ laboratorio: id, archivos, hechos: ya }: Extract<Peticion,
     pregunta: (texto) => espera({ tipo: "pregunta", texto }),
     edita: (nombre, contenido) => espera({ tipo: "edita", nombre, contenido }),
   });
-  const laboratorio = [...laboratorios, ...retos.map(comoLaboratorio)].find((l) => l.id === id);
+  const laboratorio = [...laboratorios, ...deTerminal.map(comoLaboratorio)].find((l) => l.id === id);
   pasos = laboratorio?.pasos ?? [];
   hechos = new Set(ya);
   if (archivos) for (const [nombre, contenido] of Object.entries(archivos)) await consola.escribe(nombre, contenido);
