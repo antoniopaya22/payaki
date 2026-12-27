@@ -1,41 +1,54 @@
 ---
 titulo: La cadena de confianza
+remate: de confianza
 resumen: Por qué aceptas el certificado de una web que no conoces de nada.
-orden: 1
+orden: 3
 ---
 
-Un certificado afirma que una clave pública pertenece a un nombre, y alguien firma esa
-afirmación. Comprobar la firma es fácil. Lo difícil es decidir si te fías de quien firma.
+import Cadena from "../../components/Cadena.astro";
+import Inspector from "../../components/Inspector.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Un certificado afirma que una clave pública pertenece a un nombre, y alguien firma esa afirmación.
+Comprobar la firma es fácil. Lo difícil es decidir si te fías de quien firma.
 
 ## De una firma a la siguiente
 
-Una autoridad de certificación (CA) firma certificados. Entre la web que visitas y la autoridad
-en la que confías suele haber al menos un intermediario:
+Una autoridad de certificación (CA) firma certificados. Entre la web que visitas y la autoridad en
+la que confías suele haber al menos una CA intermedia:
 
-1. La **CA raíz** firma el certificado de una CA intermedia.
-2. La **CA intermedia** firma el certificado de la web.
-3. La **web** demuestra que tiene la clave privada que corresponde a su certificado.
+<Cadena />
 
-Tu navegador sigue ese camino al revés: parte del certificado de la web y sube de firma en firma
-hasta llegar a una raíz que ya tenía instalada.
+Tu navegador recorre ese camino al revés: parte del certificado de la web y sube de firma en firma
+hasta llegar a una raíz que ya tenía instalada. Además, la web tiene que demostrar que posee la
+clave privada de su certificado, porque el certificado es público y cualquiera puede copiarlo.
 
 ## Quién envía qué
 
-La web envía su certificado y el de la CA intermedia. La raíz no hace falta enviarla: recibirla
-por la misma conexión no la haría fiable. Confías en ella porque ya estaba en tu equipo.
+La web envía su certificado y el de la CA intermedia. No hace falta que envíe la raíz: recibirla por
+la misma conexión no la haría fiable. Confías en ella porque ya estaba en tu equipo.
 
 Por eso, que una raíz se firme a sí misma no demuestra nada. Cualquiera puede crear una igual de
 bien firmada.
 
 ## Cuando la cadena se rompe
 
-Un certificado bien firmado también puede rechazarse:
+Un certificado bien firmado también puede rechazarse. Estropea este de una forma cada vez y mira qué
+comprobación falla:
 
-| Qué pasa | Por qué se rechaza |
+<Inspector inicial="correcto" />
+
+Los navegadores miran más cosas, como que el certificado sirva para identificar webs o que no esté
+revocado. Cada fallo se arregla de una manera distinta, así que lee el motivo antes de tocar nada:
+
+| Qué ves | Qué hay que hacer |
 | --- | --- |
-| La web no envía la CA intermedia | Falta un paso para llegar a la raíz |
-| La cadena termina en una raíz desconocida | Las firmas son correctas, pero no confías en su origen |
-| Ha pasado la fecha de caducidad | La CA solo respondía por él hasta ese día |
-| El nombre no coincide | Es un certificado válido, pero de otra web |
+| Caducado | Renovarlo, y automatizar la renovación para que no vuelva a pasar |
+| Otro nombre | Pedir un certificado que incluya el nombre por el que se entra |
+| Raíz desconocida | Averiguar de quién es esa raíz antes de pensar en instalarla |
+| Sin intermedia | Configurar el servidor para que envíe también la CA intermedia |
 
-En los cuatro casos la conexión falla, y el arreglo es distinto en cada uno.
+<Pregunta texto="Una web te envía su certificado, la CA intermedia y también la CA raíz. Tu equipo no conoce esa raíz. ¿Se acepta la conexión?">
+  No. Todas las firmas pueden ser correctas y aun así la cadena termina en alguien en quien no
+  confías. Si bastara con enviar la raíz, cualquiera podría crear la suya y hacerse pasar por otra web.
+</Pregunta>

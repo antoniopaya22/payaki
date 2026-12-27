@@ -1,0 +1,12 @@
+---
+interface Props {
+  titulo: string;
+}
+
+const { titulo } = Astro.props;
+---
+
+<aside class="figura rounded-3xl bg-claro px-6 py-5">
+  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">{titulo}</p>
+  <div class="mt-1.5 [&_p+p]:mt-2"><slot /></div>
+</aside>

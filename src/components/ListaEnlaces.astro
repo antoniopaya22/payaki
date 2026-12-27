@@ -1,0 +1,35 @@
+---
+// Navegación completa: las lecciones y el resto de páginas. La usan el menú lateral y el del móvil.
+import { leccionesOrdenadas } from "../lib/lecciones";
+import { ruta } from "../lib/rutas";
+
+const aqui = Astro.url.pathname;
+const grupos = [
+  {
+    nombre: "Lecciones",
+    enlaces: (await leccionesOrdenadas()).map(({ id, data }) => ({ texto: data.titulo, destino: ruta(`lecciones/${id}/`) })),
+  },
+  { nombre: "Consulta", enlaces: [{ texto: "Glosario", destino: ruta("glosario/") }] },
+];
+---
+
+{
+  grupos.map(({ nombre, enlaces }) => (
+    <div class="mt-6">
+      <p class="px-3.5 text-[0.95rem] text-white/75">{nombre}</p>
+      <ul class="mt-1.5 grid gap-1">
+        {enlaces.map(({ texto, destino }) => (
+          <li>
+            <a
+              href={destino}
+              aria-current={aqui === destino ? "page" : undefined}
+              class="block rounded-xl px-3.5 py-2.5 leading-snug font-medium text-white hover:bg-bloque-2 aria-[current]:bg-lima aria-[current]:font-semibold aria-[current]:text-botella"
+            >
+              {texto}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))
+}

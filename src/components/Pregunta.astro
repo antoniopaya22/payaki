@@ -1,0 +1,20 @@
+---
+// Pregunta para comprobar lo aprendido. La respuesta explica el porqué, no solo si acertaste.
+interface Props {
+  texto: string;
+}
+
+const { texto } = Astro.props;
+---
+
+<div class="figura sobre-bloque rounded-3xl bg-bloque p-6 text-white sm:p-8">
+  <p class="text-[0.95rem] text-white/75">Piénsalo antes de mirar</p>
+  <p class="mt-2 font-titulo text-[1.45rem] leading-snug font-bold tracking-[-0.02em] text-balance">{texto}</p>
+  <details class="group mt-5">
+    <summary class="boton list-none [&::-webkit-details-marker]:hidden">
+      <span class="group-open:hidden">Ver la respuesta</span>
+      <span class="hidden group-open:inline">Ocultar la respuesta</span>
+    </summary>
+    <div class="mt-5 [&_p+p]:mt-2"><slot /></div>
+  </details>
+</div>

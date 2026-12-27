@@ -1,0 +1,75 @@
+---
+// Pieza interactiva: escribe un texto y mira su huella SHA-256, con las cifras que han cambiado.
+import { createHash } from "node:crypto";
+
+interface Props {
+  texto?: string;
+  class?: string;
+}
+
+const { texto = "Hola, PKI", class: clase } = Astro.props;
+const cifras = [...createHash("sha256").update(texto).digest("hex")];
+---
+
+<huella-viva class:list={["figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal text-tinta sm:p-7", clase]}>
+  <label for="texto-huella" class="block font-titulo text-xl font-bold tracking-[-0.02em]">
+    Escribe algo y mira su huella
+  </label>
+  <input
+    id="texto-huella"
+    type="text"
+    value={texto}
+    maxlength="200"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    class="mt-3 h-13 w-full rounded-xl bg-relleno px-4 text-lg"
+  />
+  <p class="mt-5 text-[0.95rem] text-suave">Huella SHA-256</p>
+  <output
+    for="texto-huella"
+    aria-live="off"
+    class="cifras mt-2 grid grid-cols-8 gap-1 font-mono text-[1.05rem] font-medium @md:grid-cols-16"
+  >
+    {cifras.map((cifra) => <span class="grid h-9 place-items-center rounded-md bg-relleno">{cifra}</span>)}
+  </output>
+  <p data-cambio role="status" class="mt-4 min-h-[3em] leading-normal text-suave @md:min-h-0">
+    Cambia una sola letra y fíjate en cuántas cifras varían.
+  </p>
+</huella-viva>
+
+<script>
+  class HuellaViva extends HTMLElement {
+    connectedCallback() {
+      const campo = this.querySelector("input")!;
+      const celdas = [...this.querySelectorAll("output span")];
+      const cambio = this.querySelector("[data-cambio]")!;
+      let turno = 0;
+
+      campo.addEventListener("input", async () => {
+        const miTurno = ++turno;
+        const datos = new TextEncoder().encode(campo.value);
+        const huella = new Uint8Array(await crypto.subtle.digest("SHA-256", datos));
+        if (miTurno !== turno) return;
+
+        const cifras = [...huella].map((b) => b.toString(16).padStart(2, "0")).join("");
+        let distintas = 0;
+        celdas.forEach((celda, i) => {
+          const haCambiado = celda.textContent !== cifras[i];
+          celda.toggleAttribute("data-nueva", haCambiado);
+          celda.textContent = cifras[i];
+          if (haCambiado) distintas++;
+        });
+        cambio.textContent = `Han cambiado ${distintas} de las 64 cifras: son las marcadas.`;
+      });
+    }
+  }
+  customElements.define("huella-viva", HuellaViva);
+</script>
+
+<style>
+  .cifras :global([data-nueva]) {
+    background: var(--lima);
+    color: var(--botella);
+  }
+</style>

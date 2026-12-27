@@ -1,0 +1,18 @@
+---
+import Cerradura from "../components/Cerradura.astro";
+import Base from "../layouts/Base.astro";
+import { ruta } from "../lib/rutas";
+---
+
+<Base titulo="Página no encontrada" descripcion="Esta dirección no existe en PayaKI." indexar={false}>
+  <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[1fr_auto] md:px-8 md:py-28">
+    <div>
+      <h1 class="text-5xl md:text-6xl">Esta llave <em>no abre nada</em></h1>
+      <p class="mt-5 mb-8 max-w-lg text-lg text-suave">
+        La página no existe. Puede que la dirección esté mal escrita o que la lección haya cambiado de nombre.
+      </p>
+      <a class="boton" href={ruta("lecciones/")}>Ver las lecciones</a>
+    </div>
+    <Cerradura class="h-56 md:mr-16 md:h-80" cabeza="fill-lima" cuerpo="fill-motivo" />
+  </div>
+</Base>

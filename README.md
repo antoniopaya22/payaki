@@ -1,4 +1,4 @@
-# PayaKI
+<img src="public/logo.svg" alt="PayaKI" width="260">
 
 Web para aprender cómo funcionan los certificados, las firmas digitales y las infraestructuras de
 clave pública (PKI). Es un proyecto personal con el que apoyo mis clases; no es material oficial de
@@ -25,10 +25,15 @@ dirección.
 ```yaml
 ---
 titulo: La cadena de confianza
+remate: de confianza # final del título, que se escribe en color
 resumen: Una frase que explique qué se aprende.
 orden: 1
 ---
 ```
+
+Los componentes que se pueden usar dentro están en `src/components/`, y los colores, en
+`src/styles/global.css`. La página [Sistema de diseño](https://antoniopaya22.github.io/payaki/diseno/)
+los enseña todos.
 
 ## Publicación
 

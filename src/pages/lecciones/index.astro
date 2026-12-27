@@ -1,0 +1,14 @@
+---
+import TarjetasLecciones from "../../components/TarjetasLecciones.astro";
+import Base from "../../layouts/Base.astro";
+---
+
+<Base titulo="Lecciones" descripcion="Todas las lecciones de PayaKI, en el orden recomendado.">
+  <div class="mx-auto max-w-6xl px-5 pt-10 pb-28 md:px-8 md:pt-16">
+    <h1 class="text-5xl md:text-6xl">Lecciones</h1>
+    <p class="mt-4 mb-10 max-w-xl text-lg text-suave">
+      Cada una se apoya en la anterior, pero puedes entrar en la que necesites repasar.
+    </p>
+    <TarjetasLecciones />
+  </div>
+</Base>

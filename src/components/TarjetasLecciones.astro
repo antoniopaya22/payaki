@@ -1,0 +1,31 @@
+---
+import { leccionesOrdenadas } from "../lib/lecciones";
+import { ruta } from "../lib/rutas";
+import Miniatura from "./Miniatura.astro";
+
+interface Props {
+  nivel?: "h2" | "h3";
+}
+
+const { nivel: Titulo = "h2" } = Astro.props;
+const lecciones = await leccionesOrdenadas();
+---
+
+<ol class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+  {
+    lecciones.map(({ id, data }) => (
+      <li class="relative rounded-3xl bg-tarjeta p-3 transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none">
+        <Miniatura leccion={id} />
+        <div class="px-3 pt-5 pb-4">
+          <p class="text-[0.95rem] text-suave">Lección {data.orden}</p>
+          <Titulo class="mt-1 text-2xl">
+            <a href={ruta(`lecciones/${id}/`)} class="rounded-md after:absolute after:inset-0 after:rounded-3xl">
+              {data.titulo}
+            </a>
+          </Titulo>
+          <p class="mt-2 leading-snug text-suave">{data.resumen}</p>
+        </div>
+      </li>
+    ))
+  }
+</ol>

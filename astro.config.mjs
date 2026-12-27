@@ -11,6 +11,10 @@ export default defineConfig({
   site: "https://antoniopaya22.github.io",
   base: repositorio ? `/${repositorio}/` : "/",
   integrations: [mdx()],
+  markdown: {
+    // Los colores del código salen de las variables --astro-code-* de global.css
+    shikiConfig: { theme: "css-variables" },
+  },
   vite: {
     plugins: [tailwindcss()],
   },

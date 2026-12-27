@@ -1,0 +1,48 @@
+---
+titulo: La huella de un documento
+remate: de un documento
+resumen: Cómo se detecta que alguien ha cambiado una sola letra.
+orden: 1
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Huella from "../../components/Huella.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Una función resumen, o *hash*, convierte cualquier contenido en una ristra de cifras de longitud
+fija. A ese resultado lo llamamos huella. Da igual que el original sea una palabra o una película:
+con SHA-256, la huella siempre ocupa 64 cifras hexadecimales.
+
+<Huella />
+
+## Por qué sirve para detectar cambios
+
+- **Es repetible.** El mismo contenido da siempre la misma huella, en cualquier equipo.
+- **Cualquier cambio se nota.** Quita una coma y variará casi toda la huella, no solo un trozo.
+- **No se puede deshacer.** De la huella no se saca el contenido. Lo que sí se puede es probar
+  textos hasta acertar, así que una palabra corta se adivina enseguida.
+- **No se conocen dos contenidos con la misma huella SHA-256.** Tienen que existir, porque hay más
+  contenidos que huellas, pero nadie ha encontrado una pareja.
+
+## Lo que una huella no demuestra
+
+La huella dice si algo ha cambiado, pero no quién lo escribió. Si un atacante sustituye un archivo
+y también la huella publicada a su lado, todo encajará.
+
+<Aviso titulo="La pregunta que importa">
+  Para fiarte de un archivo por su huella, ¿de dónde has sacado esa huella? Tiene que llegarte por
+  una vía que el atacante no controle.
+</Aviso>
+
+## Hazlo en tu terminal
+
+El resultado coincide con el de la pieza de arriba si escribes el mismo texto:
+
+```bash
+printf 'Hola, PKI' | openssl dgst -sha256
+```
+
+<Pregunta texto="Descargas un programa y su huella de la misma web, y coinciden. ¿Puedes estar seguro de que el programa es legítimo?">
+  No. Sabes que la descarga ha llegado sin errores, pero quien pueda cambiar el programa en esa web
+  también puede cambiar la huella. Hace falta algo que el atacante no pueda fabricar: una firma.
+</Pregunta>

@@ -1,0 +1,19 @@
+---
+// La pareja de claves. La pública va siempre en lima; la privada, en verde claro.
+import Cerradura from "./Cerradura.astro";
+---
+
+<div class="figura grid gap-4 text-base leading-normal sm:grid-cols-2">
+  <div class="relative flex min-h-44 flex-col justify-end overflow-hidden rounded-3xl bg-lima p-6 text-botella">
+    <span class="absolute -top-5 -right-5 grid size-32 place-items-center rounded-full bg-botella text-lima">
+      <Cerradura class="h-16" />
+    </span>
+    <p class="font-titulo text-2xl font-bold tracking-[-0.02em]">Clave pública</p>
+    <p class="mt-1 max-w-56">Comprueba las firmas. Se reparte sin miedo.</p>
+  </div>
+  <div class="relative flex min-h-44 flex-col justify-end overflow-hidden rounded-3xl bg-claro p-6">
+    <Cerradura class="absolute top-5 right-6 h-24" />
+    <p class="font-titulo text-2xl font-bold tracking-[-0.02em]">Clave privada</p>
+    <p class="mt-1 max-w-56">Crea las firmas. No se comparte nunca.</p>
+  </div>
+</div>

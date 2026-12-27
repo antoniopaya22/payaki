@@ -1,0 +1,63 @@
+---
+titulo: La firma digital
+remate: digital
+resumen: Cómo saber quién responde de un documento, además de si ha cambiado.
+orden: 2
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Claves from "../../components/Claves.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Cualquiera puede calcular una huella. Una firma digital, en cambio, solo puede crearla quien tiene
+una clave concreta, y cualquiera puede comprobarla.
+
+## Dos claves con papeles distintos
+
+Quien firma genera una pareja de claves. Lo que firma una solo lo comprueba su pareja, y tener la
+pública no permite firmar ni averiguar la privada.
+
+<Claves />
+
+El proceso tiene tres pasos:
+
+1. Se calcula la huella del documento.
+2. Con esa huella y la clave privada se genera la firma, que se envía junto al documento.
+3. Quien lo recibe comprueba la firma con el documento y la clave pública.
+
+## Qué demuestra y qué no
+
+| Una firma correcta… | Por qué |
+| --- | --- |
+| Demuestra que el documento no ha cambiado | Basta una letra distinta para que falle |
+| Demuestra que se usó esa clave privada | Sin ella no se puede fabricar la firma |
+| No demuestra de quién es la clave | Una clave pública no lleva nombre |
+| No demuestra cuándo se firmó | La fecha la pone quien firma, y puede mentir |
+
+<Aviso titulo="Firmar no es cifrar">
+  Un documento firmado se puede leer igual que antes. La firma protege su origen y su contenido, no
+  su confidencialidad.
+</Aviso>
+
+## Hazlo en tu terminal
+
+Crea una pareja de claves, firma un archivo y comprueba la firma:
+
+```bash
+echo 'Quedamos a las ocho' > carta.txt
+
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out privada.pem
+openssl pkey -in privada.pem -pubout -out publica.pem
+
+openssl dgst -sha384 -sign privada.pem -out carta.sig carta.txt
+openssl dgst -sha384 -verify publica.pem -signature carta.sig carta.txt
+```
+
+El último comando responde `Verified OK`. Cambia la hora en `carta.txt` y repítelo: dirá
+`Verification failure`.
+
+<Pregunta texto="Recibes un contrato firmado y la clave pública para comprobarlo, todo en el mismo correo. La firma es correcta. ¿Quién lo ha firmado?">
+  No lo sabes. Solo sabes que lo firmó quien tiene la pareja de esa clave pública, y la clave te la ha
+  dado el propio remitente. Falta que alguien de confianza responda de que esa clave es de quien dice
+  ser. Eso es un certificado.
+</Pregunta>

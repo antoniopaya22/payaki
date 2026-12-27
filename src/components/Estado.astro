@@ -1,0 +1,41 @@
+---
+// Icono del resultado de una comprobación. Cambian el color y también la forma.
+export type Tipo = "valido" | "invalido" | "duda";
+
+interface Props {
+  tipo: Tipo;
+  class?: string;
+}
+
+const { tipo, class: clase = "size-6" } = Astro.props;
+const nombres = { valido: "Correcto", invalido: "Falla", duda: "Sin comprobar" };
+---
+
+<svg viewBox="0 0 20 20" class:list={["shrink-0", clase]} role="img" aria-label={nombres[tipo]}>
+  <g class="stroke-tarjeta" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    {
+      tipo === "valido" && (
+        <>
+          <circle cx="10" cy="10" r="10" class="fill-valido" stroke="none" />
+          <path d="m5.6 10.3 3 3 5.8-6.3" />
+        </>
+      )
+    }
+    {
+      tipo === "invalido" && (
+        <>
+          <rect width="20" height="20" rx="6" class="fill-invalido" stroke="none" />
+          <path d="m6.5 6.5 7 7m0-7-7 7" />
+        </>
+      )
+    }
+    {
+      tipo === "duda" && (
+        <>
+          <path d="M10 1.4 19 17.6H1Z" class="fill-duda stroke-duda" />
+          <path d="M10 7v4.6m0 3.2v.1" />
+        </>
+      )
+    }
+  </g>
+</svg>

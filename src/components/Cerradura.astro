@@ -1,0 +1,16 @@
+---
+// El motivo de la marca: una cerradura que también es una persona, como un certificado,
+// que une una identidad a una clave. `cabeza` y `cuerpo` son clases de color (fill-…).
+interface Props {
+  cabeza?: string;
+  cuerpo?: string;
+  class?: string;
+}
+
+const { cabeza = "fill-current", cuerpo = "fill-current", class: clase } = Astro.props;
+---
+
+<svg viewBox="28 10 44 80" class={clase} aria-hidden="true">
+  <path class={cuerpo} d="M41.5 45h17l12.6 38.6a5 5 0 0 1-4.8 6.4H33.7a5 5 0 0 1-4.8-6.4Z"></path>
+  <circle class={cabeza} cx="50" cy="32" r="22"></circle>
+</svg>

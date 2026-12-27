@@ -1,0 +1,43 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: clase } = Astro.props;
+---
+
+<button type="button" data-tema-boton hidden class:list={["size-11 shrink-0 place-items-center rounded-xl", clase]}>
+  <svg viewBox="0 0 24 24" class="mx-auto size-5.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <circle cx="12" cy="12" r="8.5"></circle>
+    <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"></path>
+  </svg>
+</button>
+
+<script>
+  const botones = document.querySelectorAll<HTMLButtonElement>("[data-tema-boton]");
+  const raiz = document.documentElement;
+  const sistema = matchMedia("(prefers-color-scheme: dark)");
+  const actual = () => raiz.dataset.tema ?? (sistema.matches ? "oscuro" : "claro");
+  const rotular = () => {
+    const texto = `Usar el tema ${actual() === "oscuro" ? "claro" : "oscuro"}`;
+    botones.forEach((boton) => {
+      boton.setAttribute("aria-label", texto);
+      boton.title = texto;
+      boton.hidden = false;
+    });
+  };
+
+  botones.forEach((boton) =>
+    boton.addEventListener("click", () => {
+      raiz.dataset.tema = actual() === "oscuro" ? "claro" : "oscuro";
+      try {
+        localStorage.setItem("payaki:tema", raiz.dataset.tema);
+      } catch {
+        // Sin almacenamiento, el tema dura lo que la página.
+      }
+      rotular();
+    }),
+  );
+  sistema.addEventListener("change", rotular);
+  rotular();
+</script>

@@ -1,0 +1,35 @@
+---
+import { glosario } from "../data/glosario";
+import Base from "../layouts/Base.astro";
+import { leccionesOrdenadas } from "../lib/lecciones";
+import { ruta } from "../lib/rutas";
+
+const titulos = new Map((await leccionesOrdenadas()).map(({ id, data }) => [id, data.titulo]));
+const terminos = glosario.toSorted((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+---
+
+<Base titulo="Glosario" descripcion="Los términos de PKI que aparecen en PayaKI, explicados en una frase." estudio>
+  <div class="mx-auto max-w-[61rem] px-5 lg:px-10 pt-8 pb-24 md:pt-14">
+    <h1 class="text-5xl md:text-6xl">Glosario</h1>
+    <p class="mt-4 max-w-xl text-[1.3rem] leading-normal text-suave">
+      Siglas y términos de PKI, explicados en una o dos frases.
+    </p>
+    <dl class="mt-9 grid gap-3">
+      {
+        terminos.map(({ id, nombre, definicion, leccion }) => (
+          <div id={id} class="grid gap-x-8 gap-y-1.5 rounded-2xl bg-tarjeta px-6 py-5 target:bg-claro md:grid-cols-[15rem_1fr]">
+            <dt class="font-titulo text-xl leading-snug font-bold tracking-[-0.02em]">{nombre}</dt>
+            <dd class="text-[1.05rem]">
+              {definicion}
+              {leccion && (
+                <a href={ruta(`lecciones/${leccion}/`)} class="enlace mt-1.5 block w-fit">
+                  {titulos.get(leccion)}
+                </a>
+              )}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</Base>

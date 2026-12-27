@@ -1,14 +1,27 @@
 ---
+import "@fontsource-variable/funnel-display";
+import "@fontsource-variable/funnel-sans";
+import "@fontsource-variable/geist-mono";
+import letraTexto from "@fontsource-variable/funnel-sans/files/funnel-sans-latin-wght-normal.woff2?url";
+import letraTitulo from "@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2?url";
 import "../styles/global.css";
+import Cabecera from "../components/Cabecera.astro";
+import Lateral from "../components/Lateral.astro";
+import Pie from "../components/Pie.astro";
+import { ruta } from "../lib/rutas";
 
 interface Props {
   titulo: string;
   descripcion: string;
+  indexar?: boolean;
+  /** Con el menú lateral de lecciones, para las páginas de estudio. */
+  estudio?: boolean;
 }
 
-const { titulo, descripcion } = Astro.props;
-const inicio = import.meta.env.BASE_URL;
-const esInicio = Astro.url.pathname === inicio;
+const { titulo, descripcion, indexar = true, estudio = false } = Astro.props;
+const tituloCompleto = titulo.includes("PayaKI") ? titulo : `${titulo} · PayaKI`;
+const direccion = new URL(Astro.url.pathname, Astro.site);
+const imagen = new URL(ruta("compartir.png"), Astro.site);
 ---
 
 <!doctype html>
@@ -16,20 +29,45 @@ const esInicio = Astro.url.pathname === inicio;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{esInicio ? titulo : `${titulo} · PayaKI`}</title>
+    <title>{tituloCompleto}</title>
     <meta name="description" content={descripcion} />
-    <link rel="icon" type="image/svg+xml" href={`${inicio}favicon.svg`} />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    {!indexar && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={direccion} />
+    <link rel="icon" type="image/svg+xml" href={ruta("favicon.svg")} />
+    <link rel="apple-touch-icon" href={ruta("icono-180.png")} />
+    <meta name="theme-color" content="#eff6f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#051c18" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="PayaKI" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={direccion} />
+    <meta property="og:image" content={imagen} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href={letraTexto} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={letraTitulo} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      try {
+        const tema = localStorage.getItem("payaki:tema");
+        if (tema) document.documentElement.dataset.tema = tema;
+      } catch {}
+    </script>
   </head>
-  <body class="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 py-8 sm:py-12">
-    <header class="mb-10">
-      <a href={inicio} class="font-semibold no-underline">PayaKI</a>
-    </header>
-    <main class="flex-1">
-      <slot />
-    </main>
-    <footer class="mt-16 border-t border-(--linea) pt-5 text-sm text-(--suave)">
-      Proyecto personal de Antonio Payá para apoyar sus clases.
-    </footer>
+  <body class:list={[estudio && "lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]"]}>
+    <a
+      href="#contenido"
+      class="boton fixed top-3 left-3 z-30 -translate-y-24 focus:translate-y-0"
+    >
+      Ir al contenido
+    </a>
+    {estudio && <Lateral />}
+    <div class="flex min-h-dvh min-w-0 flex-col">
+      <Cabecera class={estudio ? "lg:hidden" : undefined} />
+      <main id="contenido" tabindex="-1" class="flex-1 overflow-x-clip outline-none">
+        <slot />
+      </main>
+      {!estudio && <Pie />}
+    </div>
   </body>
 </html>

@@ -1,33 +1,78 @@
 ---
-import { getCollection } from "astro:content";
+import Cerradura from "../components/Cerradura.astro";
+import Huella from "../components/Huella.astro";
+import Inspector from "../components/Inspector.astro";
+import TarjetasLecciones from "../components/TarjetasLecciones.astro";
 import Base from "../layouts/Base.astro";
+import { leccionesOrdenadas } from "../lib/lecciones";
+import { ruta } from "../lib/rutas";
 
-const lecciones = (await getCollection("lecciones")).sort((a, b) => a.data.orden - b.data.orden);
+const [primera] = await leccionesOrdenadas();
+const empezar = ruta(`lecciones/${primera.id}/`);
 ---
 
 <Base
-  titulo="PayaKI: aprende PKI paso a paso"
-  descripcion="Lecciones para entender los certificados, las firmas digitales y las infraestructuras de clave pública."
+  titulo="PayaKI: entiende la PKI rompiéndola"
+  descripcion="Lecciones y piezas interactivas para entender los certificados, las firmas digitales y las infraestructuras de clave pública (PKI)."
 >
-  <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-    Certificados, firmas y confianza, paso a paso
-  </h1>
-  <p class="mt-4 text-lg leading-relaxed text-(--suave)">
-    Lecciones breves sobre infraestructuras de clave pública (PKI), para leerlas a tu ritmo y volver
-    cuando lo necesites. No hace falta registrarse.
-  </p>
+  <section class="mx-auto max-w-6xl px-5 pt-10 text-center md:px-8 md:pt-16">
+    <h1 class="text-[clamp(2.7rem,8.2vw,5.4rem)] leading-none tracking-[-0.04em]">
+      Entiende la PKI<br /><em>rompiéndola.</em>
+    </h1>
+    <p class="mx-auto mt-6 max-w-[35rem] text-lg leading-relaxed text-suave md:text-[1.3rem]">
+      Certificados, firmas y confianza, explicados paso a paso y con piezas que puedes estropear para
+      ver qué falla.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a class="boton" href={empezar}>Empezar por la primera</a>
+      <a class="boton boton-2" href={ruta("lecciones/")}>Ver las lecciones</a>
+    </div>
 
-  <h2 class="mt-12 text-xl font-semibold">Lecciones</h2>
-  <ul class="mt-4 divide-y divide-(--linea) border-y border-(--linea)">
-    {
-      lecciones.map((leccion) => (
-        <li class="py-4">
-          <a href={`${import.meta.env.BASE_URL}lecciones/${leccion.id}/`} class="font-medium underline">
-            {leccion.data.titulo}
-          </a>
-          <p class="mt-1 text-(--suave)">{leccion.data.resumen}</p>
-        </li>
-      ))
-    }
-  </ul>
+    <div class="relative mt-20 pb-24 text-left md:mt-24 md:pb-40">
+      <Cerradura
+        class="absolute bottom-0 left-1/2 h-[calc(100%+3.25rem)] w-auto max-w-none -translate-x-1/2 md:h-[calc(100%+4.75rem)]"
+        cabeza="fill-lima"
+        cuerpo="fill-motivo"
+      />
+      <Inspector class="relative mx-auto max-w-[65rem] shadow-[0_2.2rem_4.5rem_-2rem_rgb(3_20_17/0.55)]" />
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-5 pt-24 md:px-8 md:pt-32">
+    <h2 class="text-4xl md:text-5xl">De una huella <em>a la confianza</em></h2>
+    <p class="mt-4 mb-10 max-w-xl text-lg text-suave">
+      Cada lección se apoya en la anterior. Al terminar sabrás por qué aceptas el certificado de una web
+      que no conoces.
+    </p>
+    <TarjetasLecciones nivel="h3" />
+  </section>
+
+  <section class="mx-auto max-w-6xl px-5 pt-24 md:px-8 md:pt-32">
+    <div class="sobre-bloque grid items-center gap-8 rounded-3xl bg-bloque p-5 text-white sm:p-10 lg:grid-cols-[1fr_1.35fr] lg:gap-12 lg:p-14">
+      <div class="max-lg:px-1 max-lg:pt-3">
+        <h2 class="text-4xl md:text-5xl">Cambia una letra <em class="text-lima!">y mira</em></h2>
+        <p class="mt-4 text-lg text-white/80">
+          Así se detecta que alguien ha tocado un documento. Pruébalo: basta con una mayúscula.
+        </p>
+        <a class="mt-6 inline-block rounded-md font-semibold text-lima underline underline-offset-4" href={ruta("lecciones/huella-de-un-documento/")}>
+          Por qué ocurre
+        </a>
+      </div>
+      <Huella />
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-32">
+    <div class="relative overflow-hidden rounded-3xl bg-lima p-8 text-botella sm:p-14">
+      <Cerradura class="absolute -top-10 -right-6 h-[30rem] opacity-10 lg:right-14 lg:opacity-100" />
+      <div class="relative max-w-lg">
+        <h2 class="text-4xl md:text-5xl">Vuelve cuando quieras.</h2>
+        <p class="mt-4 text-lg">
+          Todo se puede repetir las veces que haga falta. No hay que registrarse, y lo que escribes en
+          los ejercicios no sale de tu navegador.
+        </p>
+        <a class="boton mt-7 bg-botella! text-white! hover:bg-[#125247]!" href={empezar}>Empezar</a>
+      </div>
+    </div>
+  </section>
 </Base>

@@ -1,0 +1,80 @@
+---
+import { ruta } from "../lib/rutas";
+import ListaEnlaces from "./ListaEnlaces.astro";
+import Logo from "./Logo.astro";
+import Tema from "./Tema.astro";
+
+interface Props {
+  class?: string;
+}
+
+const { class: clase } = Astro.props;
+const enlaces = [
+  { texto: "Inicio", destino: ruta() },
+  { texto: "Lecciones", destino: ruta("lecciones/") },
+  { texto: "Glosario", destino: ruta("glosario/") },
+];
+const aqui = Astro.url.pathname;
+---
+
+<header class:list={["sticky top-0 z-20 bg-papel/85 backdrop-blur-md", clase]}>
+  <div class="mx-auto grid h-18 max-w-6xl grid-cols-[1fr_auto] items-center gap-2 px-5 md:grid-cols-[1fr_auto_1fr] md:px-8">
+    <a href={ruta()} class="flex justify-self-start rounded-xl py-1.5 text-[1.6rem]"><Logo /></a>
+
+    <nav aria-label="Principal" class="max-md:hidden">
+      <ul class="flex gap-1.5">
+        {
+          enlaces.map(({ texto, destino }) => (
+            <li>
+              <a
+                href={destino}
+                aria-current={aqui === destino ? "page" : undefined}
+                class="block rounded-full px-4 py-2 font-medium text-suave hover:text-tinta aria-[current]:bg-relleno aria-[current]:text-tinta"
+              >
+                {texto}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-1.5 justify-self-end">
+      <Tema class="hover:bg-relleno md:-mr-2.5" />
+      <button
+        type="button"
+        popovertarget="menu"
+        aria-label="Abrir el menú"
+        class="grid size-11 place-items-center rounded-xl bg-lima text-botella md:hidden"
+      >
+        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M4.5 8.5h15m-15 7h15"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div
+  id="menu"
+  popover
+  role="dialog"
+  aria-label="Menú"
+  class="sobre-bloque inset-x-3 top-3 bottom-auto m-0 w-auto rounded-3xl bg-bloque p-4 pb-6 text-white backdrop:bg-botella/50"
+>
+  <div class="flex items-center justify-between pl-1">
+    <a href={ruta()} class="flex rounded-xl text-[1.6rem]"><Logo sobreBloque /></a>
+    <button
+      type="button"
+      popovertarget="menu"
+      popovertargetaction="hide"
+      aria-label="Cerrar el menú"
+      class="grid size-11 place-items-center rounded-xl bg-bloque-2"
+    >
+      <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <path d="m6.5 6.5 11 11m0-11-11 11"></path>
+      </svg>
+    </button>
+  </div>
+  <nav aria-label="Menú"><ListaEnlaces /></nav>
+</div>

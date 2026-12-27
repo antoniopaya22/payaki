@@ -1,0 +1,123 @@
+---
+import Aviso from "../components/Aviso.astro";
+import Cadena from "../components/Cadena.astro";
+import Cerradura from "../components/Cerradura.astro";
+import Claves from "../components/Claves.astro";
+import Estado from "../components/Estado.astro";
+import Logo from "../components/Logo.astro";
+import Pregunta from "../components/Pregunta.astro";
+import Base from "../layouts/Base.astro";
+
+const colores = [
+  { nombre: "lima", uso: "Botón principal, dónde estás y clave pública" },
+  { nombre: "bloque", uso: "Menú, pie y paneles grandes" },
+  { nombre: "marca", uso: "Enlaces y final de los títulos" },
+  { nombre: "claro", uso: "Clave privada y avisos" },
+  { nombre: "tinta", uso: "Texto" },
+  { nombre: "suave", uso: "Texto secundario" },
+  { nombre: "papel", uso: "Fondo de la página" },
+  { nombre: "tarjeta", uso: "Tarjetas y ventanas" },
+  { nombre: "relleno", uso: "Campos, chips y lo que va dentro de una tarjeta" },
+  { nombre: "valido", uso: "Comprobación superada" },
+  { nombre: "invalido", uso: "Comprobación fallida" },
+  { nombre: "duda", uso: "No se ha podido comprobar" },
+];
+---
+
+<Base titulo="Sistema de diseño" descripcion="Marca, colores, letras y componentes de PayaKI." indexar={false}>
+  <div class="mx-auto max-w-6xl space-y-24 px-5 pt-10 pb-28 md:px-8 md:pt-16">
+    <header>
+      <h1 class="text-5xl md:text-6xl">Sistema <em>de diseño</em></h1>
+      <p class="mt-4 max-w-xl text-lg text-suave">
+        Una sola idea, una forma grande y un color que manda. Lo demás se aparta para que se lea bien.
+      </p>
+    </header>
+
+    <section>
+      <h2 class="text-3xl">Marca</h2>
+      <div class="mt-6 grid gap-5 md:grid-cols-2">
+        <div class="grid h-72 place-items-center rounded-3xl bg-tarjeta text-6xl"><Logo /></div>
+        <div class="grid h-72 place-items-center rounded-3xl bg-bloque text-6xl"><Logo sobreBloque /></div>
+      </div>
+      <p class="mt-5 max-w-2xl text-lg">
+        Mira la cerradura otra vez: también es una persona. Eso es un certificado, una identidad unida a una
+        clave. En el nombre destacan P, K e I. Donde no cabe entero se usa solo el símbolo, que aguanta hasta
+        16 píxeles.
+      </p>
+      <p class="mt-5 flex items-end gap-5">
+        {["text-6xl", "text-4xl", "text-2xl", "text-[11px]"].map((talla) => <Logo soloSimbolo class={talla} />)}
+      </p>
+    </section>
+
+    <section>
+      <h2 class="text-3xl">Colores</h2>
+      <p class="mt-3 max-w-2xl text-lg">
+        Los neutros son el verde botella aclarado; no hay ningún gris puro. La lima ocupa superficies llenas y
+        nunca es texto sobre fondo claro. Verde, rojo y ocre solo dicen el resultado de una comprobación.
+      </p>
+      <ul class="mt-7 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+        {
+          colores.map(({ nombre, uso }) => (
+            <li>
+              <div class="h-24 rounded-2xl ring-1 ring-tinta/10 ring-inset" style={`background: var(--${nombre})`} />
+              <p class="mt-3 font-mono font-medium">{nombre}</p>
+              <p class="leading-snug text-suave">{uso}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="text-3xl">Letras</h2>
+      <dl class="mt-6 grid gap-5 md:grid-cols-3">
+        <div class="rounded-3xl bg-tarjeta p-7">
+          <dt class="text-suave">Funnel Display, para títulos</dt>
+          <dd class="mt-3 font-titulo text-4xl leading-tight font-bold tracking-[-0.03em]">Confía, pero comprueba</dd>
+        </div>
+        <div class="rounded-3xl bg-tarjeta p-7">
+          <dt class="text-suave">Funnel Sans, para leer</dt>
+          <dd class="mt-3 text-lg">
+            Un certificado une una clave pública con un nombre, durante un plazo y para unos usos concretos.
+          </dd>
+        </div>
+        <div class="rounded-3xl bg-tarjeta p-7">
+          <dt class="text-suave">Geist Mono, para huellas y comandos</dt>
+          <dd class="mt-3 font-mono text-lg">0O 1lI 8B 5S<br />78:f4:1d:a4:60:29</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section>
+      <h2 class="text-3xl">Forma</h2>
+      <p class="mt-3 max-w-2xl text-lg">
+        Las tarjetas no llevan borde ni sombra: las separa el color del fondo. Solo tiene sombra lo que flota. El
+        único adorno es la cerradura, muy grande y cortada.
+      </p>
+      <div class="mt-7 h-96 overflow-hidden rounded-3xl bg-relleno">
+        <Cerradura class="mx-auto -mt-28 h-[42rem]" cabeza="fill-lima" cuerpo="fill-motivo" />
+      </div>
+    </section>
+
+    <section>
+      <h2 class="text-3xl">Componentes</h2>
+      <div class="prosa mt-6 max-w-[44rem]">
+        <p class="flex flex-wrap gap-3">
+          <a class="boton" href="#contenido">Botón principal</a>
+          <a class="boton boton-2" href="#contenido">Botón secundario</a>
+        </p>
+        <ul class="flex list-none! flex-wrap gap-x-8 gap-y-2 pl-0! [&>li]:mt-0!">
+          <li class="flex items-center gap-2.5"><Estado tipo="valido" /> Firma correcta</li>
+          <li class="flex items-center gap-2.5"><Estado tipo="invalido" /> Certificado caducado</li>
+          <li class="flex items-center gap-2.5"><Estado tipo="duda" /> Revocación sin comprobar</li>
+        </ul>
+        <Claves />
+        <Cadena />
+        <Aviso titulo="Aviso">Para la idea que más se olvida de cada lección. Uno por lección es suficiente.</Aviso>
+        <Pregunta texto="¿Para qué sirve una pregunta al final?">
+          Para que intentes recordarlo antes de leerlo. La respuesta explica siempre el porqué.
+        </Pregunta>
+      </div>
+    </section>
+  </div>
+</Base>
