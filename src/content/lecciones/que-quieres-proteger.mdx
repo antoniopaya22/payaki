@@ -1,0 +1,65 @@
+---
+titulo: Qué quieres proteger
+remate: proteger
+resumen: Cuatro objetivos distintos, y por qué cumplir uno no te da los demás.
+orden: 1
+tema: mensaje
+practicas: [que-ha-fallado, que-herramienta-uso]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Antes de elegir una herramienta hay que saber qué puede salir mal. Casi todo lo que hace la
+criptografía persigue uno de estos cuatro objetivos:
+
+<Escalones pasos={[
+  ["Confidencialidad", "Solo lo lee quien debe. Falla si alguien copia una conversación y la entiende."],
+  ["Integridad", "Cualquier cambio se nota. Falla si un pedido de 10 cajas llega como uno de 100."],
+  ["Autenticación", "Sabes con quién hablas o quién te escribe. Falla si contestas a un impostor."],
+  ["No repudio", "Quedan pruebas que un tercero puede comprobar. Falla si alguien niega lo que firmó."],
+]} />
+
+## Uno no trae los demás
+
+Puedes tener una conexión perfectamente cifrada con un estafador: hay confidencialidad, pero no
+sabes con quién hablas. Y un documento firmado se lee igual que antes: hay integridad, pero no
+secreto.
+
+Cuando algo falle, pregúntate qué objetivo se ha perdido y cuáles siguen en pie. Así sabrás qué hay
+que arreglar.
+
+<Aviso titulo="El no repudio no sale solo de las matemáticas">
+  Una firma correcta dice que se usó una clave. Para señalar a una persona hace falta además saber
+  de quién era esa clave, que la guardaba bien y cuándo firmó.
+</Aviso>
+
+## Cuatro piezas en cualquier mensaje cifrado
+
+- **Texto en claro:** lo que quieres proteger.
+- **Algoritmo:** la receta. AES, por ejemplo.
+- **Clave:** el dato secreto que hace que tu resultado sea distinto del de los demás.
+- **Texto cifrado:** lo que se puede enviar o guardar a la vista.
+
+El algoritmo puede conocerlo todo el mundo. De hecho, conviene: así lo han intentado romper miles de
+personas antes que tu atacante. Lo único que tiene que ser secreto es la clave. Es el principio de
+Kerckhoffs, y sigue en pie desde 1883.
+
+## Qué herramienta sirve para qué
+
+| Necesitas… | Herramienta | De qué depende |
+| --- | --- | --- |
+| Guardar o enviar mucha información en secreto | Cifrado simétrico (AES) | De que la clave solo la tengan los que deben |
+| Saber si algo ha cambiado | Huella (SHA-256) | De tener una huella de referencia fiable |
+| Demostrar quién lo aprobó | Firma digital | De saber de quién es la clave pública |
+| Acordar un secreto con alguien nuevo | Diffie-Hellman | De comprobar con quién lo acuerdas |
+| Todo a la vez en una conexión | Un protocolo, como TLS | De que se comprueben todos los pasos |
+
+Un protocolo no es un algoritmo: es la forma de combinar varios. HTTPS, por ejemplo, comprueba quién
+es el servidor con una firma, acuerda un secreto y cifra con él todo lo demás.
+
+<Pregunta texto="Te roban el portátil encendido y con la sesión abierta. El disco está cifrado con AES-256. ¿Están a salvo tus archivos?">
+  No. El cifrado del disco protege cuando el equipo está apagado o bloqueado. Con la sesión abierta,
+  el propio sistema descifra los archivos para quien esté delante.
+</Pregunta>

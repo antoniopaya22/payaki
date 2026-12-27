@@ -1,0 +1,83 @@
+---
+titulo: La vida de una clave
+remate: de una clave
+resumen: Crearla, repartirla, guardarla, cambiarla y destruirla. Se puede fallar en cualquier punto.
+orden: 10
+tema: algoritmos
+practicas: [adivina-una-clave, cambia-la-clave-maestra, cuando-termina-una-clave]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import ClaveEncerrada from "../../components/ClaveEncerrada.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Un algoritmo perfecto no sirve de nada si la clave está pegada en un papel. La mayoría de los
+desastres no rompen las matemáticas: encuentran la clave.
+
+<Escalones pasos={[
+  ["Nace", "Con azar de verdad y en el equipo donde se va a usar."],
+  ["Se reparte", "La pública, acompañada de una prueba de quién es. La privada, mejor que no viaje."],
+  ["Se guarda y se usa", "Cifrada, con pocos accesos y sabiendo quién la ha usado."],
+  ["Termina", "Se cambia por otra, se anula si la han robado y se destruye cuando sobra."],
+]} />
+
+## Nacer con azar
+
+Una clave de 256 bits elegida de una lista de mil es una clave de mil posibilidades. Entre 2006 y
+2008, un cambio en Debian dejó a OpenSSL casi sin azar: solo podía crear 32 768 claves distintas de
+cada tipo. Bastaba con generarlas todas y probar.
+
+Usa siempre el generador del sistema. Y desconfía de aparatos recién encendidos o máquinas virtuales
+clonadas, que pueden no tener azar suficiente.
+
+## Dónde se guarda
+
+| Sitio | Qué aporta | Cuándo |
+| --- | --- | --- |
+| Archivo con contraseña | Quien copie el archivo no puede usarlo sin ella | Equipos personales, pruebas |
+| Gestor de claves en la nube | Permisos, registro de usos y cambio automático | Servicios y aplicaciones |
+| HSM | La clave se usa dentro y no sale | La clave de una CA, pagos, firma de programas |
+
+Un HSM es un aparato que genera y usa claves sin enseñarlas. Tu navegador puede hacer algo parecido
+en pequeño:
+
+<ClaveEncerrada />
+
+<Aviso titulo="Que no se pueda copiar no significa que no se pueda usar">
+  Quien consiga permiso para pedir firmas las tendrá, aunque nunca vea la clave. Un HSM se protege
+  con personas y permisos, no solo con metal. Y necesita copia de seguridad: si se estropea el único
+  que hay, la clave se pierde.
+</Aviso>
+
+## Claves que protegen claves
+
+Si cifras un millón de archivos con una clave y hay que cambiarla, toca cifrarlos todos otra vez. Se
+evita con dos niveles: cada archivo tiene la suya, y una **clave maestra** cifra esas claves. Al
+cambiar la maestra solo se vuelven a cifrar las claves, que ocupan muy poco.
+
+## Cuándo cambiarla
+
+Cada cambio limita cuánto se pierde si alguien la consigue. El plazo depende de lo expuesta que
+esté, de lo que proteja y de lo que cueste cambiarla:
+
+- La de una **CA raíz** dura muchos años. Está desconectada, y cambiarla obliga a tocar todos los
+  equipos.
+- La de una **CA intermedia**, unos pocos años.
+- La de un **servidor web**, semanas o meses, y se cambia sola.
+
+El orden importa: primero funciona la nueva, luego se retira la vieja.
+
+## Perder y que te roben no es lo mismo
+
+- **Perderla** es un problema tuyo: no puedes descifrar ni firmar. Nadie más puede hacerlo.
+- **Que te la roben** es un problema de todos: alguien puede hacerse pasar por ti. Hay que crear
+  otra, anular el certificado y revisar qué se ha hecho con ella.
+
+De una clave de cifrado conviene tener copia, para no perder los datos. De una de firma, no: con una
+copia, ya no se puede asegurar que firmaste tú.
+
+<Pregunta texto="Renuevas el certificado de un servidor después de que roben su clave, y usas la misma clave para no tocar la configuración. ¿Está arreglado?">
+  No. El ladrón sigue teniendo la clave que va con el certificado nuevo. Hay que crear otra, pedir
+  el certificado con ella y anular el anterior.
+</Pregunta>

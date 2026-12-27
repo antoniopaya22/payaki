@@ -1,0 +1,75 @@
+---
+titulo: Acordar un secreto a la vista de todos
+remate: a la vista de todos
+resumen: Dos personas que no se conocen llegan al mismo número aunque alguien escuche todo.
+orden: 7
+tema: algoritmos
+practicas: [diffie-hellman, elgamal, alguien-en-medio]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Cuenta from "../../components/Cuenta.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+En 1976, Whitfield Diffie y Martin Hellman publicaron algo que parecía imposible: cómo acordar un
+secreto hablando a gritos en una plaza llena.
+
+El truco es una operación fácil en un sentido y dificilísima en el otro. Elevar un número y quedarse
+con el resto es rápido. Averiguar el exponente a partir del resto, con números grandes, no se sabe
+hacer. Se llama **logaritmo discreto**.
+
+<Cuenta id="diffie-hellman" />
+
+Quien escucha conoce *p*, *g* y los dos números enviados, y con eso no llega al secreto. El secreto
+nunca ha pasado por el canal.
+
+## Escuchar no basta, pero ponerse en medio sí
+
+Diffie-Hellman no dice con quién estás hablando. Si alguien puede cambiar los mensajes, hace un
+acuerdo con cada lado:
+
+<Conversacion
+  titulo="Un intermediario"
+  quienes={["Ana", "Intermediario", "Bruno"]}
+  mensajes={[
+    { de: 0, a: 1, nombre: "Valor público de Ana", texto: "Iba para Bruno, pero se queda aquí." },
+    { de: 1, a: 2, nombre: "Valor público falso", texto: "Bruno cree que es el de Ana." },
+    { de: 2, a: 1, nombre: "Valor público de Bruno", texto: "Tampoco llega a Ana." },
+    { de: 1, a: 0, nombre: "Otro valor falso", texto: "Ana cree que es el de Bruno." },
+    { de: 1, a: 1, nombre: "Tiene dos secretos", texto: "Uno con Ana y otro con Bruno. Descifra, lee, cambia lo que quiera y vuelve a cifrar." },
+  ]}
+/>
+
+No ha resuelto ningún logaritmo, así que usar números más grandes no sirve de nada. Lo que hace
+falta es **firmar los valores públicos** con una clave que el otro lado pueda comprobar. Es lo que
+hace TLS con el certificado del servidor.
+
+## Del secreto a las claves
+
+El número acordado no se usa directamente. Pasa por una función que deriva claves, como HKDF, y
+salen varias: una para cada sentido y cada tarea. Así, un problema con una no arrastra a las demás.
+
+Si además cada conexión usa valores nuevos y después los borra, robar mañana la clave del servidor
+no permite descifrar lo que se grabó ayer. Es el **secreto hacia adelante**, y en TLS 1.3 es lo
+normal.
+
+## ElGamal: la misma idea para cifrar
+
+ElGamal convierte ese acuerdo en un cifrado. Quien envía inventa un exponente, calcula el secreto
+con la clave pública del destinatario y multiplica el mensaje por él. Ese secreto hace de máscara.
+
+- El mismo mensaje da cada vez un resultado distinto, porque la máscara cambia.
+- Si se repite el exponente, se repite la máscara, y conocer un mensaje descubre el otro.
+- Se puede alterar: multiplicar el cifrado por dos multiplica el mensaje por dos. Hace falta
+  proteger la integridad aparte.
+
+<Aviso titulo="Lo que se usa hoy">
+  En las conexiones actuales verás X25519, que es Diffie-Hellman sobre una curva elíptica, y cada
+  vez más acompañado de ML-KEM para resistir a los ordenadores cuánticos.
+</Aviso>
+
+<Pregunta texto="El certificado de una web tiene una clave RSA, pero el navegador dice que la conexión usa X25519. ¿Es un error?">
+  No. Cada pieza hace su trabajo: X25519 acuerda el secreto y la clave RSA del certificado firma el
+  acuerdo, para que sepas que lo has hecho con esa web y no con un intermediario.
+</Pregunta>

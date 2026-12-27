@@ -159,17 +159,16 @@
     & > h2 + * {
       margin-top: 0.85rem;
     }
-    & > ul,
-    & > ol {
+    & > :is(ul, ol):not(.figura) {
       padding-left: 1.4rem;
     }
-    & > ul {
+    & > ul:not(.figura) {
       list-style: disc;
     }
-    & > ol {
+    & > ol:not(.figura) {
       list-style: decimal;
     }
-    & > :is(ul, ol) > li + li {
+    & > :is(ul, ol):not(.figura) > li + li {
       margin-top: 0.5rem;
     }
     & li::marker {
@@ -201,8 +200,12 @@
       line-height: 1.45;
     }
     & th {
-      width: 50%;
+      width: 33%;
       font-weight: 650;
+    }
+    & th:first-child:nth-last-child(2),
+    & th:first-child + th:last-child {
+      width: 50%;
     }
     & :is(th, td) {
       padding: 0.85rem 1.25rem 0.85rem 0;
@@ -211,6 +214,20 @@
     }
     & td {
       border-top: 1px solid var(--relleno);
+    }
+    @media (width < 40rem) {
+      & > table {
+        padding-inline: 1.1rem;
+        font-size: 0.95rem;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+      }
+      & :is(th, td) {
+        padding-right: 0.75rem;
+      }
+      & :is(th, td):last-child {
+        padding-right: 0;
+      }
     }
     & > .figura {
       margin-block: 2rem;

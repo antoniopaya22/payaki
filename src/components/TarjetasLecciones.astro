@@ -1,4 +1,5 @@
 ---
+// Las lecciones que tienen ilustración propia, para la portada.
 import { leccionesOrdenadas } from "../lib/lecciones";
 import { ruta } from "../lib/rutas";
 import Miniatura from "./Miniatura.astro";
@@ -8,7 +9,8 @@ interface Props {
 }
 
 const { nivel: Titulo = "h2" } = Astro.props;
-const lecciones = await leccionesOrdenadas();
+const conDibujo = ["huella-de-un-documento", "firma-digital", "cadena-de-confianza"];
+const lecciones = (await leccionesOrdenadas()).filter(({ id }) => conDibujo.includes(id));
 ---
 
 <ol class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,0 +1,51 @@
+---
+// Cuántas claves hacen falta si cada pareja de personas comparte una.
+---
+
+<claves-parejas class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <div class="grid items-center gap-6 sm:grid-cols-[13rem_1fr]">
+    <svg viewBox="-55 -55 110 110" aria-hidden="true" class="mx-auto w-full max-w-52">
+      <path data-lineas class="stroke-marca" fill="none" stroke-width="0.6"></path>
+      <g data-puntos class="fill-tinta"></g>
+    </svg>
+    <div>
+      <label for="cuantas-personas" class="font-titulo text-xl font-bold tracking-[-0.02em]"><span data-n>6</span> personas que quieren escribirse</label>
+      <input id="cuantas-personas" type="range" min="2" max="80" value="6" class="mt-3 h-8 w-full accent-marca" />
+      <div role="status"><dl class="mt-4 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-relleno p-4"><dt class="text-[0.95rem] leading-snug text-suave">Claves compartidas, una por pareja</dt><dd data-parejas class="mt-1 font-titulo text-3xl font-bold tabular-nums">15</dd></div>
+        <div class="rounded-2xl bg-lima p-4 text-botella"><dt class="text-[0.95rem] leading-snug">Con clave pública y privada</dt><dd data-propias class="mt-1 font-titulo text-3xl font-bold tabular-nums">6 parejas</dd></div>
+      </dl></div>
+    </div>
+  </div>
+</claves-parejas>
+
+<script>
+  class ClavesParejas extends HTMLElement {
+    connectedCallback() {
+      const campo = this.querySelector("input")!;
+      const pinta = () => {
+        const n = Number(campo.value);
+        const puntos = Array.from({ length: n }, (_, i) => {
+          const angulo = (2 * Math.PI * i) / n - Math.PI / 2;
+          return [50 * Math.cos(angulo), 50 * Math.sin(angulo)].map((x) => x.toFixed(1));
+        });
+        const lineas = this.querySelector<SVGPathElement>("[data-lineas]")!;
+        lineas.setAttribute("d", puntos.flatMap((p, i) => puntos.slice(i + 1).map((q) => `M${p}L${q}`)).join(""));
+        lineas.setAttribute("stroke-width", n > 30 ? "0.15" : n > 12 ? "0.35" : "0.8");
+        this.querySelector("[data-puntos]")!.replaceChildren(
+          ...puntos.map(([x, y]) => {
+            const punto = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            for (const [nombre, valor] of Object.entries({ cx: x, cy: y, r: n > 30 ? "1.4" : "3.2" })) punto.setAttribute(nombre, valor);
+            return punto;
+          }),
+        );
+        this.querySelector("[data-n]")!.textContent = String(n);
+        this.querySelector("[data-parejas]")!.textContent = ((n * (n - 1)) / 2).toLocaleString("es-ES");
+        this.querySelector("[data-propias]")!.textContent = `${n} parejas`;
+      };
+      campo.addEventListener("input", pinta);
+      pinta();
+    }
+  }
+  customElements.define("claves-parejas", ClavesParejas);
+</script>

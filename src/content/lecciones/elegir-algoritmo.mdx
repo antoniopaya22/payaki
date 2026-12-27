@@ -1,0 +1,61 @@
+---
+titulo: Qué algoritmo elegir
+remate: elegir
+resumen: Qué se usa hoy para firmar, cifrar y acordar claves, y qué conviene ir retirando.
+orden: 9
+tema: algoritmos
+practicas: [compara-cuatro-firmas]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Pregunta from "../../components/Pregunta.astro";
+import Tamanos from "../../components/Tamanos.astro";
+
+Casi nunca hay que inventar nada. Se elige de una lista corta de algoritmos revisados durante años,
+y se usa una biblioteca que ya los tenga bien hechos.
+
+| Para… | Elige | Evita |
+| --- | --- | --- |
+| Cifrar datos | AES-256-GCM, ChaCha20-Poly1305 | DES, 3DES, RC4, el modo ECB |
+| Calcular huellas | SHA-256, SHA-384, SHA-3 | MD5, SHA-1 |
+| Firmar | ECDSA, Ed25519, RSA-PSS | DSA, RSA de menos de 2048 bits |
+| Acordar claves | X25519 con ML-KEM, X25519, P-256 | Transportar la clave con RSA |
+| Guardar contraseñas | Argon2id, scrypt, PBKDF2 | Una huella a secas |
+
+## Cuatro formas de firmar
+
+- **RSA-PSS** es la versión moderna de firmar con RSA. Todo el mundo la comprueba rápido, pero las
+  claves y las firmas ocupan.
+- **ECDSA** es la más usada en certificados nuevos. Necesita un número al azar perfecto en cada
+  firma.
+- **Ed25519** calcula ese número a partir del mensaje, y se ahorra el problema. No la admiten todos
+  los programas, y las CA públicas no la usan en certificados web.
+- **ML-DSA** resiste a los ordenadores cuánticos y ya está en OpenSSL. Ocupa mucho más.
+
+<Tamanos
+  titulo="Lo que ocupa cada una"
+  medidas={["Clave pública", "Firma"]}
+  filas={[["Ed25519", 32, 64], ["ECDSA con P-256", 64, 64], ["RSA-3072", 384, 384], ["ML-DSA-65", 1952, 3309], ["SLH-DSA-128s", 32, 7856]]}
+  nota="Un certificado lleva una clave y una firma, y en cada conexión se envían varios."
+/>
+
+DSA, a secas, ya es historia: el NIST lo retiró en 2023 para crear firmas nuevas.
+
+<Aviso titulo="HMAC no es una firma">
+  HMAC protege un mensaje con una clave compartida. Detecta cambios y es muy rápido, pero los dos
+  lados pueden crearlo. No sirve para demostrar ante otra persona quién fue.
+</Aviso>
+
+## Tres niveles que pueden fallar por separado
+
+1. **Las matemáticas.** Factorizar, calcular logaritmos. Es lo que menos falla.
+2. **El esquema.** Cómo se rellena, qué se comprueba. RSA sin relleno es un ejemplo.
+3. **El programa.** Azar pobre, errores que dan pistas, tiempos que delatan la clave.
+
+Cuando leas que «han roto RSA», mira de qué nivel hablan. Casi siempre es del segundo o del tercero.
+
+<Pregunta texto="Un servicio firma cien mil recibos al día y cada recibo lo comprueba mucha gente con el móvil. ¿RSA-PSS o ECDSA?">
+  Se pueden defender las dos. ECDSA firma mucho más rápido y ocupa seis veces menos, que cuenta si
+  los recibos se guardan años. RSA se comprueba más rápido, pero en un móvil la diferencia no se
+  nota. Con esos datos, ECDSA. Lo que no puede faltar es un buen generador de números al azar.
+</Pregunta>

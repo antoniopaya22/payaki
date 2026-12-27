@@ -1,0 +1,78 @@
+---
+titulo: Anular un certificado
+remate: certificado
+resumen: Caducar, renovar y anular son cosas distintas. Y no siempre se enteran todos.
+orden: 14
+tema: incidentes
+practicas: [crl-u-ocsp, revoca-un-certificado, responde-a-una-clave-filtrada]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Un certificado tiene fecha de fin, pero a veces hay que retirarlo antes: han robado la clave, la
+persona ya no trabaja allí o se emitió por error.
+
+| Suceso | Qué pasa | Qué no hace |
+| --- | --- | --- |
+| **Caduca** | Llega su fecha y deja de valer solo | No avisa a nadie |
+| **Se renueva** | Se emite otro certificado | No anula el anterior, que sigue valiendo hasta su fecha |
+| **Se anula** | La CA declara que ya no hay que fiarse | No borra las copias que haya por ahí |
+
+## Cómo se entera el resto
+
+La CA no puede ir a buscar cada copia. Lo que hace es publicarlo, de dos maneras.
+
+**La lista (CRL).** Un archivo firmado con los números de serie de los anulados. Lleva fecha, y
+también dice cuándo saldrá la siguiente. Se puede guardar y consultar sin red, pero crece, y una
+copia de ayer no sabe lo que ha pasado hoy.
+
+**La pregunta (OCSP).** El cliente pregunta por un certificado y recibe una respuesta firmada:
+`good`, `revoked` o `unknown`. Es pequeña, pero le cuenta a la CA qué web visitas. Se evita si es la
+propia web la que adjunta la respuesta, lo que se llama *stapling*.
+
+<Conversacion
+  titulo="Con la respuesta adjunta"
+  quienes={["Navegador", "Web", "CA"]}
+  mensajes={[
+    { de: 1, a: 2, nombre: "¿Sigue siendo bueno el mío?", texto: "La web lo pregunta cada pocas horas, no en cada visita." },
+    { de: 2, a: 1, nombre: "good, firmado", texto: "La respuesta lleva fecha de caducidad y la firma de la CA." },
+    { de: 0, a: 1, nombre: "Hola", texto: "Empieza la conexión." },
+    { de: 1, a: 0, nombre: "Certificado y respuesta", texto: "El navegador comprueba las dos firmas sin preguntar a nadie más.", cifrado: true },
+  ]}
+/>
+
+## El punto débil: ¿y si no contesta?
+
+Muchos clientes siguen adelante cuando no consiguen preguntar. Es cómodo, y también es una puerta:
+quien puede ponerse en medio de la conexión puede bloquear la consulta. Se llama **fallo
+permisivo**.
+
+Por eso la web pública ha cambiado de enfoque. Los navegadores reciben de su fabricante un resumen
+de los certificados anulados, algunas CA, como Let's Encrypt, han apagado OCSP y todos los
+certificados duran cada vez menos. En una red propia puedes ser más estricto: si no hay lista al
+día, no se entra.
+
+<Aviso titulo="`openssl verify` no mira si está anulado">
+  Comprueba la cadena, las fechas y los usos. Para que mire la lista hay que dársela y pedírselo con
+  `-crl_check`.
+</Aviso>
+
+## Si se filtra una clave
+
+<Escalones pasos={[
+  ["Confirma y contén", "Comprueba que la clave es la de ese certificado. Dala por robada aunque borres el archivo."],
+  ["Clave nueva", "Pide otro certificado con ella e instálalo."],
+  ["Anula el viejo", "Con el motivo `keyCompromise`, y publica la lista."],
+  ["Busca la causa", "Mira quién la usó, qué más había en el mismo sitio y cómo evitar que se repita."],
+]} />
+
+El orden de los dos pasos centrales depende del caso. Si alguien la está usando, se anula ya, aunque
+la web se quede un rato sin servicio.
+
+<Pregunta texto="Un equipo industrial no tiene conexión a internet. ¿Cómo puede saber si un certificado está anulado?">
+  Con una CRL reciente que alguien le cargue cada cierto tiempo. OCSP necesita preguntar en el
+  momento, así que solo serviría si el otro lado trae la respuesta ya firmada.
+</Pregunta>

@@ -2,7 +2,9 @@
 titulo: La cadena de confianza
 remate: de confianza
 resumen: Por qué aceptas el certificado de una web que no conoces de nada.
-orden: 3
+orden: 13
+tema: certificados
+practicas: [ca-intermedia]
 ---
 
 import Cadena from "../../components/Cadena.astro";
@@ -51,7 +53,8 @@ revocado. Cada fallo se arregla de una manera distinta, así que lee el motivo a
 
 <Pregunta texto="Una web te envía su certificado, la CA intermedia y también la CA raíz. Tu equipo no conoce esa raíz. ¿Se acepta la conexión?">
   No. Todas las firmas pueden ser correctas y aun así la cadena termina en alguien en quien no
-  confías. Si bastara con enviar la raíz, cualquiera podría crear la suya y hacerse pasar por otra web.
+  confías. Si bastara con enviar la raíz, cualquiera podría crear la suya y hacerse pasar por otra
+  web.
 </Pregunta>
 
 ## Ahora, sin pistas

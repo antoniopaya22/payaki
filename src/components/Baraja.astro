@@ -1,0 +1,143 @@
+---
+// Fichas para clasificar. Salen de una en una y las falladas vuelven hasta acertarlas.
+import type { Baraja } from "../practica/barajas";
+import Codigo from "./Codigo.astro";
+import Estado from "./Estado.astro";
+
+interface Props {
+  baraja: Baraja;
+}
+
+const { id, pregunta, opciones, fichas } = Astro.props.baraja;
+---
+
+<baraja-pki data-id={id} class="block max-w-3xl">
+  <div class="flex items-center gap-4">
+    <progress data-barra max={fichas.length} value="0" aria-label="Fichas acertadas" class="h-2.5 flex-1 appearance-none overflow-hidden rounded-full bg-relleno [&::-moz-progress-bar]:bg-marca [&::-webkit-progress-bar]:bg-relleno [&::-webkit-progress-value]:bg-marca"></progress>
+    <p data-cuantas class="text-[0.95rem] text-suave tabular-nums">0 de {fichas.length}</p>
+  </div>
+
+  <div data-mesa class="mt-5">
+    <ul>
+      {
+        fichas.map(([texto, buena, porque], i) => (
+          <li data-ficha={i} data-buena={opciones.indexOf(buena)} hidden={i > 0} class="grid gap-3">
+            <div class="grid min-h-52 content-center rounded-3xl bg-bloque p-6 text-white sm:p-10">
+              <p class="text-[0.95rem] text-white/75">{pregunta}</p>
+              <p class="mt-3 font-titulo text-2xl leading-snug font-bold tracking-[-0.02em] text-balance [&_code]:bg-bloque-2"><Codigo texto={texto} /></p>
+            </div>
+            <div data-porque hidden class="flex gap-4 rounded-3xl bg-tarjeta p-5 leading-normal sm:p-6">
+              <span data-acierto><Estado tipo="valido" class="size-7" /></span>
+              <span data-fallo><Estado tipo="invalido" class="size-7" /></span>
+              <p><strong class="font-semibold"><Codigo texto={buena} />.</strong> <Codigo texto={porque} /></p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <div data-opciones role="group" aria-label={pregunta} class="mt-3 flex flex-wrap gap-2.5">
+      {opciones.map((opcion, i) => (
+        <button type="button" data-opcion={i} class="min-h-12 rounded-2xl bg-tarjeta px-5 py-2.5 font-semibold hover:bg-claro"><Codigo texto={opcion} /></button>
+      ))}
+    </div>
+    <button type="button" data-sigue hidden class="boton mt-3">Siguiente</button>
+    <p role="status" class="sr-only"></p>
+  </div>
+
+  <div data-fin hidden class="mt-5 rounded-3xl bg-lima p-7 text-botella sm:p-10">
+    <h2 tabindex="-1" class="text-3xl outline-none"></h2>
+    <p data-repaso class="mt-2 text-lg"></p>
+    <button type="button" data-otra class="boton mt-5 bg-botella! text-white! hover:bg-[#125247]!">Barajar y repetir</button>
+  </div>
+</baraja-pki>
+
+<script>
+  import { guarda, lee } from "../practica/guardado";
+
+  class BarajaPki extends HTMLElement {
+    fichas = [...this.querySelectorAll<HTMLElement>("[data-ficha]")];
+    uno = <T extends HTMLElement>(cual: string) => this.querySelector<T>(cual)!;
+    cola: HTMLElement[] = [];
+    falladas = new Set<HTMLElement>();
+
+    connectedCallback() {
+      this.addEventListener("click", (e) => {
+        const boton = (e.target as HTMLElement).closest<HTMLElement>("button");
+        if (boton?.dataset.opcion) this.elige(boton);
+        else if (boton?.dataset.sigue !== undefined) this.sigue();
+        else if (boton?.dataset.otra !== undefined) this.empieza(true);
+      });
+      this.empieza();
+    }
+
+    empieza(conFoco = false) {
+      this.cola = [...this.fichas];
+      for (let i = this.cola.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [this.cola[i], this.cola[j]] = [this.cola[j], this.cola[i]];
+      }
+      this.falladas.clear();
+      this.uno("[data-fin]").hidden = true;
+      this.uno("[data-mesa]").hidden = false;
+      this.cuenta();
+      this.ensena();
+      if (conFoco) this.uno("[data-opcion]").focus();
+    }
+
+    cuenta() {
+      const hechas = this.fichas.length - this.cola.length;
+      this.uno<HTMLProgressElement>("[data-barra]").value = hechas;
+      this.uno("[data-cuantas]").textContent = `${hechas} de ${this.fichas.length}`;
+    }
+
+    ensena() {
+      for (const ficha of this.fichas) {
+        ficha.hidden = ficha !== this.cola[0];
+        ficha.querySelector<HTMLElement>("[data-porque]")!.hidden = true;
+      }
+      this.uno("[data-opciones]").hidden = false;
+      this.uno("[data-sigue]").hidden = true;
+    }
+
+    elige(boton: HTMLElement) {
+      const ficha = this.cola[0];
+      const bien = boton.dataset.opcion === ficha.dataset.buena;
+      const porque = ficha.querySelector<HTMLElement>("[data-porque]")!;
+      ficha.querySelector<HTMLElement>("[data-acierto]")!.hidden = !bien;
+      ficha.querySelector<HTMLElement>("[data-fallo]")!.hidden = bien;
+      porque.hidden = false;
+      this.uno("[data-opciones]").hidden = true;
+      const sigue = this.uno("[data-sigue]");
+      sigue.hidden = false;
+      sigue.focus({ preventScroll: true });
+      sigue.scrollIntoView({ block: "nearest" });
+      this.uno("[role=status]").textContent = `${bien ? "Correcto" : `No es ${boton.textContent!.trim()}`}. ${porque.textContent!.replace(/\s+/g, " ").trim()}`;
+
+      this.cola.shift();
+      if (!bien) {
+        this.falladas.add(ficha);
+        this.cola.splice(Math.min(3, this.cola.length), 0, ficha);
+      }
+      this.cuenta();
+    }
+
+    sigue() {
+      if (this.cola.length) {
+        this.ensena();
+        this.uno("[data-opcion]").focus({ preventScroll: true });
+        this.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      const aciertos = this.fichas.length - this.falladas.size;
+      const clave = `baraja:${this.dataset.id}`;
+      guarda(clave, Math.max(aciertos, lee<number>(clave) ?? 0));
+      this.uno("[data-mesa]").hidden = true;
+      this.uno("[data-fin]").hidden = false;
+      const titulo = this.uno("[data-fin] h2");
+      titulo.textContent = aciertos === this.fichas.length ? "Todas a la primera" : `${aciertos} de ${this.fichas.length} a la primera`;
+      this.uno("[data-repaso]").textContent = this.falladas.size ? "Las que has fallado han vuelto hasta que las has acertado." : "Vuelve dentro de unos días para ver si se te han quedado.";
+      titulo.focus();
+    }
+  }
+  customElements.define("baraja-pki", BarajaPki);
+</script>

@@ -1,0 +1,79 @@
+---
+titulo: Identidad sin una autoridad central
+remate: sin una autoridad central
+resumen: Cadenas de bloques, identificadores descentralizados y credenciales. Qué resuelven y qué no.
+orden: 29
+tema: futuro
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Una PKI concentra la confianza en unas pocas autoridades. Si una falla, falla para todos. De ahí que
+se busquen otras formas de organizarlo. Conviene mirarlas con interés y con tres preguntas en la
+mano:
+
+1. **¿Quién comprueba** que una clave es de quien dice ser?
+2. **¿Quién mantiene** el sistema, y qué pasa si lo deja?
+3. **¿Cómo se anula** una clave robada?
+
+## Cadenas de bloques
+
+Aportan un historial compartido que nadie puede reescribir a solas. Sirve para demostrar que algo
+existía en una fecha y que no ha cambiado.
+
+No aportan lo demás. La cadena guarda para siempre lo que se apunte, sea verdad o mentira: si
+alguien registra una clave a nombre de otro, quedará registrada. Y si pierdes la tuya, nadie puede
+devolvértela. Para la primera ventaja, además, Certificate Transparency consigue algo parecido con
+un árbol de huellas y sin cadena de bloques.
+
+## Identificadores descentralizados
+
+Un **DID** es un identificador que controlas tú, como `did:web:lucia.example`. Con él se obtiene un
+documento con tus claves públicas. Hay muchos métodos para publicarlo: unos usan una cadena de
+bloques y otros, una simple web.
+
+Que sea tuyo no dice quién eres. Demuestra que hoy habla quien controlaba ese identificador ayer.
+Para unirlo a una persona hace falta que alguien lo afirme, y ahí entran las credenciales.
+
+## Credenciales verificables
+
+Una **credencial verificable** es una afirmación firmada: «esta persona tiene el título de
+enfermería». La guardas tú y decides a quién se la enseñas.
+
+<Conversacion
+  titulo="Un título en el móvil"
+  quienes={["Universidad", "Tú", "Hospital"]}
+  mensajes={[
+    { de: 0, a: 1, nombre: "Credencial firmada", texto: "Dice qué has estudiado y a qué clave pertenece. La guardas en tu cartera." },
+    { de: 2, a: 1, nombre: "¿Tienes el título?", texto: "Con un reto nuevo, para que no sirva una respuesta grabada." },
+    { de: 1, a: 2, nombre: "Presentación", texto: "La credencial, o solo la parte que hace falta, y una firma con tu clave." },
+    { de: 2, a: 2, nombre: "Comprueba", texto: "La firma de la universidad, la tuya y que no esté anulada. No tiene que llamar a nadie." },
+  ]}
+/>
+
+La universidad no se entera de dónde la usas, y el hospital recibe solo lo que necesita. La cartera
+digital europea sigue esta idea.
+
+<Aviso titulo="La autoridad no desaparece">
+  Cambia de sitio. El hospital tiene que saber qué universidades son de verdad y cuál es la clave de
+  cada una. Alguien mantiene esa lista, y vuelve a ser el problema de una PKI.
+</Aviso>
+
+## Compáralo con lo que ya conoces
+
+| Pregunta | PKI con CA | DID y credenciales |
+| --- | --- | --- |
+| Quién dice que la clave es tuya | La CA | Tú controlas el identificador. Quién eres lo dice quien emite la credencial |
+| Qué enseñas | El certificado entero | Solo lo que haga falta, si el formato lo permite |
+| Si te roban la clave | La CA anula el certificado | Depende del método. Hay que mirarlo antes |
+| Madurez | Décadas, en todas partes | Empieza a usarse |
+
+<Pregunta texto="Una empresa quiere poner los certificados de sus empleados en una cadena de bloques «para que sea más seguro». ¿Qué le preguntas?">
+  Qué problema tiene. Si solo ella emite y solo ella comprueba, no necesita un registro compartido
+  entre desconocidos. Si le preocupa que alguien retoque el historial, un registro firmado y copiado
+  fuera basta. Y pregunta cómo borrará los datos de una persona que se lo pida, porque en la cadena
+  no podrá.
+</Pregunta>

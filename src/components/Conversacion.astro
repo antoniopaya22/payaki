@@ -1,0 +1,84 @@
+---
+// Un protocolo contado mensaje a mensaje. Lo cifrado va en oscuro y con candado.
+import Cerradura from "./Cerradura.astro";
+import Codigo from "./Codigo.astro";
+
+interface Props {
+  titulo: string;
+  quienes: string[];
+  /** `de` y `a` son posiciones de `quienes`. Si coinciden, es algo que esa parte hace sin enviar nada. */
+  mensajes: { de: number; a: number; nombre: string; texto: string; cifrado?: boolean }[];
+}
+
+const { titulo, quienes, mensajes } = Astro.props;
+---
+
+<conversacion-pki class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">{titulo}</p>
+  <div aria-hidden="true" class="mt-4 grid gap-3 text-center font-semibold max-sm:hidden" style={`grid-template-columns: repeat(${quienes.length}, 1fr)`}>
+    {quienes.map((quien) => <p class="rounded-xl bg-lima px-3 py-2 text-botella">{quien}</p>)}
+  </div>
+  <ol class="mt-4 grid gap-4">
+    {
+      mensajes.map(({ de, a, nombre, texto, cifrado }, i) => (
+        <li data-mensaje hidden={i > 0} class="outline-none" tabindex="-1">
+          <div class="grid gap-x-3 sm:grid-cols-(--carriles)" style={`--carriles: repeat(${quienes.length}, 1fr)`}>
+            <div class="sm:[grid-column:var(--sitio)]" style={`--sitio: ${Math.min(de, a) + 1} / ${Math.max(de, a) + 2}`}>
+              {de !== a && (
+                <div aria-hidden="true" class:list={["mb-2 flex items-center text-marca max-sm:hidden", a < de && "rotate-180"]}>
+                  <span class="size-2.5 rounded-full bg-marca" />
+                  <span class="h-[3px] flex-1 bg-marca" />
+                  <svg viewBox="0 0 10 14" class="h-3.5" fill="currentColor"><path d="M0 0l10 7-10 7z" /></svg>
+                </div>
+              )}
+              <div class:list={["relative rounded-2xl px-4 py-3.5", cifrado ? "sobre-bloque bg-bloque text-white [&_code]:bg-bloque-2" : de === a ? "bg-claro" : "bg-relleno"]}>
+                <p class:list={["text-[0.95rem]", cifrado ? "text-white/75" : "text-suave", de === a && "text-tinta!"]}>
+                  {de === a ? quienes[de] : `${quienes[de]} → ${quienes[a]}`}
+                </p>
+                <p class="mt-0.5 flex items-center gap-2 text-lg font-semibold">
+                  {cifrado && <Cerradura class="h-4.5 shrink-0" />}
+                  <span>{nombre}{cifrado && <span class="sr-only"> (va cifrado)</span>}</span>
+                </p>
+                <p class="mt-1"><Codigo texto={texto} /></p>
+              </div>
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <div data-mandos class="mt-5 flex flex-wrap items-center gap-2.5">
+    <button type="button" data-sigue class="boton">Siguiente</button>
+    <button type="button" data-todos class="boton boton-2 bg-relleno! hover:bg-claro!">Ver todos</button>
+    <p data-cuenta role="status" class="ml-auto text-[0.95rem] text-suave tabular-nums">1 de {mensajes.length}</p>
+  </div>
+  <noscript><style is:inline>[data-mensaje][hidden] { display: block } [data-mandos] { display: none }</style></noscript>
+</conversacion-pki>
+
+<script>
+  class ConversacionPki extends HTMLElement {
+    connectedCallback() {
+      const mensajes = [...this.querySelectorAll<HTMLElement>("[data-mensaje]")];
+      const [sigue, todos] = [this.querySelector<HTMLElement>("[data-sigue]")!, this.querySelector<HTMLElement>("[data-todos]")!];
+      let vistos = 1;
+      const pinta = (cuantos: number) => {
+        vistos = cuantos;
+        mensajes.forEach((m, i) => (m.hidden = i >= vistos));
+        this.querySelector("[data-cuenta]")!.textContent = `${vistos} de ${mensajes.length}`;
+        sigue.textContent = vistos < mensajes.length ? "Siguiente" : "Empezar otra vez";
+        todos.hidden = vistos === mensajes.length;
+      };
+      sigue.addEventListener("click", () => {
+        pinta(vistos < mensajes.length ? vistos + 1 : 1);
+        mensajes[vistos - 1].focus({ preventScroll: true });
+        sigue.focus({ preventScroll: true });
+        this.querySelector("[data-mandos]")!.scrollIntoView({ block: "nearest" });
+      });
+      todos.addEventListener("click", () => {
+        pinta(mensajes.length);
+        sigue.focus({ preventScroll: true });
+      });
+    }
+  }
+  customElements.define("conversacion-pki", ConversacionPki);
+</script>

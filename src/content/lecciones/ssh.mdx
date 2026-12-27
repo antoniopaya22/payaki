@@ -1,0 +1,83 @@
+---
+titulo: Entrar en un servidor con SSH
+remate: con SSH
+resumen: Dos identidades, dos archivos y una pregunta que casi todo el mundo contesta sin leer.
+orden: 22
+tema: identidad
+practicas: [entra-por-ssh, tuneles-ssh]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+SSH sirve para manejar un equipo a distancia por un canal cifrado. Hay dos comprobaciones, una en
+cada sentido: que el servidor es el tuyo y que tú puedes entrar.
+
+<Conversacion
+  titulo="Una entrada con clave"
+  quienes={["Tu equipo", "Servidor"]}
+  mensajes={[
+    { de: 0, a: 1, nombre: "Acuerdo de claves", texto: "Valores públicos en los dos sentidos, como en TLS." },
+    { de: 1, a: 0, nombre: "Clave del servidor y firma", texto: "Demuestra que es quien tiene esa clave. No hay certificado ni CA: solo la clave." },
+    { de: 0, a: 0, nombre: "¿La conozco?", texto: "La busca en `known_hosts`. Si es la primera vez, te pregunta a ti." },
+    { de: 0, a: 1, nombre: "Soy lucia, con esta clave pública", texto: "Y una firma sobre datos de esta sesión, que no sirve para ninguna otra.", cifrado: true },
+    { de: 1, a: 1, nombre: "¿Puede entrar?", texto: "Busca la clave en el `authorized_keys` de esa cuenta y comprueba la firma." },
+    { de: 0, a: 1, nombre: "Sesión", texto: "Órdenes, archivos y túneles por el mismo canal.", cifrado: true },
+  ]}
+/>
+
+## Dos archivos que se confunden
+
+| Archivo | `known_hosts` | `authorized_keys` |
+| --- | --- | --- |
+| Está en | Tu equipo | La cuenta del servidor |
+| Guarda | Claves de servidores | Claves públicas de personas |
+| Responde a | ¿Es este mi servidor? | ¿Puede entrar esta persona? |
+
+## La pregunta de la primera vez
+
+```text
+The authenticity of host 'servidor.example' can't be established.
+ED25519 key fingerprint is SHA256:Wm3x…
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+```
+
+Si contestas `yes` sin mirar, confías en quien haya respondido. A partir de ahí SSH avisará si la
+clave cambia, pero no puede saber si la primera ya era falsa. Pide la huella por otra vía, a quien
+administra el servidor, y pégala ahí mismo: SSH la compara por ti.
+
+Si algún día aparece `REMOTE HOST IDENTIFICATION HAS CHANGED`, no borres la línea para salir del
+paso. Pregunta antes si han reinstalado el servidor.
+
+<Aviso titulo="Con muchos servidores, certificados">
+  SSH también tiene certificados, con un formato propio que no es X.509. Una CA firma las claves de
+  servidores y personas, y ya no hay que repartir listas. Además caducan: un acceso de ocho horas se
+  retira solo.
+</Aviso>
+
+## Retirar un acceso
+
+Borrar la clave del portátil no quita nada: puede haber copias. El permiso está en el servidor, en
+la línea de `authorized_keys`. Por eso hace falta saber qué claves hay, de quién son y hasta cuándo.
+Y por eso las cuentas compartidas son mala idea: no se sabe quién entró.
+
+Tu clave privada, siempre con contraseña. Para no escribirla cada vez está el agente. No lo reenvíes
+a un servidor del que no te fíes: quien lo administre podría usar tus claves mientras estés
+conectado.
+
+## Túneles
+
+- `ssh -L 5433:base:5432 servidor` abre un puerto **en tu equipo** que lleva a `base` a través del
+  servidor.
+- `ssh -R 8080:localhost:3000 servidor` abre un puerto **en el servidor** que lleva a tu equipo.
+- `ssh -D 1080 servidor` convierte al servidor en intermediario para cualquier destino.
+
+El cifrado cubre el tramo entre tu equipo y el servidor. De ahí al destino, la conexión va como
+fuera a ir.
+
+<Pregunta texto="Alguien propone cambiar el puerto 22 por el 2222 y dejar la entrada con contraseña. ¿Qué gana?">
+  Menos ruido en los registros, porque los robots prueban el 22. No gana seguridad: quien mire el
+  servidor encontrará el puerto en segundos y podrá probar contraseñas igual. Lo que cambia las
+  cosas es entrar solo con clave.
+</Pregunta>

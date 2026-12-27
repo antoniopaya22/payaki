@@ -1,0 +1,68 @@
+---
+// Una curva elíptica de juguete: sumar G salta de un punto a otro sin orden aparente.
+import { suma } from "../practica/cuentas";
+
+const [p, a, b] = [17, 2, 2];
+const G: [number, number] = [5, 1];
+const multiplos: [number, number][] = [];
+for (let P = suma(null, G, a, p); P; P = suma(P, G, a, p)) multiplos.push(P);
+const todos = Array.from({ length: p * p }, (_, i) => [Math.floor(i / p), i % p]).filter(([x, y]) => (y * y - x ** 3 - a * x - b) % p === 0);
+const lado = 20;
+const en = (n: number) => (n + 0.5) * lado;
+---
+
+<curva-viva data-puntos={JSON.stringify(multiplos)} class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <div class="grid items-center gap-6 sm:grid-cols-[1.1fr_1fr]">
+    <svg viewBox={`0 0 ${p * lado} ${p * lado}`} role="img" aria-label="Los 18 puntos de la curva, colocados sin forma de curva" class="w-full rounded-2xl bg-relleno">
+      <path data-camino class="stroke-marca" fill="none" stroke-width="1.5" stroke-dasharray="3 4"></path>
+      {todos.map(([x, y]) => <circle data-punto={`${x},${y}`} cx={en(x)} cy={en(p - 1 - y)} r="5" class="fill-suave/45" />)}
+      <circle data-aqui r="9.5" class="fill-lima stroke-botella" stroke-width="3" cx={en(G[0])} cy={en(p - 1 - G[1])}></circle>
+    </svg>
+    <div>
+      <p class="text-suave">y² = x³ + 2x + 2 módulo 17</p>
+      <p data-donde role="status" class="mt-2 font-titulo text-3xl font-bold tracking-[-0.02em]">G = (5, 1)</p>
+      <p data-nota class="mt-2 min-h-[4.5em]">Es el punto de partida, que conoce todo el mundo.</p>
+      <div class="mt-4 flex flex-wrap gap-2.5">
+        <button type="button" data-suma class="boton">Sumar G</button>
+        <button type="button" data-vuelve class="boton boton-2 bg-relleno! hover:bg-claro!">Volver a G</button>
+      </div>
+    </div>
+  </div>
+</curva-viva>
+
+<script>
+  class CurvaViva extends HTMLElement {
+    connectedCallback() {
+      const puntos: [number, number][] = JSON.parse(this.dataset.puntos!);
+      const centro = ([x, y]: [number, number]) => [(x + 0.5) * 20, (16 - y + 0.5) * 20];
+      let k = 1;
+      const pinta = () => {
+        const infinito = k > puntos.length;
+        const visitados = puntos.slice(0, k);
+        for (const c of this.querySelectorAll<SVGElement>("[data-punto]")) {
+          const visto = visitados.some((p) => p.join() === c.dataset.punto);
+          c.classList.toggle("fill-marca", visto);
+          c.classList.toggle("fill-suave/45", !visto);
+        }
+        this.querySelector("[data-camino]")!.setAttribute("d", `M${visitados.map((p) => centro(p)).join("L")}`);
+        const aqui = this.querySelector<SVGElement>("[data-aqui]")!;
+        aqui.style.display = infinito ? "none" : "";
+        const [x, y] = centro(visitados.at(-1)!);
+        aqui.setAttribute("cx", String(x));
+        aqui.setAttribute("cy", String(y));
+        const nombre = k === 1 ? "G" : `${k}G`;
+        this.querySelector("[data-donde]")!.textContent = infinito ? `${nombre} = infinito` : `${nombre} = (${visitados.at(-1)!.join(", ")})`;
+        this.querySelector("[data-nota]")!.textContent = infinito
+          ? "Se han acabado los puntos. El siguiente sería G otra vez."
+          : k === 1
+            ? "Es el punto de partida, que conoce todo el mundo."
+            : `Si tu clave privada fuera ${k}, tu clave pública sería este punto.`;
+        this.querySelector<HTMLButtonElement>("[data-suma]")!.disabled = infinito;
+      };
+      this.querySelector("[data-suma]")!.addEventListener("click", () => (k++, pinta()));
+      this.querySelector("[data-vuelve]")!.addEventListener("click", () => ((k = 1), pinta()));
+      pinta();
+    }
+  }
+  customElements.define("curva-viva", CurvaViva);
+</script>

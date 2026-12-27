@@ -1,0 +1,78 @@
+---
+titulo: Entrar sin contraseña
+remate: sin contraseña
+resumen: Por qué una passkey no se puede robar con una web falsa y un código de seis cifras sí.
+orden: 24
+tema: identidad
+practicas: [una-passkey-por-dentro, un-codigo-de-un-solo-uso]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Pregunta from "../../components/Pregunta.astro";
+import Umbral from "../../components/Umbral.astro";
+
+Las contraseñas se repiten, se adivinan y se escriben en webs falsas. Pedirlas más largas o con más
+símbolos no arregla lo último: la contraseña más compleja del mundo se entrega entera a quien imite
+bien la página.
+
+## Una passkey es una pareja de claves
+
+Tu móvil, tu ordenador o una llave USB crean una pareja de claves **para cada web**. La web guarda
+la pública y no hay ningún secreto que robarle.
+
+<Conversacion
+  titulo="Entrar con una passkey"
+  quienes={["Tu móvil", "Navegador", "Web"]}
+  mensajes={[
+    { de: 2, a: 1, nombre: "Reto", texto: "Un número nuevo al azar." },
+    { de: 1, a: 0, nombre: "Reto y dominio", texto: "El navegador añade el nombre de la web en la que estás. No lo escribes tú ni lo decide la página." },
+    { de: 0, a: 0, nombre: "Desbloqueas", texto: "Con la huella, la cara o el PIN. Se queda en el móvil: la web nunca lo recibe." },
+    { de: 0, a: 1, nombre: "Firma", texto: "Con la clave de ese dominio. Si no hay ninguna para él, no hay nada que firmar." },
+    { de: 1, a: 2, nombre: "Firma", texto: "La web la comprueba con la clave pública que guardó el primer día." },
+  ]}
+/>
+
+En `tlenda.example` no hay clave, aunque la página sea idéntica a `tienda.example`. Tú te puedes
+equivocar al leer el nombre, pero el móvil no. El estándar se llama **WebAuthn**, y junto con el que
+comunica el navegador con las llaves externas, CTAP, forma **FIDO2**.
+
+## Los códigos de seis cifras
+
+El código de una aplicación (TOTP) sale de un secreto compartido y de la hora. Es mucho mejor que
+nada, pero no llega a tanto:
+
+| Diferencia | Código de 6 cifras | Passkey |
+| --- | --- | --- |
+| Qué guarda la web | El mismo secreto que tú | Solo tu clave pública |
+| Si roban la base de datos | Pueden generar tus códigos | No pueden hacer nada con ella |
+| En una web falsa | Lo escribes y lo usan al momento | No hay clave para ese dominio |
+| Sustituye a la contraseña | No, la acompaña | Sí |
+
+## Tu huella no es una contraseña
+
+La biometría se usa para **desbloquear la clave que hay en tu aparato**. No conviene enviarla a
+ningún sitio: no es secreta, porque dejas huellas en todas partes, y si se filtra no te puedes poner
+otra. Además, un lector nunca dice sí o no, sino cuánto se parece:
+
+<Umbral />
+
+Si el lector exige más parecido, entran menos extraños y te rechaza más veces a ti. No se pueden
+bajar los dos errores a la vez sin un lector mejor. Por eso siempre hay un PIN de reserva.
+
+<Aviso titulo="¿Y si pierdo el móvil?">
+  Las passkeys se pueden sincronizar entre tus aparatos con tu cuenta de Apple, Google o un gestor
+  de contraseñas. Es cómodo, y convierte esa cuenta en lo más importante que tienes. Para accesos
+  críticos se usan llaves físicas que no se copian, y siempre dos.
+</Aviso>
+
+## Según el riesgo
+
+Muchos servicios miran también desde dónde entras, con qué aparato y a qué hora, y piden otra prueba
+si algo no encaja. Ayuda, pero tiene un coste: para reconocerte tienen que saber mucho de ti.
+
+<Pregunta texto="Una empresa sustituye las contraseñas por passkeys, pero permite recuperar la cuenta con un SMS. ¿Qué ha conseguido?">
+  Mucho menos de lo que cree. El atacante no irá a por la passkey, sino a por el SMS. La
+  recuperación tiene que ser tan exigente como la entrada: una segunda llave, o volver a comprobar
+  la identidad.
+</Pregunta>

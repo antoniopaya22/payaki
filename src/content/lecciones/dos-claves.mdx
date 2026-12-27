@@ -1,0 +1,66 @@
+---
+titulo: Cifrar sin compartir la clave
+remate: sin compartir la clave
+resumen: Con una clave para cerrar y otra para abrir, ya no hay que ponerse de acuerdo antes.
+orden: 4
+tema: mensaje
+practicas: [que-clave-toca, un-archivo-para-dos]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Imagina un buzón: cualquiera puede echar una carta, pero solo quien tiene la llave la saca. En la
+criptografía de clave pública, la **clave pública** es la ranura y la **privada**, la llave. Para
+escribir a alguien solo necesitas la primera, que puede estar publicada en cualquier sitio.
+
+## Qué clave se usa cada vez
+
+| Quieres… | Clave |
+| --- | --- |
+| Que solo Bruno lea tu mensaje | La pública de Bruno |
+| Leer lo que te han cifrado | Tu privada |
+| Firmar algo como tú | Tu privada |
+| Comprobar la firma de Bruno | La pública de Bruno |
+
+La regla que lo resume: tu clave privada la usas solo tú, y nadie más la ve nunca. Ni siquiera quien
+te manda mensajes, ni quien te emite un certificado.
+
+<Aviso titulo="Descifrar no demuestra quién escribe">
+  La clave pública de Bruno la tiene todo el mundo. Que un mensaje se abra con su privada solo dice
+  que iba para él. Si además quieres saber quién lo envía, tiene que ir firmado.
+</Aviso>
+
+## En la práctica se combinan las dos
+
+La clave pública es lenta y solo admite mensajes muy cortos: con RSA de 3072 bits, unos pocos
+cientos de bytes. Así que se reparte el trabajo. Se llama **cifrado híbrido**, y así funcionan el
+correo cifrado y la mensajería.
+
+<Conversacion
+  titulo="Un archivo grande para Bruno"
+  quienes={["Ana", "Bruno"]}
+  mensajes={[
+    { de: 1, a: 0, nombre: "Clave pública", texto: "La publica una vez y vale para todos. Ana tiene que comprobar que es de Bruno de verdad." },
+    { de: 0, a: 0, nombre: "Inventa una clave", texto: "Una clave AES al azar, que usará solo para este archivo." },
+    { de: 0, a: 1, nombre: "Archivo cifrado con AES", texto: "Da igual que pese gigas: AES es muy rápido y avisa si alguien lo toca.", cifrado: true },
+    { de: 0, a: 1, nombre: "La clave AES, cifrada", texto: "Son 32 bytes, protegidos con la clave pública de Bruno.", cifrado: true },
+    { de: 1, a: 1, nombre: "Abre en dos pasos", texto: "Con su clave privada saca la clave AES, y con ella abre el archivo." },
+  ]}
+/>
+
+Si el archivo es también para Carla, no se cifra otra vez. Se añade una copia de la clave AES
+cifrada con la pública de Carla.
+
+## La pregunta que queda abierta
+
+Todo depende de que la clave pública sea de quien crees. Si un atacante te da la suya diciendo que
+es la de Bruno, cifrarás para el atacante, y los algoritmos funcionarán a la perfección. Resolver
+eso es el trabajo de una PKI.
+
+<Pregunta texto="Ana borra por error el archivo original. Conserva la copia que cifró para Bruno. ¿Puede recuperarlo?">
+  No, salvo que también lo cifrase para ella misma. Tiene la clave pública de Bruno, que cierra pero
+  no abre. Por eso los programas de correo cifrado añaden siempre una copia de la clave para quien
+  envía.
+</Pregunta>

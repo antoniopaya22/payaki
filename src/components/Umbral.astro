@@ -1,0 +1,44 @@
+---
+// Umbral de un lector biométrico: al bajar un error sube el otro.
+const campana = (centro: number) =>
+  Array.from({ length: 101 }, (_, x) => {
+    const e = Math.exp(-(x - centro) / 7);
+    return `${x * 4},${(150 - (560 * e) / (1 + e) ** 2).toFixed(1)}`;
+  }).join("L");
+---
+
+<umbral-biometrico class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">¿Cuánto tiene que parecerse?</p>
+  <svg viewBox="0 0 400 160" aria-hidden="true" class="mt-4 w-full rounded-2xl bg-relleno">
+    <path d={`M0,150L${campana(34)}L400,150Z`} class="fill-invalido/35 stroke-invalido" stroke-width="2"></path>
+    <path d={`M0,150L${campana(68)}L400,150Z`} class="fill-valido/35 stroke-valido" stroke-width="2"></path>
+    <path data-raya d="M200 0V160" class="stroke-tinta" stroke-width="3"></path>
+  </svg>
+  <div class="mt-2 flex justify-between gap-4 text-[0.95rem]"><p class="font-semibold text-invalido">Otras personas</p><p class="font-semibold text-valido">Tú</p></div>
+  <label for="umbral" class="mt-4 block font-semibold">Parecido mínimo para entrar: <span data-valor>50</span>&nbsp;%</label>
+  <input id="umbral" type="range" min="15" max="85" value="50" class="mt-2 h-8 w-full accent-marca" />
+  <div role="status"><dl class="mt-3 grid grid-cols-2 gap-3">
+    <div class="rounded-2xl bg-relleno p-4"><dt class="text-[0.95rem] leading-snug text-suave">Deja entrar a otra persona</dt><dd data-far class="mt-1 font-titulo text-3xl font-bold tabular-nums"></dd></div>
+    <div class="rounded-2xl bg-relleno p-4"><dt class="text-[0.95rem] leading-snug text-suave">Te rechaza a ti</dt><dd data-frr class="mt-1 font-titulo text-3xl font-bold tabular-nums"></dd></div>
+  </dl></div>
+</umbral-biometrico>
+
+<script>
+  class UmbralBiometrico extends HTMLElement {
+    connectedCallback() {
+      const campo = this.querySelector("input")!;
+      const debajo = (x: number, centro: number) => 1 / (1 + Math.exp(-(x - centro) / 7));
+      const porcentaje = (n: number) => `${(n * 100).toLocaleString("es-ES", { maximumFractionDigits: n < 0.1 ? 1 : 0 })} %`;
+      const pinta = () => {
+        const x = Number(campo.value);
+        this.querySelector("[data-raya]")!.setAttribute("d", `M${x * 4} 0V160`);
+        this.querySelector("[data-valor]")!.textContent = campo.value;
+        this.querySelector("[data-far]")!.textContent = porcentaje(1 - debajo(x, 34));
+        this.querySelector("[data-frr]")!.textContent = porcentaje(debajo(x, 68));
+      };
+      campo.addEventListener("input", pinta);
+      pinta();
+    }
+  }
+  customElements.define("umbral-biometrico", UmbralBiometrico);
+</script>

@@ -1,0 +1,54 @@
+---
+// Una jerarquía de CA en la que se puede robar cualquier clave y ver hasta dónde llega el daño.
+
+const ramas = [
+  { id: "w", nombre: "Intermedia de webs", hojas: [["w1", "tienda.example"], ["w2", "correo.example"]] },
+  { id: "p", nombre: "Intermedia de personas", hojas: [["p1", "Lucía, firma"], ["p2", "Marcos, VPN"]] },
+];
+const consecuencias: Record<string, string> = {
+  r: "Todo lo que cuelga de ella deja de ser fiable. Nadie por encima puede anularla, así que hay que quitar la raíz de cada equipo e instalar otra. Por eso se guarda desconectada.",
+  w: "Quien la tenga puede fabricar certificados de cualquier web. La raíz anula esta intermedia, se crea otra y se vuelven a emitir sus certificados. La rama de personas sigue igual.",
+  p: "Quien la tenga puede hacerse pasar por cualquier persona de la empresa. La raíz anula esta intermedia y se emiten de nuevo sus certificados. Las webs no se tocan.",
+  hoja: "Solo afecta a este nombre. Se crea una clave nueva, se pide otro certificado y se anula el robado. Nadie más se entera.",
+};
+const boton =
+  "flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-1.5 py-2.5 leading-snug font-semibold outline-offset-2 max-sm:text-[0.9rem] sm:px-3 hover:bg-claro data-cae:bg-invalido-fondo data-cae:text-invalido data-cae:line-through data-cae:decoration-2";
+---
+
+<jerarquia-pki data-consecuencias={JSON.stringify(consecuencias)} class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">Roba una clave y mira qué cae</p>
+  <div class="mt-5 grid gap-3">
+    <button type="button" data-pieza="r" aria-pressed="false" class:list={[boton, "mx-auto max-w-60 bg-lima text-botella"]}>CA raíz</button>
+    <div class="grid grid-cols-2 gap-2 sm:gap-5">
+      {ramas.map(({ id, nombre, hojas }) => (
+        <div class="grid min-w-0 content-start gap-2.5 rounded-3xl bg-papel p-1.5 sm:p-3.5">
+          <button type="button" data-pieza={id} data-bajo="r" aria-pressed="false" class:list={[boton, "bg-claro"]}>{nombre}</button>
+          {hojas.map(([hoja, texto]) => (
+            <button type="button" data-pieza={hoja} data-bajo={`r ${id}`} aria-pressed="false" class:list={[boton, "bg-relleno font-normal!"]}><span class="min-w-0 break-words">{texto}</span></button>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+  <p data-que role="status" class="mt-5 min-h-[6em] rounded-2xl bg-relleno px-4 py-3.5 sm:min-h-[4.5em]">Elige una pieza para robar su clave privada.</p>
+</jerarquia-pki>
+
+<script>
+  class JerarquiaPki extends HTMLElement {
+    connectedCallback() {
+      const consecuencias = JSON.parse(this.dataset.consecuencias!);
+      const piezas = [...this.querySelectorAll<HTMLElement>("[data-pieza]")];
+      this.addEventListener("click", (e) => {
+        const robada = (e.target as HTMLElement).closest<HTMLElement>("[data-pieza]");
+        if (!robada) return;
+        const id = robada.dataset.pieza!;
+        for (const pieza of piezas) {
+          pieza.toggleAttribute("data-cae", pieza === robada || (pieza.dataset.bajo ?? "").split(" ").includes(id));
+          pieza.setAttribute("aria-pressed", String(pieza === robada));
+        }
+        this.querySelector("[data-que]")!.textContent = `${robada.textContent!.trim()}. ${consecuencias[id] ?? consecuencias.hoja}`;
+      });
+    }
+  }
+  customElements.define("jerarquia-pki", JerarquiaPki);
+</script>

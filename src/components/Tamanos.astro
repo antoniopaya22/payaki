@@ -1,0 +1,36 @@
+---
+// Barras con lo que ocupan la clave pública y la firma (o lo que se envía) de cada algoritmo.
+interface Props {
+  titulo: string;
+  /** Nombres de las dos medidas */
+  medidas: [string, string];
+  filas: [nombre: string, primera: number, segunda: number][];
+  nota?: string;
+}
+
+const { titulo, medidas, filas, nota } = Astro.props;
+const mayor = Math.max(...filas.map(([, a, b]) => a + b));
+const bytes = (n: number) => n.toLocaleString("es-ES", { useGrouping: true });
+---
+
+<figure class="figura rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">{titulo}</p>
+  <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.95rem]">
+    <span class="flex items-center gap-2"><span class="size-3.5 rounded bg-lima" />{medidas[0]}</span>
+    <span class="flex items-center gap-2"><span class="size-3.5 rounded bg-marca" />{medidas[1]}</span>
+  </p>
+  <ul class="mt-4 grid gap-3.5">
+    {
+      filas.map(([nombre, a, b]) => (
+        <li>
+          <p class="flex justify-between gap-4 leading-snug"><strong class="font-semibold">{nombre}</strong><span class="text-suave tabular-nums">{bytes(a)} + {bytes(b)} bytes</span></p>
+          <div aria-hidden="true" class="mt-1.5 flex h-4 gap-0.5 overflow-hidden rounded-md">
+            <span class="min-w-0.5 bg-lima" style={`width: ${(a / mayor) * 100}%`} />
+            <span class="min-w-0.5 bg-marca" style={`width: ${(b / mayor) * 100}%`} />
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  {nota && <figcaption class="mt-4 text-[0.95rem] text-suave">{nota}</figcaption>}
+</figure>

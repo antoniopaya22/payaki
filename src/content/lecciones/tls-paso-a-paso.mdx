@@ -1,0 +1,80 @@
+---
+titulo: Una conexión TLS paso a paso
+remate: paso a paso
+resumen: Qué se dicen tu navegador y una web antes de enseñarte la primera letra.
+orden: 17
+tema: uso
+practicas: [una-conexion-segura-a-mano, tls-mensaje-a-mensaje]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+TLS es la S de HTTPS. En unas milésimas de segundo comprueba con quién hablas, acuerda unas claves y
+cifra todo lo que venga después. Esta es la versión 1.3, la actual:
+
+<Conversacion
+  titulo="TLS 1.3"
+  quienes={["Navegador", "Servidor"]}
+  mensajes={[
+    { de: 0, a: 1, nombre: "ClientHello", texto: "Qué versiones y algoritmos conoce, qué web busca y su valor público para acordar la clave. No es un secreto." },
+    { de: 1, a: 0, nombre: "ServerHello", texto: "Elige los algoritmos y envía su propio valor público. Los dos ya pueden calcular el mismo secreto." },
+    { de: 1, a: 0, nombre: "Certificate", texto: "Dice de quién es la clave pública. Lleva también las CA intermedias, pero no la raíz.", cifrado: true },
+    { de: 1, a: 0, nombre: "CertificateVerify", texto: "Una firma sobre toda la conversación. Demuestra que tiene la clave privada, y solo vale para esta conexión.", cifrado: true },
+    { de: 1, a: 0, nombre: "Finished", texto: "Un código calculado con todo lo dicho hasta ahora. Si alguien hubiera tocado algo, no cuadraría.", cifrado: true },
+    { de: 0, a: 0, nombre: "Comprueba", texto: "Nombre, fechas, usos, cadena hasta una raíz conocida, firma y código." },
+    { de: 0, a: 1, nombre: "Finished", texto: "El suyo. La negociación termina y la conexión empieza.", cifrado: true },
+    { de: 0, a: 1, nombre: "Datos", texto: "`GET /` y todo lo demás, cifrado y protegido contra cambios.", cifrado: true },
+  ]}
+/>
+
+## Cada pieza, su trabajo
+
+| Pieza | Qué hace | Qué no hace |
+| --- | --- | --- |
+| Acuerdo de claves | Crea un secreto nuevo en cada conexión | No dice con quién |
+| Certificado y firma | Dicen con quién | No cifran los datos |
+| Claves de sesión | Cifran, una distinta en cada sentido | No duran más que la conexión |
+
+La clave del certificado **no cifra lo que envías**. Solo firma. Por eso, si la roban mañana, las
+conexiones de ayer siguen a salvo: sus claves salieron de valores que ya se han borrado.
+
+## Qué comprueba el navegador
+
+1. Que el **nombre** de la barra está en el certificado.
+2. Que la **cadena** llega a una raíz en la que confía.
+3. Que está en **fecha** y sirve para **identificar servidores**.
+4. Que quien responde **tiene la clave privada**.
+
+Si falla una sola, no se sigue. Los programas también tienen que comprobarlo. Una opción como `curl
+-k` se lo salta todo: habrá cifrado, pero no sabrás con quién.
+
+<Aviso titulo="El candado no dice que la web sea honrada">
+  Dice que hablas con `tlenda.example` sin que nadie lo escuche. Que te hayas dado cuenta de que
+  pone *tlenda* y no *tienda* es cosa tuya.
+</Aviso>
+
+## Versiones
+
+SSL y TLS 1.0 y 1.1 están retirados: ataques como POODLE y BEAST acabaron con ellos. TLS 1.2 sigue
+siendo aceptable si se eligen bien los algoritmos. TLS 1.3 quitó de la lista todo lo que se podía
+elegir mal y ahorra un viaje de ida y vuelta.
+
+Si ya has estado en una web, TLS 1.3 permite enviar datos en el primer mensaje. Es más rápido, pero
+alguien puede grabarlos y volver a enviarlos. Para leer una noticia da igual. Para un pago, no.
+
+## Hazlo en tu terminal
+
+```bash
+openssl s_client -connect example.com:443 -servername example.com -verify_hostname example.com -brief </dev/null
+```
+
+Busca la versión, el algoritmo de firma y `Verification: OK`. Sin `-verify_hostname`, OpenSSL
+comprueba la cadena pero no el nombre.
+
+<Pregunta texto="Un atacante graba todas tus conexiones durante un año y después roba la clave privada del servidor. ¿Qué puede leer?">
+  Nada de lo grabado, si las conexiones usaban TLS 1.3. Cada una acordó un secreto propio que ya no
+  existe. Lo que sí puede hacer desde ese momento es hacerse pasar por el servidor, hasta que el
+  certificado se anule o caduque.
+</Pregunta>

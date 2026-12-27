@@ -1,9 +1,12 @@
 ---
 import { render } from "astro:content";
+import ListaPracticas from "../../components/ListaPracticas.astro";
 import Titulo from "../../components/Titulo.astro";
 import Base from "../../layouts/Base.astro";
 import { leccionesOrdenadas } from "../../lib/lecciones";
+import { practica } from "../../lib/practicas";
 import { ruta } from "../../lib/rutas";
+import { temas } from "../../practica/laboratorios/todos";
 
 export async function getStaticPaths() {
   const lecciones = await leccionesOrdenadas();
@@ -14,16 +17,18 @@ export async function getStaticPaths() {
 }
 
 const { leccion, total, anterior, siguiente } = Astro.props;
-const { titulo, remate, resumen, orden } = leccion.data;
+const { titulo, remate, resumen, orden, tema, practicas } = leccion.data;
+const { titulo: nombreDelTema } = temas.find(({ id }) => id === tema)!;
 const { Content, headings } = await render(leccion);
 const apartados = headings.filter(({ depth }) => depth === 2);
+if (practicas.length) apartados.push({ depth: 2, slug: "practica", text: "Practícalo" });
 ---
 
 <Base titulo={titulo} descripcion={resumen} estudio>
   <div class="mx-auto grid max-w-[44rem] gap-x-12 px-5 pt-8 pb-24 md:pt-14 lg:max-w-[49rem] lg:px-10 xl:max-w-[67rem] xl:grid-cols-[minmax(0,1fr)_13rem]">
     <article class="min-w-0">
       <header>
-        <p class="font-medium text-suave">Lección {orden} de {total}</p>
+        <p class="font-medium text-suave"><a class="enlace" href={ruta(`lecciones/#${tema}`)}>{nombreDelTema}</a> · Lección {orden} de {total}</p>
         <h1 class="mt-2 text-[clamp(2.5rem,7vw,3.9rem)] leading-[1.04] tracking-[-0.035em]">
           <Titulo titulo={titulo} remate={remate} />
         </h1>
@@ -33,6 +38,15 @@ const apartados = headings.filter(({ depth }) => depth === 2);
       <div class="prosa mt-9">
         <Content />
       </div>
+
+      {
+        practicas.length > 0 && (
+          <section aria-labelledby="practica" class="mt-14">
+            <h2 id="practica" class="text-[1.8rem]">Practícalo</h2>
+            <div class="mt-4"><ListaPracticas practicas={practicas.map(practica)} nivel="h3" /></div>
+          </section>
+        )
+      }
 
       <nav aria-label="Otras lecciones" class="mt-16 grid gap-4 sm:grid-cols-2">
         {

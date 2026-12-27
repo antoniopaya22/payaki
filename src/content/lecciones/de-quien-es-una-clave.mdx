@@ -1,0 +1,82 @@
+---
+titulo: ¿De quién es esta clave?
+remate: esta clave?
+resumen: Una PKI existe para responder a esta pregunta. Quién hace cada cosa y en qué orden.
+orden: 11
+tema: certificados
+practicas: [quien-hace-que, revisa-una-solicitud, certificado-de-web]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Una clave pública es un número y no lleva nombre. Si alguien te da la suya diciendo que es la de tu
+banco, cifrarás para esa persona y todo parecerá correcto. No falla la criptografía, falla saber de
+quién es la clave.
+
+Entre dos personas se arregla comparando la huella por teléfono. Entre millones, no. La solución es
+que alguien de confianza lo compruebe y firme el resultado: **un certificado**.
+
+## Quién participa
+
+- **Titular:** la persona, la web o el equipo que quiere el certificado. Crea sus claves y guarda la
+  privada.
+- **Autoridad de registro (RA):** comprueba que quien solicita es quien dice ser.
+- **Autoridad de certificación (CA):** firma el certificado con su propia clave.
+- **Repositorio:** publica los certificados y la lista de los anulados.
+- **Quien se fía:** tu navegador, por ejemplo, que comprueba todo antes de seguir.
+
+Son papeles, no edificios. La RA y la CA suelen ser de la misma empresa, y en una web normal la RA
+es un programa que comprueba que controlas el dominio.
+
+<Conversacion
+  titulo="Del nombre al certificado"
+  quienes={["Titular", "RA", "CA"]}
+  mensajes={[
+    { de: 0, a: 0, nombre: "Crea sus claves", texto: "La privada se queda en su servidor para siempre." },
+    { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Lleva la clave pública y los nombres que pide, y va firmada con la clave privada." },
+    { de: 1, a: 1, nombre: "Comprueba", texto: "¿Controla de verdad ese dominio? ¿Pide solo lo que le corresponde?" },
+    { de: 1, a: 2, nombre: "Solicitud aprobada", texto: "Si la RA se equivoca aquí, saldrá un certificado bien firmado y con datos falsos." },
+    { de: 2, a: 2, nombre: "Firma", texto: "Decide las fechas y los usos, y firma con la clave de la CA." },
+    { de: 2, a: 0, nombre: "Certificado", texto: "Es público. Se puede enviar por correo o colgar en una web sin peligro." },
+  ]}
+/>
+
+## Qué demuestra la firma de la solicitud
+
+La CSR va firmada con la clave privada del titular. Eso demuestra que la tiene, y nada más. Los
+datos que lleva los ha escrito quien solicita, y puede haber puesto cualquier cosa: otro dominio, o
+que quiere ser una CA. **La CA decide qué copia y qué descarta.**
+
+<Aviso titulo="La CA no necesita tu clave privada">
+  Nunca. La única clave privada que guarda una CA es la suya. Si alguien te la pide para «generarte
+  el certificado», esa persona podrá hacerse pasar por ti.
+</Aviso>
+
+## Cuánto se comprueba
+
+| Tipo | Qué se comprueba | Lo que ves en el navegador |
+| --- | --- | --- |
+| DV, dominio | Que controlas el dominio | Lo mismo |
+| OV, organización | Además, que la empresa existe | Lo mismo |
+| EV, extendida | Además, documentación legal | Lo mismo |
+
+Los tres cifran igual. Y los tres dicen con quién hablas, no si es de fiar: un estafador puede tener
+un certificado correcto para su propio dominio.
+
+## Hazlo en tu terminal
+
+```bash
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out web.key
+openssl req -new -key web.key -subj "/CN=tienda.example" -addext "subjectAltName=DNS:tienda.example" -out web.csr
+openssl req -in web.csr -noout -text -verify
+```
+
+Busca tu clave pública en la respuesta. La privada no aparece.
+
+<Pregunta texto="Copias el certificado de un banco, que es público, y lo pones en tu servidor. ¿Puedes hacerte pasar por él?">
+  No. Al conectarse, el navegador pide una firma hecha con la clave privada que va con ese
+  certificado, y no la tienes. El certificado dice de quién es la clave, y la firma demuestra que
+  está delante.
+</Pregunta>

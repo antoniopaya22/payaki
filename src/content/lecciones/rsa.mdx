@@ -1,0 +1,67 @@
+---
+titulo: RSA por dentro
+remate: por dentro
+resumen: Multiplicar dos primos es fácil. Deshacerlo, no. De ahí salen las dos claves.
+orden: 6
+tema: algoritmos
+practicas: [rsa, primo-compartido, adivina-el-voto]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Cuenta from "../../components/Cuenta.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+RSA trabaja con restos. «17 módulo 5» es lo que sobra al dividir 17 entre 5, es decir, 2. Lo bueno
+de los restos es que se puede ir recortando por el camino: para saber el resto de un número
+gigantesco no hace falta escribirlo entero.
+
+## De dos primos a dos claves
+
+<Escalones pasos={[
+  ["Elige dos primos", "`p` y `q`, enormes, al azar y secretos."],
+  ["Multiplícalos", "`n = p · q`. Este número se publica."],
+  ["Elige el exponente público", "`e`, casi siempre 65537. La clave pública es la pareja `n` y `e`."],
+  ["Calcula el privado", "`d` es el número que deshace a `e`. Para hallarlo hacen falta `p` y `q`."],
+]} />
+
+Cifrar es elevar el mensaje a *e* y quedarse con el resto al dividir entre *n*. Descifrar es hacer
+lo mismo con *d*. Pruébalo con números que caben en una calculadora:
+
+<Cuenta id="rsa" />
+
+Toda la seguridad está en un punto: quien consiga *p* y *q* a partir de *n* puede calcular *d*. Con
+números de 617 cifras, que son los de 2048 bits, nadie sabe hacerlo. Hoy se recomiendan 3072 bits o
+más para claves que vayan a durar.
+
+## El RSA de los libros no se usa tal cual
+
+Con la cuenta de arriba, el mismo mensaje da siempre el mismo resultado. Si solo puede ser «sí» o
+«no», el atacante cifra los dos con tu clave pública y compara. Un módulo más grande no lo arregla.
+
+Por eso se usan esquemas que añaden azar y una estructura que se comprueba:
+
+- **RSA-OAEP** para cifrar. Solo cabe un mensaje corto, así que casi siempre es la clave de un
+  cifrado simétrico.
+- **RSA-PSS** para firmar.
+
+El relleno antiguo, PKCS #1 v1.5, sigue apareciendo en muchos certificados como firma. Para cifrar
+hay que evitarlo: ha dado ataques desde 1998.
+
+<Aviso titulo="Firmar no es cifrar con la clave privada">
+  Se parecen en las cuentas de los libros, pero son operaciones distintas, con rellenos distintos y
+  comprobaciones distintas. Y en otros algoritmos ni siquiera se parecen: ECDSA firma y no cifra
+  nada.
+</Aviso>
+
+## Cuando falla el azar
+
+En 2012, varios investigadores recogieron millones de claves públicas de internet. Muchos aparatos
+habían arrancado sin azar suficiente y compartían uno de los dos primos. Con dos módulos así no hay
+que factorizar: el divisor común sale al momento, y con él las dos claves privadas.
+
+<Pregunta texto="Un compañero cifra un texto letra a letra con RSA de 4096 bits. ¿Es más seguro que hacerlo con 2048?">
+  Ninguno de los dos vale. Cada letra da siempre el mismo número, así que basta con cifrar el
+  alfabeto y hacer una tabla. El tamaño de la clave protege contra factorizar, no contra usar mal el
+  algoritmo.
+</Pregunta>

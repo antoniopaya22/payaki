@@ -42,7 +42,7 @@ export interface Tema {
   laboratorios: Laboratorio[];
 }
 
-/** Los laboratorios por temas, en el orden en que conviene hacerlos. */
+/** Los temas de toda la web, cada uno con sus laboratorios en el orden en que conviene hacerlos. */
 export const temas: Tema[] = [
   {
     id: "mensaje",

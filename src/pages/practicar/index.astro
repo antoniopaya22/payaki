@@ -1,8 +1,10 @@
 ---
 import Instalar from "../../components/Instalar.astro";
+import ListaPracticas from "../../components/ListaPracticas.astro";
 import Base from "../../layouts/Base.astro";
+import { practicas, practicasDe } from "../../lib/practicas";
 import { ruta } from "../../lib/rutas";
-import { laboratorios, temas } from "../../practica/laboratorios/todos";
+import { temas } from "../../practica/laboratorios/todos";
 ---
 
 <Base titulo="Practicar" descripcion="Laboratorios y ejercicios de PKI con un terminal y OpenSSL dentro del navegador, sin instalar nada.">
@@ -18,7 +20,11 @@ import { laboratorios, temas } from "../../practica/laboratorios/todos";
       <p class="mt-3 max-w-xl text-lg">Un caso nuevo cada vez. Mira los certificados, decide si los aceptas y di qué falla.</p>
     </a>
 
-    <h2 class="mt-20 text-4xl md:text-5xl">{laboratorios.length} laboratorios <em>por temas</em></h2>
+    <h2 class="mt-20 text-4xl md:text-5xl">{practicas.length} prácticas <em>por temas</em></h2>
+    <p class="mt-4 max-w-2xl text-lg text-suave">
+      Los laboratorios se hacen en el terminal. Las fichas sirven para distinguir conceptos y las cuentas
+      cambian de números cada vez.
+    </p>
     <nav aria-label="Temas" class="mt-6">
       <ul class="flex flex-wrap gap-2">
         {
@@ -38,19 +44,7 @@ import { laboratorios, temas } from "../../practica/laboratorios/todos";
             <h3 id={`titulo-${tema.id}`} class="text-[1.7rem]">{tema.titulo}</h3>
             <p class="mt-2 max-w-xl text-suave">{tema.resumen}</p>
           </div>
-          <ul class="grid gap-1 rounded-3xl bg-tarjeta p-2">
-            {tema.laboratorios.map(({ id, titulo, resumen, minutos, pasos }) => (
-              <li>
-                <a href={ruta(`practicar/${id}/`)} class="grid gap-x-6 rounded-2xl px-4 py-3.5 hover:bg-relleno sm:grid-cols-[1fr_auto] sm:px-5">
-                  <h4 class="text-lg font-semibold">{titulo}</h4>
-                  <p class="text-[0.95rem] text-suave max-sm:order-last max-sm:mt-1 sm:pt-0.5">
-                    <span data-avance={id} data-total={pasos.length}>{minutos} minutos</span>
-                  </p>
-                  <p class="leading-snug text-suave sm:max-w-xl">{resumen}</p>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <ListaPracticas practicas={practicasDe(tema.id)} />
         </section>
       ))
     }
@@ -61,13 +55,3 @@ import { laboratorios, temas } from "../../practica/laboratorios/todos";
     <Instalar class="mt-16 block" />
   </div>
 </Base>
-
-<script>
-  import { lee } from "../../practica/guardado";
-
-  for (const sitio of document.querySelectorAll<HTMLElement>("[data-avance]")) {
-    const hechos = lee<number[]>(`laboratorio:${sitio.dataset.avance}`)?.length ?? 0;
-    const total = Number(sitio.dataset.total);
-    if (hechos) sitio.textContent = hechos >= total ? "Terminado" : `${hechos} de ${total} pasos`;
-  }
-</script>

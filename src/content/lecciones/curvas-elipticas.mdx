@@ -1,0 +1,67 @@
+---
+titulo: Curvas elípticas sin miedo
+remate: sin miedo
+resumen: Una clave privada es cuántas veces saltas. La pública, dónde acabas.
+orden: 8
+tema: algoritmos
+practicas: [curva, numero-repetido]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import CurvaViva from "../../components/CurvaViva.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+En los libros se dibuja una curva suave. La que usan los ordenadores no se parece: trabaja con
+restos, así que es una nube de puntos sueltos. Sobre esos puntos se define una suma, con unas reglas
+que siempre llevan de un punto a otro de la nube.
+
+Se parte de un punto conocido, *G*, y se suma consigo mismo una y otra vez:
+
+<CurvaViva />
+
+Tu clave privada es **cuántas veces** has sumado. La pública es **el punto** en el que has acabado.
+
+## Por qué no se puede volver atrás
+
+Ir hacia delante es rápido incluso con números enormes, porque se puede ir doblando: *G*, *2G*,
+*4G*, *8G*… Con 256 pasos de esos se llega a cualquier sitio. Volver atrás obliga a buscar, y los
+saltos no dan ninguna pista de si te acercas.
+
+En la curva de arriba hay 18 puntos. En P-256, un número de 78 cifras.
+
+## Menos bits para la misma seguridad
+
+| Nivel de seguridad | RSA | Curva elíptica |
+| --- | --- | --- |
+| 112 bits | 2048 bits | 224 bits |
+| 128 bits | 3072 bits | 256 bits |
+| 192 bits | 7680 bits | 384 bits |
+
+Claves más cortas significan firmas más pequeñas y menos trabajo para quien firma. Pero no es más
+rápido en todo: comprobar una firma RSA cuesta menos que comprobar una de curva.
+
+## Una familia, no un algoritmo
+
+- **ECDH** y **X25519** acuerdan un secreto.
+- **ECDSA** y **Ed25519** firman.
+- Para cifrar datos se combina el acuerdo con un cifrado simétrico. Una curva no cifra por sí sola.
+
+<Aviso titulo="El azar vuelve a ser el punto débil">
+  Cada firma ECDSA necesita un número nuevo y secreto. Si se repite en dos firmas, la clave privada
+  se calcula con una resta y una división. Así se rompió en 2010 la protección de la PlayStation 3,
+  que usaba siempre el mismo.
+</Aviso>
+
+## Hazlo en tu terminal
+
+```bash
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out curva.key
+openssl pkey -in curva.key -noout -text
+```
+
+`priv` es el número de saltos. `pub` es el punto: empieza por `04` y detrás van la *x* y la *y*.
+
+<Pregunta texto="Alguien propone cambiar RSA por curvas elípticas para protegerse de los ordenadores cuánticos. ¿Qué le dices?">
+  Que no sirve. El algoritmo de Shor resuelve los dos problemas, y las curvas necesitarían una
+  máquina más pequeña que RSA. Para eso están los algoritmos poscuánticos.
+</Pregunta>

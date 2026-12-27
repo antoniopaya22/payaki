@@ -1,39 +1,49 @@
 ---
-// Navegación completa: las lecciones, la práctica y el resto de páginas. La usan el menú lateral y el del móvil.
+// Navegación completa: las lecciones por temas, la práctica y el resto. La usan el menú lateral y el del móvil.
 import { leccionesOrdenadas } from "../lib/lecciones";
 import { ruta } from "../lib/rutas";
+import { temas } from "../practica/laboratorios/todos";
 
 const aqui = Astro.url.pathname;
-const grupos = [
-  {
-    nombre: "Lecciones",
-    enlaces: (await leccionesOrdenadas()).map(({ id, data }) => ({ texto: data.titulo, destino: ruta(`lecciones/${id}/`) })),
-  },
-  { nombre: "Práctica", enlaces: [
-      { texto: "¿Es válido este certificado?", destino: ruta("practicar/certificado/") },
-      { texto: "Laboratorios", destino: ruta("practicar/") },
-    ] },
-  { nombre: "Consulta", enlaces: [{ texto: "Glosario", destino: ruta("glosario/") }] },
+const lecciones = await leccionesOrdenadas();
+const grupos = temas.map(({ id, titulo }) => ({
+  titulo,
+  enlaces: lecciones.filter(({ data }) => data.tema === id).map(({ id, data }) => ({ texto: data.titulo, destino: ruta(`lecciones/${id}/`) })),
+}));
+const resto = [
+  { texto: "Practicar", destino: ruta("practicar/") },
+  { texto: "¿Es válido este certificado?", destino: ruta("practicar/certificado/") },
+  { texto: "Glosario", destino: ruta("glosario/") },
 ];
+const enlace =
+  "block rounded-xl px-3.5 py-2 leading-snug font-medium text-white hover:bg-bloque-2 aria-[current]:bg-lima aria-[current]:font-semibold aria-[current]:text-botella";
 ---
 
-{
-  grupos.map(({ nombre, enlaces }) => (
-    <div class="mt-6">
-      <p class="px-3.5 text-[0.95rem] text-white/75">{nombre}</p>
-      <ul class="mt-1.5 grid gap-1">
-        {enlaces.map(({ texto, destino }) => (
-          <li>
-            <a
-              href={destino}
-              aria-current={aqui === destino ? "page" : undefined}
-              class="block rounded-xl px-3.5 py-2.5 leading-snug font-medium text-white hover:bg-bloque-2 aria-[current]:bg-lima aria-[current]:font-semibold aria-[current]:text-botella"
-            >
-              {texto}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  ))
-}
+<div class="mt-6">
+  <p class="px-3.5 text-[0.95rem] text-white/75">Lecciones</p>
+  <div class="mt-1.5 grid gap-0.5">
+    {
+      grupos.map(({ titulo, enlaces }) => (
+        <details class="group" open={enlaces.some(({ destino }) => destino === aqui)}>
+          <summary class="flex list-none items-center justify-between gap-3 rounded-xl px-3.5 py-2 leading-snug font-medium hover:bg-bloque-2 [&::-webkit-details-marker]:hidden">
+            {titulo}
+            <svg viewBox="0 0 12 12" class="size-3 shrink-0 text-white/60 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 1.5 4.5 4.5L4 10.5" /></svg>
+          </summary>
+          <ul class="mt-0.5 mb-2 ml-3.5 grid gap-0.5 border-l-2 border-bloque-2 pl-2">
+            {enlaces.map(({ texto, destino }) => (
+              <li><a href={destino} aria-current={aqui === destino ? "page" : undefined} class={enlace}>{texto}</a></li>
+            ))}
+          </ul>
+        </details>
+      ))
+    }
+  </div>
+</div>
+<div class="mt-6">
+  <p class="px-3.5 text-[0.95rem] text-white/75">Práctica y consulta</p>
+  <ul class="mt-1.5 grid gap-0.5">
+    {resto.map(({ texto, destino }) => (
+      <li><a href={destino} aria-current={aqui === destino ? "page" : undefined} class={enlace}>{texto}</a></li>
+    ))}
+  </ul>
+</div>

@@ -1,0 +1,36 @@
+---
+// Una clave de verdad, creada en el navegador, que firma pero no se deja copiar. Es la idea de un HSM.
+---
+
+<clave-encerrada class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">Una clave que se usa y no se ve</p>
+  <p class="mt-1.5 text-suave">Tu navegador acaba de crear una clave y la ha marcado como no exportable.</p>
+  <div class="mt-4 flex flex-wrap gap-2.5">
+    <button type="button" data-firma class="boton">Firmar con ella</button>
+    <button type="button" data-saca class="boton boton-2 bg-relleno! hover:bg-claro!">Intentar copiarla</button>
+  </div>
+  <p data-resultado role="status" class="mt-4 min-h-[6.5em] rounded-2xl bg-bloque px-4 py-3.5 font-mono text-[0.9rem] break-all text-white">Todavía no le has pedido nada.</p>
+</clave-encerrada>
+
+<script>
+  class ClaveEncerrada extends HTMLElement {
+    connectedCallback() {
+      const algoritmo = { name: "ECDSA", namedCurve: "P-256" };
+      const claves = crypto.subtle.generateKey(algoritmo, false, ["sign", "verify"]);
+      const di = (texto: string) => (this.querySelector("[data-resultado]")!.textContent = texto);
+      this.querySelector("[data-firma]")!.addEventListener("click", async () => {
+        const datos = new TextEncoder().encode("Emitir el certificado de tienda.example");
+        const firma = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, (await claves).privateKey, datos));
+        di(`Firma: ${Array.from(firma, (b) => b.toString(16).padStart(2, "0")).join("")}`);
+      });
+      this.querySelector("[data-saca]")!.addEventListener("click", async () => {
+        try {
+          await crypto.subtle.exportKey("pkcs8", (await claves).privateKey);
+        } catch (error) {
+          di(`${(error as Error).name}: el navegador se niega a entregarla.`);
+        }
+      });
+    }
+  }
+  customElements.define("clave-encerrada", ClaveEncerrada);
+</script>

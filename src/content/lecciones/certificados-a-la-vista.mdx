@@ -1,0 +1,66 @@
+---
+titulo: Certificados a la vista de todos
+remate: a la vista de todos
+resumen: Un registro público que nadie puede retocar permite descubrir certificados que nadie pidió.
+orden: 16
+tema: incidentes
+practicas: [un-certificado-que-no-pediste]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Merkle from "../../components/Merkle.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Cualquiera de las CA de tu navegador puede emitir un certificado para cualquier web. Si una se
+equivoca o la engañan, ¿cómo se entera el dueño? Durante años, no se enteraba.
+
+**Certificate Transparency** lo cambió con una idea sencilla: todos los certificados se apuntan en
+registros públicos, y los navegadores principales rechazan los que no lo están. Hoy puedes ver todos
+los que se han emitido para tu dominio, incluidos los que no pediste.
+
+## Un registro que no se puede retocar
+
+Un registro así solo sirve si nadie puede borrar una línea sin que se note, ni siquiera quien lo
+administra. Se consigue con un árbol de huellas: cada certificado tiene la suya, se combinan de dos
+en dos y arriba queda una sola, que el registro firma.
+
+<Merkle />
+
+Con ocho certificados bastan 3 huellas para demostrar que uno está dentro. Con mil millones, 30. Y
+si alguien cambiara o quitara cualquiera, la huella de arriba sería otra.
+
+## Qué hace cada uno
+
+- **La CA** envía el certificado a varios registros antes de entregarlo, y recibe de cada uno una
+  promesa firmada, el **SCT**.
+- **El servidor** enseña esas promesas al conectarse. Normalmente van dentro del propio certificado.
+- **El navegador** exige que haya suficientes y de registros distintos.
+- **El dueño del dominio** vigila, o recibe avisos de un servicio que vigila por él.
+
+<Aviso titulo="Detecta, no impide">
+  El certificado falso se emite igual. Lo que cambia es que deja rastro y se descubre en horas. Para
+  limitar quién puede emitir está el registro **CAA** del DNS, donde dices qué CA pueden hacerlo
+  para tu dominio.
+</Aviso>
+
+## La otra cara
+
+Todo lo que se apunta es público, también los nombres. Si pides un certificado para
+`proyecto-secreto.tienda.example`, cualquiera sabrá que existe. Para nombres internos, usa tu propia
+CA o un comodín.
+
+## Vigilar sin ahogarse
+
+Un aviso que nadie atiende no sirve. Antes de encender una alerta, decide quién la recibe, qué tiene
+que mirar y qué puede hacer. En una PKI merecen aviso, como poco:
+
+- Un certificado que no pidió nadie.
+- Una lista de anulados que no se ha renovado a tiempo.
+- Un certificado que caduca y no se ha renovado.
+- Un uso de la clave de la CA fuera de lo previsto.
+
+<Pregunta texto="Ves en un registro público un certificado para tu web que no reconoces. ¿Es un ataque?">
+  Puede que no. Mira antes qué CA lo emitió y con qué clave: a menudo lo ha pedido tu proveedor de
+  alojamiento o un compañero. Si nadie lo reconoce, pide a esa CA que lo anule y averigua cómo
+  pudieron superar la comprobación del dominio.
+</Pregunta>

@@ -1,0 +1,81 @@
+---
+titulo: Kerberos y sus tickets
+remate: y sus tickets
+resumen: Escribes la contraseña una vez y entras en todo. Quién reparte los tickets y quién los comprueba.
+orden: 23
+tema: identidad
+practicas: [haz-de-kerberos]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+En una empresa con un dominio de Windows, enciendes el ordenador, escribes tu contraseña y no la
+vuelves a escribir en todo el día. Detrás está Kerberos. En lugar de una CA hay un tercero que
+conoce a todos y comparte una clave con cada uno: el **KDC**.
+
+El KDC hace dos trabajos: comprueba quién eres y te da un ticket general (es el **AS**), y cambia
+ese ticket por otros para cada servicio (es el **TGS**).
+
+<Conversacion
+  titulo="De la contraseña al archivo compartido"
+  quienes={["Tú", "KDC", "Servicio"]}
+  mensajes={[
+    { de: 0, a: 1, nombre: "AS-REQ", texto: "Soy Lucía. Va la hora cifrada con una clave que sale de su contraseña. La contraseña no viaja." },
+    { de: 1, a: 0, nombre: "AS-REP", texto: "El ticket general, o TGT, cerrado con una clave que solo tiene el KDC. Y una clave de sesión, que Lucía sí puede abrir." },
+    { de: 0, a: 1, nombre: "TGS-REQ", texto: "Enseña el TGT y pide entrar en `archivos`. Demuestra que tiene la clave de sesión cifrando la hora con ella." },
+    { de: 1, a: 0, nombre: "TGS-REP", texto: "Un ticket para `archivos`, cerrado con la clave de ese servicio, y otra clave de sesión." },
+    { de: 0, a: 2, nombre: "AP-REQ", texto: "El ticket y la hora, cifrada con la nueva clave de sesión." },
+    { de: 2, a: 2, nombre: "Comprueba", texto: "Abre el ticket con su clave, saca la de sesión y mira que la hora sea reciente y no repetida. No pregunta al KDC." },
+    { de: 2, a: 0, nombre: "AP-REP", texto: "Si Lucía lo ha pedido, el servicio devuelve la hora cifrada y demuestra que también es quien dice ser." },
+  ]}
+/>
+
+Para el siguiente servicio solo se repiten los pasos desde el tercero. El TGT sirve para eso: es el
+resguardo de que ya has escrito la contraseña.
+
+## Tres nombres que se mezclan
+
+- **TGT:** el ticket general. Solo lo entiende el KDC, y no abre ningún servicio.
+- **Ticket de servicio:** abre uno concreto. Va cerrado con la clave de ese servicio.
+- **TGS:** no es un ticket, sino la parte del KDC que los concede.
+
+Un ticket sin su clave de sesión no sirve. Por eso, quien lo vea pasar por la red no puede usarlo.
+
+## Por qué importa el reloj
+
+Cada petición lleva la hora, y se rechaza si se aleja más de unos minutos. Así, lo que alguien grabe
+deja de valer enseguida. La consecuencia es que un equipo con el reloj mal puesto no puede entrar en
+ningún sitio, y el mensaje de error no siempre lo dice claro.
+
+## Qué pasa si roban…
+
+| Lo robado | Lo que permite |
+| --- | --- |
+| Un ticket y su clave de sesión | Entrar como esa persona hasta que caduque |
+| La clave de un servicio | Fabricar tickets para ese servicio, con el nombre que se quiera |
+| La clave de `krbtgt` | Fabricar tickets generales para cualquiera. Es el dominio entero |
+
+La última es a Kerberos lo que la clave raíz a una PKI.
+
+<Aviso titulo="Kerberos no da permisos">
+  Dice quién eres. Qué puedes abrir lo decide cada servicio. En Windows, el ticket lleva además la
+  lista de tus grupos para que le resulte más fácil.
+</Aviso>
+
+## Kerberos, TLS o SSH
+
+| Protocolo | En quién se confía | Para qué encaja |
+| --- | --- | --- |
+| **TLS** | En las CA de tu almacén | Webs públicas y servicios entre sí |
+| **SSH** | En las claves que ya conoces | Administrar servidores |
+| **Kerberos** | En el KDC | Personas y equipos de una misma organización |
+
+No compiten: una web interna puede ir sobre TLS y reconocerte con Kerberos.
+
+<Pregunta texto="Se cae el KDC a media mañana. ¿Se queda todo el mundo fuera?">
+  No de golpe. Los tickets que ya tienen siguen valiendo, porque el servicio los comprueba sin
+  preguntar a nadie. Lo que no se puede es abrir un servicio nuevo ni iniciar sesión. Por eso
+  siempre hay más de un KDC.
+</Pregunta>

@@ -1,0 +1,27 @@
+---
+// Pasos u opciones en orden, de menos a más o de antes a después.
+import Codigo from "./Codigo.astro";
+
+interface Props {
+  pasos: [titulo: string, texto: string][];
+  /** Cada bloque empieza más arriba que el anterior */
+  suben?: boolean;
+}
+
+const { pasos, suben = false } = Astro.props;
+---
+
+<ol class="figura grid items-end gap-3 text-base leading-normal sm:grid-cols-(--columnas)" style={`--columnas: repeat(${pasos.length > 3 && !suben ? 2 : pasos.length}, minmax(0, 1fr))`}>
+  {
+    pasos.map(([titulo, texto], i) => (
+      <li
+        class:list={["h-full rounded-2xl p-5", i === pasos.length - 1 && suben ? "bg-lima text-botella" : "bg-tarjeta", suben && "sm:h-auto sm:pb-(--alto)"]}
+        style={suben ? `--alto: ${1.25 + i * 2.5}rem` : undefined}
+      >
+        {!suben && <span aria-hidden="true" class="mb-2.5 grid size-8 place-items-center rounded-full bg-lima font-semibold text-botella">{i + 1}</span>}
+        <p class="font-titulo text-xl font-bold tracking-[-0.02em]">{titulo}</p>
+        <p class="mt-1.5"><Codigo texto={texto} /></p>
+      </li>
+    ))
+  }
+</ol>

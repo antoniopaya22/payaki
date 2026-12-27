@@ -1,0 +1,83 @@
+---
+titulo: Demostrar quién eres
+remate: quién eres
+resumen: Decir un nombre, probarlo y tener permiso son tres cosas. Y dos pasos no siempre son dos factores.
+orden: 21
+tema: identidad
+practicas: [identificar-autenticar-autorizar, es-mfa, que-protocolo-es, repite-un-inicio-de-sesion]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+<Escalones pasos={[
+  ["Identificarse", "Decir quién eres. Un nombre de usuario, por ejemplo."],
+  ["Autenticarse", "Demostrarlo. Con una contraseña, una firma o una tarjeta."],
+  ["Autorizar", "El sistema decide qué puedes hacer, una vez que sabe quién eres."],
+]} />
+
+Cuando algo dice «acceso denegado», lo primero es saber en cuál de los tres ha fallado. No se
+arregla igual una contraseña mala que un permiso que falta.
+
+## Tres tipos de prueba
+
+- **Algo que sabes:** una contraseña, un PIN.
+- **Algo que tienes:** un móvil, una tarjeta, una llave.
+- **Algo que eres:** la huella dactilar, la cara.
+
+La **autenticación multifactor** pide pruebas de tipos distintos, porque es difícil robar dos a la
+vez. Una contraseña y el nombre de tu mascota son dos preguntas, pero un solo tipo: quien consigue
+una suele conseguir la otra.
+
+<Aviso titulo="La puerta de atrás">
+  Si para recuperar la cuenta basta un correo, tu seguridad es la de ese correo, por muchos factores
+  que pida la puerta principal.
+</Aviso>
+
+## Enviar el secreto o demostrar que lo tienes
+
+La forma más sencilla es enviar la contraseña. Quien la vea pasar ya la tiene. La alternativa es que
+el servidor mande un **reto** distinto cada vez y tú devuelvas un cálculo hecho con el secreto:
+
+<Conversacion
+  titulo="Reto y respuesta"
+  quienes={["Tú", "Servidor"]}
+  mensajes={[
+    { de: 0, a: 1, nombre: "Soy Lucía", texto: "Todavía no has demostrado nada." },
+    { de: 1, a: 0, nombre: "Reto: 7f3a91…", texto: "Un número nuevo, al azar, que no se repetirá." },
+    { de: 0, a: 1, nombre: "Respuesta", texto: "Un cálculo con el reto y tu secreto, o una firma del reto con tu clave privada." },
+    { de: 1, a: 1, nombre: "Comprueba", texto: "Si alguien graba la respuesta y la envía mañana, no servirá: el reto será otro." },
+  ]}
+/>
+
+Volver a enviar una prueba grabada se llama **ataque de repetición**. No hace falta conocer el
+secreto, así que ni la contraseña más larga lo evita. Lo evita que la prueba dependa de algo nuevo
+cada vez. Encontrarás la misma idea en TLS, en SSH, en Kerberos y en las passkeys.
+
+## Los nombres que te encontrarás
+
+| Nombre | Qué hace |
+| --- | --- |
+| **PAP** | Envía la contraseña tal cual. Solo vale dentro de un canal ya cifrado |
+| **CHAP** | Reto y respuesta con un secreto compartido. Es antiguo |
+| **EAP** | Un marco en el que caben muchos métodos. EAP-TLS, con certificados, es de los mejores para una wifi de empresa |
+| **OAuth 2.0** | Da a una aplicación permiso para algo tuyo, sin darle tu contraseña |
+| **OpenID Connect** | Añade a OAuth un documento firmado que dice quién ha entrado |
+| **SAML** | Hace algo parecido con XML. Muy usado en empresas |
+
+El error más común está en los dos últimos pasos: usar un token de acceso de OAuth como prueba de
+identidad. Ese token dice «quien lo lleve puede leer las fotos», no «esta persona es Lucía».
+
+## Un certificado para entrar en todas partes
+
+En un sistema de entrada única, SSO, te identificas una vez ante un proveedor, y él firma una
+afirmación que las demás aplicaciones comprueban. Quien robe esa clave de firma puede entrar en
+todas como quien quiera. Merece el mismo cuidado que la de una CA.
+
+<Pregunta texto="Un banco pide contraseña y un código que llega por SMS. ¿Es multifactor? ¿Y es seguro?">
+  Es multifactor: algo que sabes y algo que tienes, la línea de teléfono. Pero es de los más
+  débiles. El código se puede robar con una web falsa que lo pida y lo use al momento, o
+  consiguiendo un duplicado de la tarjeta SIM.
+</Pregunta>

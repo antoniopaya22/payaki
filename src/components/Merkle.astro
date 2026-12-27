@@ -1,0 +1,60 @@
+---
+// Árbol de huellas de un registro público: qué hace falta para demostrar que un certificado está dentro.
+import { createHash } from "node:crypto";
+
+const nombres = ["blog", "tienda", "correo", "banco", "museo", "radio", "taller", "foro"];
+const huella = (texto: string) => createHash("sha256").update(texto).digest("hex");
+const niveles = [nombres.map((n) => huella(`${n}.example`))];
+while (niveles.at(-1)!.length > 1) {
+  const abajo = niveles.at(-1)!;
+  niveles.push(Array.from({ length: abajo.length / 2 }, (_, i) => huella(abajo[2 * i] + abajo[2 * i + 1])));
+}
+const filas = niveles.map((nivel, altura) => ({ nivel, altura })).reverse();
+---
+
+<arbol-merkle class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">Elige un certificado y mira su demostración</p>
+  <div class="mt-4 grid gap-2.5">
+    {
+      filas.map(({ nivel, altura }) => (
+        <ul class="grid gap-1.5" style={`grid-template-columns: repeat(${nivel.length}, minmax(0, 1fr))`}>
+          {nivel.map((h, i) => (
+            <li data-nodo={`${altura}-${i}`} class="truncate rounded-lg bg-relleno py-2 text-center font-mono text-[0.75rem] data-calculado:bg-claro data-necesario:bg-lima data-necesario:text-botella sm:text-[0.85rem]">
+              {h.slice(0, altura ? 6 : 4)}
+            </li>
+          ))}
+        </ul>
+      ))
+    }
+    <fieldset class="mt-1 flex flex-wrap gap-2">
+      <legend class="sr-only">Certificado que se comprueba</legend>
+      {nombres.map((nombre, i) => (
+        <label class="cursor-pointer rounded-full bg-relleno px-3.5 py-1.5 font-medium hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
+          <input type="radio" name="hoja" value={i} checked={i === 1} class="sr-only" />{nombre}
+        </label>
+      ))}
+    </fieldset>
+  </div>
+  <p class="mt-4">
+    El registro te da las <strong class="rounded-md bg-lima px-1.5 font-semibold text-botella">3 huellas en lima</strong>. Con ellas y la del certificado
+    calculas las <strong class="rounded-md bg-claro px-1.5 font-semibold">verdes</strong> hasta llegar a la de arriba, que el registro ha firmado. Si coincide, está dentro.
+  </p>
+</arbol-merkle>
+
+<script>
+  class ArbolMerkle extends HTMLElement {
+    connectedCallback() {
+      const pinta = () => {
+        let i = Number(this.querySelector<HTMLInputElement>("input:checked")!.value);
+        for (const nodo of this.querySelectorAll("[data-nodo]")) for (const marca of ["data-necesario", "data-calculado"]) nodo.removeAttribute(marca);
+        for (let altura = 0; altura < 4; altura++, i >>= 1) {
+          this.querySelector(`[data-nodo="${altura}-${i}"]`)!.setAttribute("data-calculado", "");
+          this.querySelector(`[data-nodo="${altura}-${i ^ 1}"]`)?.setAttribute("data-necesario", "");
+        }
+      };
+      this.addEventListener("change", pinta);
+      pinta();
+    }
+  }
+  customElements.define("arbol-merkle", ArbolMerkle);
+</script>

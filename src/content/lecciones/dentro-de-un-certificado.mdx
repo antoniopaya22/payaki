@@ -1,0 +1,67 @@
+---
+titulo: Un certificado por dentro
+remate: por dentro
+resumen: Los campos que importan, qué responde cada uno y cómo leerlos.
+orden: 12
+tema: certificados
+practicas: [crea-tu-ca, que-campo-miro]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Campos from "../../components/Campos.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Un certificado es una ficha con unos cuantos datos y una firma debajo. El formato se llama X.509 y
+es el mismo para una web, una persona o una CA.
+
+<Campos campos={[
+  ["Número de serie", "5E:91:0C:A7:…", "Lo pone la CA y no lo repite. Es lo que se apunta en la lista de anulados. Otra CA puede usar el mismo."],
+  ["Emisor", "CN=CA Intermedia", "Quién lo ha firmado. Tiene que coincidir con el sujeto del certificado de esa CA."],
+  ["Validez", "1 oct 2026 – 30 dic 2026", "Desde cuándo y hasta cuándo. Se compara con el reloj de quien comprueba."],
+  ["Sujeto", "CN=tienda.example", "De quién es. En las webs, los navegadores ya no lo miran."],
+  ["Clave pública", "EC, 256 bits", "La del titular, con su algoritmo."],
+  ["Nombres (SAN)", "DNS:tienda.example, DNS:www.tienda.example", "Los nombres para los que vale. Aquí es donde mira el navegador."],
+  ["Restricciones básicas", "CA:FALSE", "Si puede firmar otros certificados. Que sea FALSE es lo normal en una web, no un fallo."],
+  ["Usos", "digitalSignature, serverAuth", "Para qué se puede usar la clave. El de una web no sirve para firmar programas."],
+  ["Anulación", "http://ca.example/lista.crl", "Dónde preguntar si sigue siendo bueno."],
+  ["Firma de la CA", "30:45:02:21:…", "Cubre todo lo anterior. Si cambia una letra, deja de cuadrar."],
+]} />
+
+## Lo que no está
+
+- **La clave privada.** Por eso se puede publicar.
+- **Si la web es honrada.** Una CA comprueba nombres, no intenciones.
+- **Si ha sido anulado después.** Hay que preguntarlo aparte.
+
+## Los certificados de las CA
+
+Una CA también tiene certificado, con dos diferencias:
+
+- `CA:TRUE`: puede firmar otros. A veces con un límite: `pathlen:0` significa que por debajo solo
+  puede haber certificados finales, no más CA.
+- `keyCertSign` y `cRLSign`: su clave se usa para firmar certificados y listas.
+
+En una **raíz**, el sujeto y el emisor son el mismo, porque se firma a sí misma. Eso no le da
+ninguna autoridad. Tú también puedes crear una en un segundo. Lo que la hace fiable es que alguien
+la haya instalado en tu equipo.
+
+<Aviso titulo="La letra pequeña de los comodines">
+  `*.tienda.example` cubre `www.tienda.example`, pero no `tienda.example` ni `a.b.tienda.example`.
+  El asterisco sustituye a una sola parte del nombre.
+</Aviso>
+
+## Hazlo en tu terminal
+
+Mira el certificado de cualquier web:
+
+```bash
+openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null |
+  openssl x509 -noout -text
+```
+
+Con `-ext subjectAltName`, `-dates` o `-issuer` en lugar de `-text` ves solo una parte.
+
+<Pregunta texto="Un certificado dice CA:FALSE. ¿Significa que no lo ha emitido una CA de verdad?">
+  No. Significa que con él no se pueden firmar otros certificados, que es justo lo que debe decir el
+  de una web. Si dijera TRUE, el dueño de esa web podría fabricar certificados para cualquiera.
+</Pregunta>

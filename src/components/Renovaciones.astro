@@ -1,0 +1,54 @@
+---
+// Cuánto trabajo da renovar a mano según lo que dure un certificado.
+const plazos = [
+  { dias: 398, nota: "El máximo hasta marzo de 2026" },
+  { dias: 200, nota: "Desde el 15 de marzo de 2026" },
+  { dias: 100, nota: "Desde el 15 de marzo de 2027" },
+  { dias: 47, nota: "Desde el 15 de marzo de 2029" },
+  { dias: 6, nota: "Los de corta duración, que algunas CA ya ofrecen" },
+];
+---
+
+<plazos-certificado class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <fieldset>
+    <legend class="font-titulo text-xl font-bold tracking-[-0.02em]">¿Cuánto dura cada certificado?</legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {plazos.map(({ dias, nota }, i) => (
+        <label class="cursor-pointer rounded-full bg-relleno px-4 py-2 font-medium hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
+          <input type="radio" name="plazo" value={dias} data-nota={nota} checked={i === 1} class="sr-only" />{dias} días
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <p data-nota class="mt-3 text-suave"></p>
+  <label for="cuantos-certificados" class="mt-4 block font-semibold"><span data-n>100</span> certificados en la empresa</label>
+  <input id="cuantos-certificados" type="range" min="10" max="1000" step="10" value="100" class="mt-2 h-8 w-full accent-marca" />
+  <div role="status"><dl class="mt-3 grid gap-3 sm:grid-cols-3">
+    <div class="rounded-2xl bg-relleno p-4"><dt class="text-[0.95rem] leading-snug text-suave">Renovaciones al año</dt><dd data-veces class="mt-1 font-titulo text-3xl font-bold tabular-nums"></dd></div>
+    <div class="rounded-2xl bg-relleno p-4"><dt class="text-[0.95rem] leading-snug text-suave">A mano, a 20 minutos cada una</dt><dd data-horas class="mt-1 font-titulo text-3xl font-bold tabular-nums"></dd></div>
+    <div class="rounded-2xl bg-relleno p-4"><dt class="text-[0.95rem] leading-snug text-suave">Una clave robada sirve, como mucho</dt><dd data-ventana class="mt-1 font-titulo text-3xl font-bold tabular-nums"></dd></div>
+  </dl></div>
+  <p class="mt-3 text-[0.95rem] text-suave">Se renueva cuando queda un tercio del plazo.</p>
+</plazos-certificado>
+
+<script>
+  class PlazosCertificado extends HTMLElement {
+    connectedCallback() {
+      const cuantos = this.querySelector<HTMLInputElement>("[type=range]")!;
+      const pinta = () => {
+        const plazo = this.querySelector<HTMLInputElement>("[name=plazo]:checked")!;
+        const dias = Number(plazo.value);
+        const veces = Math.round((Number(cuantos.value) * 365) / ((dias * 2) / 3));
+        const escribe = (donde: string, texto: string) => (this.querySelector(`[data-${donde}]`)!.textContent = texto);
+        this.querySelector("p[data-nota]")!.textContent = plazo.dataset.nota!;
+        escribe("n", cuantos.value);
+        escribe("veces", veces.toLocaleString("es-ES"));
+        escribe("horas", `${Math.round(veces / 3).toLocaleString("es-ES")} h`);
+        escribe("ventana", `${dias} días`);
+      };
+      this.addEventListener("input", pinta);
+      pinta();
+    }
+  }
+  customElements.define("plazos-certificado", PlazosCertificado);
+</script>

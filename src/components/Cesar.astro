@@ -1,0 +1,47 @@
+---
+// Cifrado César con todas sus claves a la vista: se rompe probando.
+const texto = "Nos vemos a las ocho";
+---
+
+<cifra-cesar class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">Cifra moviendo letras</p>
+  <label for="cesar-texto" class="mt-4 block font-semibold">Mensaje</label>
+  <input id="cesar-texto" type="text" value={texto} maxlength="60" autocomplete="off" spellcheck="false" class="mt-1.5 h-12 w-full rounded-xl bg-relleno px-4 text-lg" />
+  <label for="cesar-clave" class="mt-4 block font-semibold">Clave: mover <span data-clave>3</span> letras</label>
+  <input id="cesar-clave" type="range" min="1" max="25" value="3" class="mt-2 h-8 w-full accent-marca" />
+  <output for="cesar-texto cesar-clave" data-cifrado class="mt-3 block min-h-13 rounded-xl bg-bloque px-4 py-3 font-mono text-lg break-words text-white"></output>
+  <details class="mt-4">
+    <summary class="w-fit rounded-md font-semibold text-marca">Soy un atacante: probar todas las claves</summary>
+    <ol data-pruebas tabindex="0" aria-label="Las 25 claves" class="mt-3 grid max-h-64 gap-1 overflow-y-auto rounded-2xl bg-relleno p-4 font-mono text-[0.9rem]"></ol>
+  </details>
+</cifra-cesar>
+
+<script>
+  const mueve = (texto: string, clave: number) =>
+    [...texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()]
+      .map((c) => (/[A-Z]/.test(c) ? String.fromCharCode(((c.charCodeAt(0) - 65 + clave + 26) % 26) + 65) : c))
+      .join("");
+
+  class CifraCesar extends HTMLElement {
+    connectedCallback() {
+      const [texto, clave] = [...this.querySelectorAll("input")];
+      const pinta = () => {
+        const cifrado = mueve(texto.value, Number(clave.value));
+        this.querySelector("[data-clave]")!.textContent = clave.value;
+        this.querySelector("[data-cifrado]")!.textContent = cifrado;
+        this.querySelector("[data-pruebas]")!.replaceChildren(
+          ...Array.from({ length: 25 }, (_, i) => {
+            const fila = document.createElement("li");
+            fila.textContent = `${String(i + 1).padStart(2, " ")}  ${mueve(cifrado, -(i + 1))}`;
+            fila.className = "rounded-lg px-2 py-0.5 break-words whitespace-pre-wrap";
+            if (i + 1 === Number(clave.value)) fila.classList.add("bg-lima", "text-botella", "font-semibold");
+            return fila;
+          }),
+        );
+      };
+      this.addEventListener("input", pinta);
+      pinta();
+    }
+  }
+  customElements.define("cifra-cesar", CifraCesar);
+</script>

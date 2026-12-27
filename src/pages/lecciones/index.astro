@@ -1,14 +1,29 @@
 ---
-import TarjetasLecciones from "../../components/TarjetasLecciones.astro";
+import ListaLecciones from "../../components/ListaLecciones.astro";
 import Base from "../../layouts/Base.astro";
+import { leccionesOrdenadas } from "../../lib/lecciones";
+import { temas } from "../../practica/laboratorios/todos";
+
+const { length: cuantas } = await leccionesOrdenadas();
 ---
 
-<Base titulo="Lecciones" descripcion="Todas las lecciones de PayaKI, en el orden recomendado.">
+<Base titulo="Lecciones" descripcion="Todas las lecciones de PayaKI, por temas y en el orden recomendado.">
   <div class="mx-auto max-w-6xl px-5 pt-10 pb-28 md:px-8 md:pt-16">
-    <h1 class="text-5xl md:text-6xl">Lecciones</h1>
-    <p class="mt-4 mb-10 max-w-xl text-lg text-suave">
-      Cada una se apoya en la anterior, pero puedes entrar en la que necesites repasar.
+    <h1 class="text-5xl md:text-6xl">{cuantas} lecciones <em>en orden</em></h1>
+    <p class="mt-4 max-w-2xl text-[1.3rem] leading-normal text-suave">
+      Cada una se apoya en las anteriores, pero puedes entrar en la que necesites repasar. Al final de cada
+      una tienes con qué practicarla.
     </p>
-    <TarjetasLecciones />
+    {
+      temas.map(({ id, titulo, resumen }) => (
+        <section id={id} aria-labelledby={`titulo-${id}`} class="mt-14 grid gap-x-10 gap-y-5 lg:grid-cols-[17rem_1fr]">
+          <div class="lg:pt-5">
+            <h2 id={`titulo-${id}`} class="text-[1.7rem]">{titulo}</h2>
+            <p class="mt-2 max-w-xl text-suave">{resumen}</p>
+          </div>
+          <ListaLecciones tema={id} />
+        </section>
+      ))
+    }
   </div>
 </Base>

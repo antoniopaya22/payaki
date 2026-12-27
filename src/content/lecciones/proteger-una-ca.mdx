@@ -1,0 +1,67 @@
+---
+titulo: Proteger una autoridad de certificación
+remate: de certificación
+resumen: Qué cae si roban cada clave, y las medidas que evitan llegar ahí.
+orden: 15
+tema: incidentes
+practicas: [roban-la-clave-de-una-ca, audita-una-ca, amenaza-o-control]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Jerarquia from "../../components/Jerarquia.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Quien controla una CA puede fabricar la identidad que quiera, y todos los que confían en ella la
+aceptarán. Por eso el daño depende de qué clave se pierda:
+
+<Jerarquia />
+
+Separar la raíz de las intermedias es lo que permite que un robo tenga arreglo. La raíz firma muy
+pocas cosas, así que puede pasar la vida apagada en una caja fuerte.
+
+## Dos formas de atacarla
+
+1. **Robar la clave.** Es el peor caso: los certificados falsos se fabrican fuera y la CA no se
+   entera.
+2. **Engañarla para que firme.** La clave está a salvo, pero alguien se cuela en la comprobación. El
+   certificado sale de la propia CA, y al menos queda registrado.
+
+Las dos han pasado. En 2011 entraron en DigiNotar, una CA holandesa, y emitieron cientos de
+certificados falsos, entre ellos uno para todos los servicios de Google que se usó para espiar a
+usuarios de Irán. Los navegadores la retiraron y la empresa quebró en semanas. Ese mismo año, a otra
+CA, Comodo, le sacaron nueve certificados con la contraseña de un colaborador que hacía de autoridad
+de registro.
+
+## Las medidas que importan
+
+| Medida | Qué evita | Qué no evita |
+| --- | --- | --- |
+| Raíz sin conexión | Que un ataque por red llegue a la clave más valiosa | Un fallo de quien la custodia |
+| HSM | Que se copie la clave | Que alguien con permiso pida firmas indebidas |
+| Dos personas para cada operación crítica | El error o la mala fe de una sola | Que se pongan de acuerdo |
+| Quien solicita no aprueba | Emitirse certificados a uno mismo | Una comprobación mal hecha |
+| Registros fuera de la CA | Que un intruso borre su rastro | El ataque en sí: solo permite verlo |
+| Usos y límites en las intermedias | Que una intermedia haga de más | Lo que sí tiene permitido |
+
+Un control no vale lo que dice el papel, sino lo que se puede comprobar. Por eso se audita: se cruza
+lo que se pidió, lo que se aprobó, lo que se firmó y lo que hay instalado. Si algo no cuadra, hay un
+problema.
+
+<Aviso titulo="Amenaza, vulnerabilidad y control">
+  La amenaza es quien puede hacerte daño. La vulnerabilidad, la debilidad que aprovecharía. El
+  control, lo que pones para reducir el riesgo. «Falta de HSM» no es una amenaza: es una
+  vulnerabilidad.
+</Aviso>
+
+## Si cae la raíz
+
+No se puede arreglar anulándola. Una raíz no tiene a nadie por encima, y una lista firmada con una
+clave robada no convence a nadie. Hay que quitarla de cada equipo, crear otra y volver a emitirlo
+todo. Por eso conviene tenerlo ensayado: quién decide, a quién se avisa y cómo se reparte la raíz
+nueva.
+
+<Pregunta texto="Guardas la clave de tu CA en un HSM. Un atacante entra en el servidor que le envía las peticiones. ¿Está a salvo?">
+  La clave, sí: no la puede copiar. La CA, no: puede pedir firmas mientras esté dentro. Al echarlo
+  se corta el ataque, y después hay que revisar qué se firmó y anularlo. Con la clave robada, eso no
+  sería posible.
+</Pregunta>

@@ -11,6 +11,10 @@ const lecciones = defineCollection({
       remate: z.string(),
       resumen: z.string(),
       orden: z.number().int().positive(),
+      /** Uno de los temas de src/practica/laboratorios/todos.ts */
+      tema: z.string(),
+      /** Laboratorios, fichas y cuentas con los que se practica */
+      practicas: z.array(z.string()).default([]),
     })
     .refine(({ titulo, remate }) => titulo.endsWith(remate), "El título tiene que acabar en el remate"),
 });

@@ -3,6 +3,7 @@ import Codigo from "../../components/Codigo.astro";
 import Laboratorio from "../../components/Laboratorio.astro";
 import Titulo from "../../components/Titulo.astro";
 import Base from "../../layouts/Base.astro";
+import { leccionDe } from "../../lib/lecciones";
 import { ruta } from "../../lib/rutas";
 import { laboratorios, temas } from "../../practica/laboratorios/todos";
 
@@ -15,13 +16,17 @@ export const getStaticPaths = () =>
 const { laboratorio, siguiente } = Astro.props;
 const { titulo, remate, resumen, intro, minutos } = laboratorio;
 const tema = temas.find((t) => t.laboratorios.includes(laboratorio))!;
+const leccion = await leccionDe(laboratorio.id);
 ---
 
 <Base ancha titulo={titulo} descripcion={resumen}>
   <div class="mx-auto max-w-(--ancho) px-5 pt-6 pb-20 md:px-8 md:pt-10">
     <p class="font-medium text-suave"><a class="enlace" href={ruta(`practicar/#${tema.id}`)}>{tema.titulo}</a> · unos {minutos} minutos</p>
     <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]"><Titulo titulo={titulo} remate={remate} /></h1>
-    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave"><Codigo texto={intro} /></p>
+    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
+      <Codigo texto={intro} />{" "}
+      {leccion && <>La teoría está en <a class="enlace" href={ruta(`lecciones/${leccion.id}/`)}>{leccion.data.titulo}</a>.</>}
+    </p>
     <Laboratorio laboratorio={laboratorio}>
       <Fragment slot="final">
         <p class="mt-2">Los archivos se quedan en tu navegador. También puedes repetir las mismas órdenes en el terminal de tu equipo.</p>

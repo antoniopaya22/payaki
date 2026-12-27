@@ -1,0 +1,77 @@
+---
+titulo: Firmas con valor legal
+remate: con valor legal
+resumen: Simple, avanzada y cualificada. Qué exige cada una en la Unión Europea y cuándo hace falta.
+orden: 26
+tema: normas
+practicas: [un-certificado-cualificado, que-firma-es]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+En la Unión Europea, el valor de una firma electrónica lo fija un reglamento, **eIDAS**. Distingue
+tres escalones:
+
+<Escalones suben pasos={[
+  ["Simple", "Cualquier dato que uses para firmar: marcar una casilla o escribir tu nombre."],
+  ["Avanzada", "Te identifica, solo tú la controlas y delata cualquier cambio en el documento."],
+  ["Cualificada", "Avanzada, con certificado cualificado y creada en un dispositivo cualificado."],
+]} />
+
+La cualificada **equivale a la firma manuscrita** en toda la Unión. A las otras dos no se les puede
+negar valor solo por ser electrónicas, pero si alguien las discute, habrá que aportar pruebas.
+
+## Qué hace cualificado a un certificado
+
+No es el tamaño de la clave, ni que lo ponga en el nombre. Lo emite un **prestador cualificado**:
+una entidad auditada, supervisada por el Estado e incluida en la **lista de confianza** que publica
+cada país.
+
+Dentro del certificado hay unas marcas que lo declaran (`QcStatements`). Pero son eso, una
+declaración: cualquiera puede escribirlas en un certificado hecho en casa. Lo que cuenta es que
+quien lo emite esté en la lista.
+
+En España lo son, por ejemplo, los del DNI electrónico y los de persona física de la FNMT. La
+diferencia entre ellos está en dónde vive la clave. El DNI es un dispositivo cualificado, así que su
+firma es cualificada. Un certificado instalado en el ordenador da una firma avanzada.
+
+<Aviso titulo="No solo hay firmas de personas">
+  eIDAS también regula los **sellos**, que son como firmas de una empresa, los **sellos de tiempo**,
+  los certificados de webs y la entrega certificada. Cada uno tiene su versión cualificada.
+</Aviso>
+
+## Qué ha cambiado
+
+El reglamento es de 2014 y se reformó en 2024. La novedad es la **cartera europea de identidad
+digital**: una aplicación que cada Estado tiene que ofrecer, para llevar en el móvil el documento de
+identidad, títulos o permisos y enseñar solo lo que haga falta. Por ejemplo, que eres mayor de edad
+sin decir cuándo naciste.
+
+En España lo completa la Ley 6/2020. La antigua Ley de firma electrónica, la 59/2003, está derogada,
+aunque la siguen citando muchos documentos.
+
+## ¿Y una PKI de empresa?
+
+Una CA interna no necesita ser cualificada para emitir certificados a sus servidores o a su gente.
+Con ellos se pueden hacer firmas avanzadas, si se cumplen los requisitos. Lo que no puede es
+llamarlas cualificadas.
+
+Lo que sí se aplica siempre es la **protección de datos**. Para comprobar una identidad se recogen
+documentos: hay que pedir solo lo necesario, decir para qué y guardarlo el tiempo justo.
+
+## Elegir
+
+| Caso | Suele bastar |
+| --- | --- |
+| Aceptar unas condiciones de uso | Simple |
+| Un presupuesto o un contrato entre empresas | Avanzada |
+| Trámites y contratos en los que la ley pide firma manuscrita | Cualificada |
+
+<Pregunta texto="Creas un certificado con clave de 8192 bits, a nombre de tu empresa y con todas las marcas de cualificado. ¿Lo es?">
+  No. El tamaño no tiene nada que ver, y las marcas las has escrito tú. Quien lo compruebe buscará
+  al emisor en la lista de confianza y no lo encontrará.
+</Pregunta>
+
+*Esta lección explica conceptos y no sustituye a la opinión de una persona experta en Derecho.*

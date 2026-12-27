@@ -1,0 +1,71 @@
+---
+titulo: En quién confía tu equipo
+remate: tu equipo
+resumen: Por qué una web funciona en un portátil y falla en un móvil, y cómo encontrar el motivo.
+orden: 18
+tema: uso
+practicas: [en-quien-confia-un-equipo, arregla-una-web, donde-esta-el-fallo]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Tu equipo trae de fábrica una lista de unas ciento y pico raíces. Es el **almacén de confianza**, y
+todo lo que aceptas depende de él. Las eligen los fabricantes de sistemas y navegadores, que exigen
+auditorías y expulsan a quien incumple.
+
+## No hay una sola lista
+
+| Programa | De dónde saca las raíces |
+| --- | --- |
+| Aplicaciones de Windows, macOS, Android o iOS | Del sistema |
+| Chrome | Tiene su propia lista, y añade las que instales en el equipo |
+| Firefox | Tiene la suya, y puede usar además las del sistema |
+| Java | De un archivo propio, `cacerts` |
+| Un contenedor | De lo que lleve la imagen, que puede ser nada |
+
+Que una web funcione en tu navegador no demuestra que funcione en tu aplicación. Hay que probar con
+el programa que se va a conectar.
+
+## Cuando montas tu propia CA
+
+Los equipos no la conocen, así que hay que repartir la raíz:
+
+- **Portátiles y móviles de la empresa:** con la herramienta que ya los administra.
+- **Servicios y contenedores:** dentro de la imagen o como parte de la configuración, y solo para lo
+  que la necesite.
+- **Visitas y clientes:** nunca. Para una web pública, usa una CA pública.
+
+Y hay que pensar desde el primer día cómo se retirará.
+
+<Aviso titulo="Instalar una raíz es dar un poder enorme">
+  Quien tenga su clave puede fabricar certificados de cualquier web y tu equipo los aceptará. No
+  instales la raíz de una wifi, una aplicación o un desconocido. Si es la tuya, limita con *name
+  constraints* los nombres para los que puede emitir.
+</Aviso>
+
+## Los fallos de siempre
+
+| Síntoma | Causa | Arreglo |
+| --- | --- | --- |
+| Va en el navegador y falla en la aplicación | Falta la CA intermedia | Que el servidor envíe la cadena completa |
+| Falla solo en equipos nuevos o muy antiguos | Falta la raíz en su almacén | Instalarla o actualizar el sistema |
+| Falla para todos desde hoy | Ha caducado | Renovar, recargar el servidor y automatizarlo |
+| Falla con un nombre y con otro no | El nombre no está en el certificado | Pedir uno que lo incluya |
+| «Todavía no es válido» | El reloj del cliente va mal | Ponerlo en hora |
+
+El primero es el más traicionero. Algunos navegadores buscan la intermedia por su cuenta o la
+recuerdan de otra visita, así que a ti te funciona y a los demás no. En nginx, `ssl_certificate`
+tiene que apuntar a un archivo con el certificado de la web **y** la intermedia, en ese orden.
+
+## Nunca «desactivar la comprobación»
+
+Casi todas las bibliotecas tienen una opción para aceptar cualquier certificado, y casi todos los
+tutoriales la enseñan para salir del paso. Con ella, la conexión va cifrada hasta quien se haya
+puesto en medio. Añade tu raíz al almacén del programa, que cuesta lo mismo.
+
+<Pregunta texto="Una aplicación da un error de certificado con una web que en tu navegador va perfecta. ¿Por dónde empiezas?">
+  Por mirar qué envía el servidor, con `openssl s_client -showcerts`. Si solo llega un certificado,
+  falta la intermedia. Si llega la cadena completa, el problema está en las raíces que conoce la
+  aplicación.
+</Pregunta>

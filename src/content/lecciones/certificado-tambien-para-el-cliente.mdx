@@ -1,0 +1,78 @@
+---
+titulo: Cuando también se identifica el cliente
+remate: el cliente
+resumen: TLS en los dos sentidos, dónde termina el cifrado y por qué entrar no es tener permiso.
+orden: 19
+tema: uso
+practicas: [deja-entrar-a-quien-toca]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Conversacion from "../../components/Conversacion.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+En una web normal solo se identifica el servidor. Tú lo haces después, con tu contraseña. En
+**mTLS**, el cliente también enseña un certificado y demuestra que tiene su clave.
+
+<Conversacion
+  titulo="Lo que se añade a TLS"
+  quienes={["Cliente", "Servidor"]}
+  mensajes={[
+    { de: 1, a: 0, nombre: "CertificateRequest", texto: "Además de identificarse, pide un certificado al cliente.", cifrado: true },
+    { de: 0, a: 1, nombre: "Certificate", texto: "El del cliente. En TLS 1.3 va cifrado, así que nadie más ve quién se conecta.", cifrado: true },
+    { de: 0, a: 1, nombre: "CertificateVerify", texto: "Firma la conversación con su clave privada. Copiar el certificado no basta.", cifrado: true },
+    { de: 1, a: 1, nombre: "¿Es de los míos?", texto: "Comprueba la cadena contra la CA que ha elegido para clientes, las fechas y el uso `clientAuth`." },
+    { de: 1, a: 1, nombre: "¿Puede hacer esto?", texto: "Mira el nombre y consulta sus permisos. Es un paso aparte, y es de la aplicación." },
+  ]}
+/>
+
+## Cuándo compensa
+
+| Caso | ¿mTLS? | Por qué |
+| --- | --- | --- |
+| Servicios internos que se llaman entre sí | Sí | Son pocos, conocidos y se pueden renovar solos |
+| Un proveedor que envía pedidos a tu API | Sí | Sabes quién es y no hay contraseña que filtrar |
+| VPN de equipos de empresa | Sí | Cada equipo tiene su identidad y se puede retirar |
+| Una tienda abierta al público | No | No puedes repartir certificados a desconocidos |
+
+El precio es administrar los certificados de los clientes: emitirlos, renovarlos y retirarlos cuando
+alguien se va.
+
+<Aviso titulo="Usa tu propia CA para los clientes">
+  Si aceptas los de una CA pública, aceptas a cualquiera que tenga uno. Además, las CA públicas
+  están dejando de incluir el uso `clientAuth` en los certificados de las webs.
+</Aviso>
+
+## Dónde termina el cifrado
+
+Delante de una aplicación suele haber un balanceador. Ahí hay que decidir:
+
+- **Termina en el balanceador** y sigue sin cifrar. Es lo más sencillo, y deja la red interna a la
+  vista de quien entre en ella.
+- **Termina y se vuelve a cifrar** hacia dentro. El balanceador puede leer el tráfico, pero nadie
+  más.
+- **Pasa de largo** hasta la aplicación. Nadie lo lee por el camino, y el balanceador no puede
+  decidir según el contenido.
+
+El certificado y su clave viven donde termina el cifrado. Si termina en el balanceador y usas mTLS,
+es él quien comprueba al cliente. La aplicación recibe el resultado en una cabecera, y solo puede
+fiarse si nadie más puede llegar hasta ella y escribirla.
+
+## Hazlo en tu terminal
+
+Con los archivos del laboratorio, en una ventana arranca el servidor y en otra, el cliente:
+
+```bash
+openssl s_server -accept 8443 -cert servidor.pem -key servidor.key -CAfile ca-clientes.pem -Verify 1 -verify_return_error
+```
+
+```bash
+openssl s_client -connect localhost:8443 -CAfile ca.pem -cert cliente.pem -key cliente.key
+```
+
+`-Verify`, con mayúscula, exige el certificado. Con minúscula solo lo pide.
+
+<Pregunta texto="El cliente ve «Verify return code: 0 (ok)». ¿Significa que el servidor ha aceptado su certificado?">
+  No. Ese código habla del certificado del servidor, que es el que comprueba el cliente. Para saber
+  si han aceptado el tuyo hay que mirar la respuesta del servidor o su registro.
+</Pregunta>
