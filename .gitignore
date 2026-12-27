@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+*.log
+
+# Claves y certificados generados al probar los ejercicios
+*.pem
+*.key
+*.csr
+*.srl

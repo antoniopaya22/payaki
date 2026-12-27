@@ -1,0 +1,35 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+}
+
+const { titulo, descripcion } = Astro.props;
+const inicio = import.meta.env.BASE_URL;
+const esInicio = Astro.url.pathname === inicio;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{esInicio ? titulo : `${titulo} · PayaKI`}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="icon" type="image/svg+xml" href={`${inicio}favicon.svg`} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  </head>
+  <body class="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 py-8 sm:py-12">
+    <header class="mb-10">
+      <a href={inicio} class="font-semibold no-underline">PayaKI</a>
+    </header>
+    <main class="flex-1">
+      <slot />
+    </main>
+    <footer class="mt-16 border-t border-(--linea) pt-5 text-sm text-(--suave)">
+      Proyecto personal de Antonio Payá para apoyar sus clases.
+    </footer>
+  </body>
+</html>

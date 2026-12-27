@@ -1,0 +1,33 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+
+const lecciones = (await getCollection("lecciones")).sort((a, b) => a.data.orden - b.data.orden);
+---
+
+<Base
+  titulo="PayaKI: aprende PKI paso a paso"
+  descripcion="Lecciones para entender los certificados, las firmas digitales y las infraestructuras de clave pública."
+>
+  <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+    Certificados, firmas y confianza, paso a paso
+  </h1>
+  <p class="mt-4 text-lg leading-relaxed text-(--suave)">
+    Lecciones breves sobre infraestructuras de clave pública (PKI), para leerlas a tu ritmo y volver
+    cuando lo necesites. No hace falta registrarse.
+  </p>
+
+  <h2 class="mt-12 text-xl font-semibold">Lecciones</h2>
+  <ul class="mt-4 divide-y divide-(--linea) border-y border-(--linea)">
+    {
+      lecciones.map((leccion) => (
+        <li class="py-4">
+          <a href={`${import.meta.env.BASE_URL}lecciones/${leccion.id}/`} class="font-medium underline">
+            {leccion.data.titulo}
+          </a>
+          <p class="mt-1 text-(--suave)">{leccion.data.resumen}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Base>
