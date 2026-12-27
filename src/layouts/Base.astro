@@ -36,6 +36,7 @@ const imagen = new URL(ruta("compartir.png"), Astro.site);
     {!indexar && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={direccion} />
     <link rel="icon" type="image/svg+xml" href={ruta("favicon.svg")} />
+    <link rel="manifest" href={ruta("manifest.webmanifest")} />
     <link rel="apple-touch-icon" href={ruta("icono-180.png")} />
     <meta name="theme-color" content="#eff6f2" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#051c18" media="(prefers-color-scheme: dark)" />
@@ -71,5 +72,17 @@ const imagen = new URL(ruta("compartir.png"), Astro.site);
       </main>
       {!estudio && <Pie />}
     </div>
+    <script>
+      // Para usar la web sin conexión. En desarrollo molestaría: guardaría páginas a medio hacer.
+      if (import.meta.env.PROD && "serviceWorker" in navigator) {
+        const trabajador = navigator.serviceWorker;
+        void trabajador.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+        // Instalada, se guarda todo y se pide que el navegador no borre el progreso.
+        if (matchMedia("(display-mode: standalone)").matches) {
+          void trabajador.ready.then(({ active }) => active?.postMessage("guarda-todo"));
+          void navigator.storage?.persist?.();
+        }
+      }
+    </script>
   </body>
 </html>

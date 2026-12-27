@@ -1,4 +1,5 @@
 ---
+import Instalar from "../../components/Instalar.astro";
 import Base from "../../layouts/Base.astro";
 import { ruta } from "../../lib/rutas";
 import { laboratorios } from "../../practica/laboratorios/todos";
@@ -36,6 +37,7 @@ import { laboratorios } from "../../practica/laboratorios/todos";
     <p class="mt-10 text-lg">
       ¿Prefieres ir por libre? Abre <a class="enlace" href={ruta("practicar/terminal/")}>un terminal vacío</a>.
     </p>
+    <Instalar class="mt-16 block" />
   </div>
 </Base>
 

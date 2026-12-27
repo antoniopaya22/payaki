@@ -1,0 +1,50 @@
+---
+// Invita a instalar la web. No se ve si ya está instalada.
+interface Props {
+  class?: string;
+}
+---
+
+<instalar-pki class:list={["rounded-3xl bg-relleno p-7 sm:p-10 [@media(display-mode:standalone)]:hidden", Astro.props.class ?? "block"]}>
+  <h2 class="text-3xl">También sin internet</h2>
+  <p class="mt-3 max-w-2xl text-lg">
+    Instala PayaKI como una aplicación y tendrás las lecciones y los laboratorios aunque no haya
+    conexión.
+  </p>
+  <button type="button" hidden class="boton mt-5">Instalar</button>
+  <p data-a-mano class="mt-3 max-w-2xl text-suave">
+    En el menú del navegador, busca «Instalar» o «Añadir a pantalla de inicio». En iPhone, en el botón de
+    compartir de Safari. Hazlo antes de empezar: allí la aplicación no ve lo que ya hayas hecho en Safari.
+  </p>
+</instalar-pki>
+
+<script>
+  type Instalacion = Event & { prompt(): Promise<{ outcome: string }> };
+
+  class InstalarPki extends HTMLElement {
+    connectedCallback() {
+      const boton = this.querySelector("button")!;
+      let instalacion: Instalacion | undefined;
+      const ofrece = (si: boolean) => {
+        boton.hidden = !si;
+        this.querySelector<HTMLElement>("[data-a-mano]")!.hidden = si;
+      };
+      // Chrome y Edge avisan cuando se puede instalar; los demás no.
+      addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        instalacion = e as Instalacion;
+        ofrece(true);
+      });
+      addEventListener("appinstalled", () => {
+        this.hidden = true;
+        navigator.serviceWorker?.controller?.postMessage("guarda-todo");
+      });
+      boton.addEventListener("click", async () => {
+        await instalacion?.prompt();
+        // Cada aviso solo sirve una vez.
+        ofrece(false);
+      });
+    }
+  }
+  customElements.define("instalar-pki", InstalarPki);
+</script>

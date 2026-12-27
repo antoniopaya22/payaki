@@ -60,6 +60,12 @@ worker. No hay red ni contraseñas por teclado.
 Las pruebas ejecutan la solución de cada paso y los errores típicos de `pruebas/torpezas.ts`. Al añadir
 un laboratorio, añade también los suyos.
 
+## Sin conexión
+
+La web se puede instalar. `sin-conexion/integracion.mjs` escribe `sw.js` al construirla, con la lista de
+archivos que se guardan. Las páginas se piden siempre a la red y solo salen del almacén si no hay
+conexión; OpenSSL se guarda la primera vez que se usa. En desarrollo está desactivado.
+
 ## Publicación
 
 Cada cambio en `main` se publica solo con `.github/workflows/deploy.yml`. La primera vez hay que
