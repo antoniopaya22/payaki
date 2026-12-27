@@ -1,7 +1,7 @@
 ---
 titulo: Una conexión TLS paso a paso
 remate: paso a paso
-resumen: Qué se dicen tu navegador y una web antes de enseñarte la primera letra.
+resumen: Todo lo que se dicen tu navegador y una web antes de enseñarte la primera letra.
 orden: 17
 tema: uso
 practicas: [tls-mensaje-a-mensaje, una-conexion-segura-a-mano]
@@ -11,8 +11,9 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-TLS es la S de HTTPS. En unas milésimas de segundo comprueba con quién hablas, acuerda unas claves y
-cifra todo lo que venga después. Esta es la versión 1.3, la actual:
+Aquí se junta todo lo que llevamos visto: acordar un secreto, firmar, los certificados y cifrar con
+AES. TLS es la S de HTTPS, y lo hace entero cada vez que abres una web. Dura menos que un parpadeo,
+así que vamos a verlo a cámara lenta:
 
 <Conversacion
   titulo="TLS 1.3"
@@ -29,52 +30,50 @@ cifra todo lo que venga después. Esta es la versión 1.3, la actual:
   ]}
 />
 
-## Cada pieza, su trabajo
+Hay un error muy extendido, y es pensar que el certificado cifra lo que envías. No cifra nada. Dice
+**con quién** estás hablando y su clave firma la conversación. El secreto sale del acuerdo del
+principio, y con ese secreto se cifra lo demás.
 
-| Pieza | Qué hace | Qué no hace |
-| --- | --- | --- |
-| Acuerdo de claves | Crea un secreto nuevo en cada conexión | No dice con quién |
-| Certificado y firma | Dicen con quién | No cifran los datos |
-| Claves de sesión | Cifran, una distinta en cada sentido | No duran más que la conexión |
+¿Importa la diferencia? Mucho. Si mañana roban la clave del servidor, las conexiones de ayer siguen
+a salvo, porque aquella clave nunca las cifró. Con el secreto de ayer ya no se puede hacer nada: se
+borró al terminar.
 
-La clave del certificado **no cifra lo que envías**. Solo firma. Por eso, si la roban mañana, las
-conexiones de ayer siguen a salvo: sus claves salieron de valores que ya se han borrado.
+## El momento en el que se decide todo
 
-## Qué comprueba el navegador
+Vuelve al paso 6. El navegador tiene que ver cuatro cosas: que el nombre de la barra está en el
+certificado, que la cadena llega a una raíz de las suyas, que está en fecha y sirve para una web, y
+que quien contesta tiene la clave privada. Falla una y no se sigue.
 
-1. Que el **nombre** de la barra está en el certificado.
-2. Que la **cadena** llega a una raíz en la que confía.
-3. Que está en **fecha** y sirve para **identificar servidores**.
-4. Que quien responde **tiene la clave privada**.
+Un programa tuyo tiene que mirar lo mismo. Cuando algo da guerra con los certificados, la tentación
+es poner `curl -k` y a otra cosa. Fíjate en lo que haces con eso: sigues cifrando, pero ya no sabes
+a quién se lo estás mandando.
 
-Si falla una sola, no se sigue. Los programas también tienen que comprobarlo. Una opción como `curl
--k` se lo salta todo: habrá cifrado, pero no sabrás con quién.
-
-<Aviso titulo="El candado no dice que la web sea honrada">
-  Dice que hablas con `tlenda.example` sin que nadie lo escuche. Que te hayas dado cuenta de que
-  pone *tlenda* y no *tienda* es cosa tuya.
+<Aviso titulo="Lo que no dice el candado">
+  Dice que hablas con `tlenda.example` y que no escucha nadie. Que pone *tlenda* y no *tienda* no te
+  lo va a decir. Eso lo miras tú.
 </Aviso>
 
-## Versiones
+## ¿Y las versiones viejas?
 
-SSL y TLS 1.0 y 1.1 están retirados: ataques como POODLE y BEAST acabaron con ellos. TLS 1.2 sigue
-siendo aceptable si se eligen bien los algoritmos. TLS 1.3 quitó de la lista todo lo que se podía
-elegir mal y ahorra un viaje de ida y vuelta.
+SSL, TLS 1.0 y TLS 1.1 están retirados, y con razón: POODLE y BEAST son dos de los ataques que se
+los llevaron por delante. TLS 1.2 vale si eliges bien los algoritmos. En TLS 1.3 quitaron de la
+lista todo lo que se podía elegir mal, y encima ahorra un viaje de ida y vuelta.
 
-Si ya has estado en una web, TLS 1.3 permite enviar datos en el primer mensaje. Es más rápido, pero
-alguien puede grabarlos y volver a enviarlos. Para leer una noticia da igual. Para un pago, no.
+Tiene un modo todavía más rápido, para webs en las que ya has estado: mandar datos en el primer
+mensaje. Ojo con ese, porque alguien puede grabarlos y volver a mandarlos. Si estás abriendo una
+noticia, qué más da. Si es una transferencia, la has hecho dos veces.
 
-## Hazlo en tu terminal
+## Míralo en tu equipo
 
 ```bash
 openssl s_client -connect example.com:443 -servername example.com -verify_hostname example.com -brief </dev/null
 ```
 
-Busca la versión, el algoritmo de firma y `Verification: OK`. Sin `-verify_hostname`, OpenSSL
-comprueba la cadena pero no el nombre.
+Busca la versión, con qué se ha firmado y `Verification: OK`. Ahora pon otro nombre detrás de
+`-verify_hostname` y mira qué dice. Si quitas esa opción, OpenSSL comprueba la cadena, pero del
+nombre no te cuenta nada.
 
-<Pregunta texto="Un atacante graba todas tus conexiones durante un año y después roba la clave privada del servidor. ¿Qué puede leer?">
-  Nada de lo grabado, si las conexiones usaban TLS 1.3. Cada una acordó un secreto propio que ya no
-  existe. Lo que sí puede hacer desde ese momento es hacerse pasar por el servidor, hasta que el
-  certificado se anule o caduque.
+<Pregunta texto="Alguien graba todas tus conexiones durante un año y luego roba la clave privada del servidor. ¿Qué puede leer?">
+  De lo grabado, nada, si eran TLS 1.3. Lo que sí puede hacer a partir de ahora es hacerse pasar por
+  el servidor, y ahí vas a caer. Así que toca anular el certificado y cambiar la clave.
 </Pregunta>

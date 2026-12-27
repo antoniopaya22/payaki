@@ -1,20 +1,19 @@
 ---
 titulo: Qué algoritmo elegir
 remate: elegir
-resumen: Qué se usa hoy para firmar, cifrar y acordar claves, y qué conviene ir retirando.
+resumen: Qué se usa hoy para firmar, cifrar y acordar claves, y qué hay que ir jubilando.
 orden: 9
 tema: algoritmos
 practicas: [compara-cuatro-firmas]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Pregunta from "../../components/Pregunta.astro";
 import Tamanos from "../../components/Tamanos.astro";
 
-Casi nunca hay que inventar nada. Se elige de una lista corta de algoritmos revisados durante años,
-y se usa una biblioteca que ya los tenga bien hechos.
+Primera regla: no te inventes nada. Hay una lista corta de algoritmos que mucha gente lleva años
+intentando romper. Eliges de ahí y usas una biblioteca que ya los traiga hechos. Esta es la lista:
 
-| Para… | Elige | Evita |
+| Para… | Elige | Huye de |
 | --- | --- | --- |
 | Cifrar datos | AES-256-GCM, ChaCha20-Poly1305 | DES, 3DES, RC4, el modo ECB |
 | Calcular huellas | SHA-256, SHA-384, SHA-3 | MD5, SHA-1 |
@@ -22,15 +21,16 @@ y se usa una biblioteca que ya los tenga bien hechos.
 | Acordar claves | X25519 con ML-KEM, X25519, P-256 | Transportar la clave con RSA |
 | Guardar contraseñas | Argon2id, scrypt, PBKDF2 | Una huella a secas |
 
-## Cuatro formas de firmar
+## ¿Y con cuál firmo?
 
-- **RSA-PSS** es la versión moderna de firmar con RSA. Todo el mundo la comprueba rápido, pero las
-  claves y las firmas ocupan.
-- **ECDSA** es la más usada en certificados nuevos. Necesita un número al azar perfecto en cada
-  firma.
-- **Ed25519** calcula ese número a partir del mensaje, y se ahorra el problema. No la admiten todos
-  los programas, y las CA públicas no la usan en certificados web.
-- **ML-DSA** resiste a los ordenadores cuánticos y ya está en OpenSSL. Ocupa mucho más.
+Aquí sí hay donde elegir. RSA-PSS lo entiende todo el mundo y se comprueba muy rápido, pero ocupa.
+ECDSA es lo que llevan casi todos los certificados nuevos, y ya sabes su pega: necesita un número al
+azar perfecto en cada firma. Ed25519 se quita ese problema de encima, porque saca el número del
+propio mensaje. A cambio, no lo admiten todos los programas, y las CA públicas no lo usan en los
+certificados de web.
+
+ML-DSA es el nuevo. Aguanta a los ordenadores cuánticos y ya viene en OpenSSL. ¿Por qué no lo usamos
+ya para todo? Mira lo que ocupa:
 
 <Tamanos
   titulo="Lo que ocupa cada una"
@@ -39,25 +39,36 @@ y se usa una biblioteca que ya los tenga bien hechos.
   nota="Un certificado lleva una clave y una firma, y en cada conexión se envían varios."
 />
 
-DSA, a secas, ya es historia: el NIST lo retiró en 2023 para crear firmas nuevas. A las demás
-también les ha puesto fecha: RSA y las curvas quedan desaconsejadas después de 2030 y fuera de sus
-normas después de 2035. Tenlo en cuenta si creas hoy algo que deba durar, como una CA raíz.
+En un documento suelto, 3 KB dan igual. En una conexión en la que van varios certificados y varias
+firmas, ya no.
+
+DSA, a secas, está jubilado: el NIST lo retiró en 2023 para firmas nuevas. Y a RSA y a las curvas
+también les ha puesto fecha. Desaconsejados después de 2030 y fuera de sus normas después de 2035.
+Si estás montando algo que tiene que durar, como una CA raíz, 2035 está aquí al lado.
 
 <Aviso titulo="HMAC no es una firma">
-  HMAC protege un mensaje con una clave compartida. Detecta cambios y es muy rápido, pero los dos
-  lados pueden crearlo. No sirve para demostrar ante otra persona quién fue.
+  Detecta cambios y va rapidísimo, pero se hace con una clave compartida. Tú sabes que no lo has
+  escrito tú, así que ha sido el otro. ¿Y un juez? Para un juez pudisteis ser cualquiera de los dos.
 </Aviso>
 
-## Tres niveles que pueden fallar por separado
+## Cuando leas que «han roto RSA»
 
-1. **Las matemáticas.** Factorizar, calcular logaritmos. Es lo que menos falla.
-2. **El esquema.** Cómo se rellena, qué se comprueba. RSA sin relleno es un ejemplo.
-3. **El programa.** Azar pobre, errores que dan pistas, tiempos que delatan la clave.
+Sale cada pocos meses. Antes de asustarte, mira qué es lo que han roto, porque hay tres sitios donde
+puede fallar y se parecen poco.
 
-Cuando leas que «han roto RSA», mira de qué nivel hablan. Casi siempre es del segundo o del tercero.
+Están **las matemáticas**: que alguien aprenda a factorizar deprisa. Es lo que menos pasa. Está **la
+forma de usarlas**, como RSA sin relleno, donde nadie ha factorizado nada y aun así te leen el
+mensaje. Y está **el programa**: azar malo, un mensaje de error que habla demasiado, una cuenta que
+tarda más cuando el bit es un uno.
 
-<Pregunta texto="Un servicio firma cien mil recibos al día y cada recibo lo comprueba mucha gente con el móvil. ¿RSA-PSS o ECDSA?">
-  Se pueden defender las dos. ECDSA firma mucho más rápido y ocupa seis veces menos, que cuenta si
-  los recibos se guardan años. RSA se comprueba más rápido, pero en un móvil la diferencia no se
-  nota. Con esos datos, ECDSA. Lo que no puede faltar es un buen generador de números al azar.
-</Pregunta>
+Casi todo lo que sale en las noticias es de los dos últimos.
+
+## Un caso para que elijas tú
+
+Un servicio firma cien mil recibos al día, y cada recibo lo comprueba mucha gente con el móvil.
+¿RSA-PSS o ECDSA?
+
+Se pueden defender los dos, y ahí está la gracia. RSA se comprueba más rápido, pero en un móvil no
+vas a notar la diferencia. ECDSA firma mucho más rápido y ocupa seis veces menos, y si guardas cien
+mil recibos al día durante años, eso sí se nota. Yo me iría a ECDSA, y me gastaría el tiempo en
+asegurarme de que el azar es bueno.

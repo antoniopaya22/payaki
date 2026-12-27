@@ -12,54 +12,54 @@ import Inspector from "../../components/Inspector.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import { ruta } from "../../lib/rutas";
 
-Un certificado afirma que una clave pública pertenece a un nombre, y alguien firma esa afirmación.
-Comprobar la firma es fácil. Lo difícil es decidir si te fías de quien firma.
+Entras en una tienda que no has visto nunca. Tu navegador no la conoce, tú tampoco, y a los pocos
+milisegundos se fía. ¿Por qué?
 
-## De una firma a la siguiente
-
-Una autoridad de certificación (CA) firma certificados. Entre la web que visitas y la autoridad en
-la que confías suele haber al menos una CA intermedia:
+Porque alguien ha firmado su certificado. Y a ese alguien lo ha firmado otro. Y ese otro ya estaba
+en tu ordenador el día que lo compraste:
 
 <Cadena />
 
-Tu navegador recorre ese camino al revés: parte del certificado de la web y sube de firma en firma
-hasta llegar a una raíz que ya tenía instalada. Además, la web tiene que demostrar que posee la
-clave privada de su certificado, porque el certificado es público y cualquiera puede copiarlo.
+Tu navegador la recorre al revés. Coge el certificado de la web, mira quién lo firma, coge el de
+ese, mira quién lo firma… hasta llegar a una raíz que ya tenía instalada. Si llega, bien. Si se
+queda por el camino, no hay conexión que valga.
 
-## Quién envía qué
+Luego hace una cosa más, que se olvida mucho: le pide a la web que firme algo con su clave privada.
+El certificado lo puede copiar cualquiera, y con esto demuestra que es suyo.
 
-La web envía su certificado y el de la CA intermedia. No hace falta que envíe la raíz: recibirla por
-la misma conexión no la haría fiable. Confías en ella porque ya estaba en tu equipo.
+## La raíz no se envía
 
-Por eso, que una raíz se firme a sí misma no demuestra nada. Cualquiera puede crear una igual de
-bien firmada.
+La web manda dos certificados, el suyo y el de la intermedia. La raíz no hace falta. Es más, si te
+la manda no le hagas ni caso. Imagina que alguien te enseña un carné y te dice «es de fiar, lo he
+hecho yo». Pues eso.
 
-## Cuando la cadena se rompe
+Te fías de la raíz porque la tenías antes de empezar a hablar.
 
-Un certificado bien firmado también puede rechazarse. Estropea este de una forma cada vez y mira qué
-comprobación falla:
+## Ahora estropéala
+
+Aquí tienes una cadena que funciona. Ve rompiéndola de una forma cada vez, y antes de pulsar piensa
+qué comprobación va a saltar.
 
 <Inspector inicial="correcto" />
 
-Los navegadores miran más cosas, como que el certificado sirva para identificar webs o que no esté
-revocado. Cada fallo se arregla de una manera distinta, así que lee el motivo antes de tocar nada:
+Fíjate en que la firma puede estar perfecta y aun así rechazarse. Si te sale uno de estos fallos en
+el trabajo, lee el motivo antes de tocar nada, porque cada uno se arregla de una manera:
 
-| Qué ves | Qué hay que hacer |
-| --- | --- |
-| Caducado | Renovarlo, y automatizar la renovación para que no vuelva a pasar |
-| Otro nombre | Pedir un certificado que incluya el nombre por el que se entra |
-| Raíz desconocida | Averiguar de quién es esa raíz antes de pensar en instalarla |
-| Sin intermedia | Configurar el servidor para que envíe también la CA intermedia |
+- **Caducado.** Renuévalo. Y déjalo automático, o dentro de unos meses estarás igual.
+- **Otro nombre.** Hace falta un certificado que lleve el nombre por el que entra la gente.
+- **Raíz desconocida.** Averigua de quién es esa raíz. Lo último que hay que hacer es instalarla
+  para que se calle.
+- **Falta la intermedia.** El servidor está mal configurado. Este tiene mala idea, porque en tu
+  portátil puede ir bien y en el móvil no.
 
-<Pregunta texto="Una web te envía su certificado, la CA intermedia y también la CA raíz. Tu equipo no conoce esa raíz. ¿Se acepta la conexión?">
-  No. Todas las firmas pueden ser correctas y aun así la cadena termina en alguien en quien no
-  confías. Si bastara con enviar la raíz, cualquiera podría crear la suya y hacerse pasar por otra
-  web.
+<Pregunta texto="Una web te envía su certificado, el de la intermedia y el de la raíz. Tu equipo no conoce esa raíz. ¿Entras?">
+  No. Las tres firmas pueden ser correctas, y da igual, porque terminan en alguien de quien no te
+  fías. Si bastara con mandar la raíz, me monto una esta tarde y me hago pasar por tu banco.
 </Pregunta>
 
-## Ahora, sin pistas
+## Y ahora sin saber qué está roto
 
-Aquí sabías qué estaba roto. En el ejercicio te toca encontrarlo: cada caso es nuevo y falla por una
-sola cosa, o por ninguna.
+En la figura lo rompías tú. Aquí te llega un caso ya montado y tienes que decir si lo aceptas y por
+qué. Falla una sola cosa, o ninguna.
 
-<p><a class="boton" href={ruta("practicar/certificado/")}>Practicar con casos nuevos</a></p>
+<p><a class="boton" href={ruta("practicar/certificado/")}>Dame un caso</a></p>

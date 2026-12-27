@@ -1,7 +1,7 @@
 ---
 titulo: Identidad sin una autoridad central
 remate: sin una autoridad central
-resumen: Cadenas de bloques, identificadores descentralizados y credenciales. Qué resuelven y qué no.
+resumen: Cadenas de bloques, DID y credenciales. Qué arreglan, qué no y qué preguntar.
 orden: 29
 tema: futuro
 practicas: [verdad-o-mito]
@@ -11,38 +11,43 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Una PKI concentra la confianza en unas pocas autoridades. Si una falla, falla para todos. De ahí que
-se busquen otras formas de organizarlo. Conviene mirarlas con interés y con tres preguntas en la
-mano:
+Todo lo que llevamos visto depende de unas pocas autoridades. Cayó DigiNotar y cayeron todos los que
+confiaban en ella. Es normal que alguien se pregunte: ¿y si las quitamos?
 
-1. **¿Quién comprueba** que una clave es de quien dice ser?
-2. **¿Quién mantiene** el sistema, y qué pasa si lo deja?
-3. **¿Cómo se anula** una clave robada?
+Se puede intentar, y hay ideas muy buenas. También hay mucho humo. Para distinguirlos, a mí me valen
+tres preguntas. ¿Quién comprueba que esa clave es de quien dice ser? ¿Quién mantiene el sistema, y
+qué pasa si se cansa? ¿Y qué hago si me roban la clave?
+
+Ten las tres a mano y vamos una por una.
 
 ## Cadenas de bloques
 
-Aportan un historial compartido que nadie puede reescribir a solas. Sirve para demostrar que algo
-existía en una fecha y que no ha cambiado.
+Una cadena de bloques es un historial que comparten muchos y que nadie puede reescribir por su
+cuenta. Para demostrar que algo existía tal día y no ha cambiado, va muy bien.
 
-No aportan lo demás. La cadena guarda para siempre lo que se apunte, sea verdad o mentira: si
-alguien registra una clave a nombre de otro, quedará registrada. Y si pierdes la tuya, nadie puede
-devolvértela. Para la primera ventaja, además, Certificate Transparency consigue algo parecido con
-un árbol de huellas y sin cadena de bloques.
+Ahora la primera pregunta. Yo apunto en la cadena que esta clave es de Florentino. ¿Es de
+Florentino? La cadena no lo sabe. Lo que sí garantiza es que esa mentira se va a quedar ahí para
+siempre.
 
-## Identificadores descentralizados
+Y la tercera: pierdo mi clave. ¿A quién llamo? A nadie.
 
-La **identidad autónoma** significa que cada persona controla qué enseña de sí misma. No tiene que
-ver con aparatos que se identifican solos. Una de sus piezas es el **DID**, un identificador que
-controlas tú, como `did:web:lucia.example`. Con él se obtiene un documento con tus claves públicas.
-Hay muchos métodos para publicarlo: unos usan una cadena de bloques y otros, una simple web.
+Además, si lo que quieres es un historial que no se pueda retocar, Certificate Transparency ya te lo
+da con un árbol de huellas. Sin cadena de bloques.
 
-Que sea tuyo no dice quién eres. Demuestra que hoy habla quien controlaba ese identificador ayer.
-Para unirlo a una persona hace falta que alguien lo afirme, y ahí entran las credenciales.
+## Un identificador que es tuyo
 
-## Credenciales verificables
+La **identidad autónoma** busca que cada persona controle qué enseña de sí misma. Una de sus piezas
+es el **DID**, un identificador que manejas tú, como `did:web:lucia.example`. Con él se llega a un
+documento con tus claves públicas. Unos lo publican en una cadena de bloques y otros en una web
+normal y corriente.
 
-Una **credencial verificable** es una afirmación firmada: «esta persona tiene el título de
-enfermería». La guardas tú y decides a quién se la enseñas.
+¿Y demuestra que eres Lucía? No. Demuestra que hoy habla la misma persona que ayer. Para saber quién
+es esa persona, alguien tiene que decirlo.
+
+## Un título en el móvil
+
+Ese alguien firma una **credencial verificable**. Por ejemplo, la universidad firma que tienes el
+título de enfermería. La credencial la guardas tú, y decides a quién se la enseñas:
 
 <Conversacion
   titulo="Un título en el móvil"
@@ -55,26 +60,26 @@ enfermería». La guardas tú y decides a quién se la enseñas.
   ]}
 />
 
-La universidad no se entera de dónde la usas, y el hospital recibe solo lo que necesita. La cartera
-digital europea sigue esta idea.
+Esto sí me parece un avance. Con un certificado de los de siempre enseñas la ficha entera. Aquí
+puedes enseñar que tienes el título sin contar la nota ni la fecha de nacimiento, si el formato lo
+permite. Y la universidad no se entera de dónde lo usas. La cartera digital europea va por este
+camino.
 
-<Aviso titulo="La autoridad no desaparece">
-  Cambia de sitio. El hospital tiene que saber qué universidades son de verdad y cuál es la clave de
-  cada una. Alguien mantiene esa lista, y vuelve a ser el problema de una PKI.
+<Aviso titulo="¿Y dónde ha ido la autoridad?">
+  Sigue ahí. El hospital tiene que saber qué universidades son de verdad y cuál es la clave de cada
+  una. Alguien lleva esa lista. O sea, que hemos vuelto al principio: ¿de quién es esta clave?
 </Aviso>
 
-## Compáralo con lo que ya conoces
+## Entonces, ¿con qué me quedo?
 
-| Pregunta | PKI con CA | DID y credenciales |
-| --- | --- | --- |
-| Quién dice que la clave es tuya | La CA | Tú controlas el identificador. Quién eres lo dice quien emite la credencial |
-| Qué enseñas | El certificado entero | Solo lo que haga falta, si el formato lo permite |
-| Si te roban la clave | La CA anula el certificado | Depende del método. Hay que mirarlo antes |
-| Madurez | Décadas, en todas partes | Empieza a usarse |
+Para una web, un servidor o una empresa, con la PKI. Lleva décadas funcionando y está en todas
+partes. Para llevar tus títulos y tus permisos en el bolsillo, las credenciales tienen muy buena
+pinta, y están empezando. Antes de meterte con un DID, mira en ese método concreto qué pasa si te
+roban la clave, porque cada uno lo resuelve a su manera y alguno no lo resuelve.
 
-<Pregunta texto="Una empresa quiere poner los certificados de sus empleados en una cadena de bloques «para que sea más seguro». ¿Qué le preguntas?">
-  Qué problema tiene. Si solo ella emite y solo ella comprueba, no necesita un registro compartido
-  entre desconocidos. Si le preocupa que alguien retoque el historial, un registro firmado y copiado
-  fuera basta. Y pregunta cómo borrará los datos de una persona que se lo pida, porque en la cadena
-  no podrá.
+<Pregunta texto="Una empresa quiere meter los certificados de sus empleados en una cadena de bloques «para que sea más seguro». ¿Qué le preguntas?">
+  Qué problema tiene. Si los emite ella y los comprueba ella, no necesita que miles de desconocidos
+  se pongan de acuerdo en nada. Si le preocupa que alguien retoque el historial, con un registro
+  firmado y una copia fuera le vale. Y otra: cuando un empleado pida que borren sus datos, ¿cómo lo
+  va a hacer?
 </Pregunta>

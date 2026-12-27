@@ -1,7 +1,7 @@
 ---
 titulo: Curvas elípticas sin miedo
 remate: sin miedo
-resumen: Una clave privada es cuántas veces saltas. La pública, dónde acabas.
+resumen: Tu clave privada es cuántas veces saltas. La pública, dónde acabas.
 orden: 8
 tema: algoritmos
 practicas: [curva, numero-repetido]
@@ -11,45 +11,44 @@ import Aviso from "../../components/Aviso.astro";
 import CurvaViva from "../../components/CurvaViva.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-En los libros se dibuja una curva suave. La que usan los ordenadores no se parece: trabaja con
-restos, así que es una nube de puntos sueltos. Sobre esos puntos se define una suma, con unas reglas
-que siempre llevan de un punto a otro de la nube.
+Olvida el dibujo de la curva suave que sale en todos los libros. La que usa un ordenador es una nube
+de puntos sueltos, porque también trabaja con restos. Y sobre esos puntos hay un salto, siempre el
+mismo, que te lleva de uno a otro.
 
-Se parte de un punto conocido, *G*, y se suma consigo mismo una y otra vez:
+Sales del punto *G* y vas saltando. Muévelo y mira a ver si le encuentras algún orden:
 
 <CurvaViva />
 
-Tu clave privada es **cuántas veces** has sumado. La pública es **el punto** en el que has acabado.
+Yo tampoco se lo veo, y de eso se trata. Tu clave privada es **cuántas veces has saltado**. La
+pública, **el punto en el que has acabado**. Te puedo decir de dónde salgo y dónde he llegado, y no
+sabrás cuántos saltos he dado.
 
-## Por qué no se puede volver atrás
+## ¿Y no tardo yo lo mismo que el atacante?
 
-Ir hacia delante es rápido incluso con números enormes, porque se puede ir doblando: *G*, *2G*,
-*4G*, *8G*… Con 256 pasos de esos se llega a cualquier sitio. Volver atrás obliga a buscar, y los
-saltos no dan ninguna pista de si te acercas.
+Buena pregunta. Si mi clave es un número de 78 cifras, no puedo dar todos esos saltos uno a uno.
+Pero yo puedo ir doblando: *G*, *2G*, *4G*, *8G*… Con unas 256 veces llego a cualquier sitio. El
+atacante no puede hacer eso, porque no sabe a dónde va, y los puntos no le dicen si se está
+acercando.
 
-En la curva de arriba hay 18 puntos. En P-256, un número de 78 cifras.
+En la figura hay 18 puntos y los pruebas a mano. En P-256 no te da la vida, ni a ti ni a nadie.
 
-## Menos bits para la misma seguridad
+## Por qué se han puesto de moda
 
-| Nivel de seguridad | RSA | Curva elíptica |
-| --- | --- | --- |
-| 112 bits | 2048 bits | 224 bits |
-| 128 bits | 3072 bits | 256 bits |
-| 192 bits | 7680 bits | 384 bits |
+Porque con mucho menos tienes lo mismo. Para el nivel de seguridad que da RSA con 3072 bits basta
+una curva de 256. Y si quieres subir de nivel, la diferencia se dispara: 7680 bits de RSA contra
+384.
 
-Claves más cortas significan firmas más pequeñas y menos trabajo para quien firma. Pero no es más
-rápido en todo: comprobar una firma RSA cuesta menos que comprobar una de curva.
+Claves más cortas son firmas más pequeñas, certificados más ligeros y menos trabajo al firmar. En un
+servidor con miles de conexiones se nota. Tampoco ganan en todo: comprobar una firma RSA es más
+rápido.
 
-## Una familia, no un algoritmo
+Con los nombres no te líes. ECDH y X25519 sirven para acordar un secreto. ECDSA y Ed25519, para
+firmar. Y ninguna cifra un archivo por sí sola: acuerdas el secreto con la curva y cifras con AES.
 
-- **ECDH** y **X25519** acuerdan un secreto.
-- **ECDSA** y **Ed25519** firman.
-- Para cifrar datos se combina el acuerdo con un cifrado simétrico. Una curva no cifra por sí sola.
-
-<Aviso titulo="El azar vuelve a ser el punto débil">
-  Cada firma ECDSA necesita un número nuevo y secreto. Si se repite en dos firmas, la clave privada
-  se calcula con una resta y una división. Así se rompió en 2010 la protección de la PlayStation 3,
-  que usaba siempre el mismo.
+<Aviso titulo="La PlayStation 3 cayó por esto">
+  Cada firma ECDSA necesita un número secreto, distinto cada vez. Sony usaba siempre el mismo. Con
+  dos firmas hechas así, la clave privada sale con una resta y una división, y en 2010 alguien las
+  hizo. En la segunda cuenta las haces tú.
 </Aviso>
 
 ## Hazlo en tu terminal
@@ -59,9 +58,11 @@ openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out curva.key
 openssl pkey -in curva.key -noout -text
 ```
 
-`priv` es el número de saltos. `pub` es el punto: empieza por `04` y detrás van la *x* y la *y*.
+Lo que sale en `priv` es el número de saltos. En `pub` está el punto: empieza por `04`, y detrás van
+la *x* y la *y*. Lo mismo que en la figura, pero en grande.
 
-<Pregunta texto="Alguien propone cambiar RSA por curvas elípticas para protegerse de los ordenadores cuánticos. ¿Qué le dices?">
-  Que no sirve. El algoritmo de Shor resuelve los dos problemas, y las curvas necesitarían una
-  máquina más pequeña que RSA. Para eso están los algoritmos poscuánticos.
+<Pregunta texto="En una reunión alguien propone pasar de RSA a curvas elípticas para estar listos para los ordenadores cuánticos. ¿Qué dices?">
+  Que no. El algoritmo de Shor puede con los dos, y encima las curvas caerían antes, porque
+  necesitan una máquina más pequeña. Para eso están los algoritmos poscuánticos, que son otra cosa.
+  Los tienes en el último tema.
 </Pregunta>

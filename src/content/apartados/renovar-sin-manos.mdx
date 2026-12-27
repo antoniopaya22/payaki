@@ -1,7 +1,7 @@
 ---
 titulo: Certificados que se renuevan solos
 remate: solos
-resumen: Los certificados duran cada vez menos. Renovarlos a mano ya no es una opción.
+resumen: Cada vez duran menos. Renovarlos a mano se ha acabado.
 orden: 27
 tema: futuro
 practicas: [renueva-a-tiempo, demuestra-que-es-tuyo]
@@ -12,16 +12,19 @@ import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Renovaciones from "../../components/Renovaciones.astro";
 
-Hasta 2015, un certificado web podía durar cinco años. En 2026 el máximo bajó a 200 días, en 2027
-baja a 100 y en 2029 serán 47. No es un capricho: cuanto menos dura, menos tiempo sirve una clave
-robada y menos depende todo de que alguien consulte si está anulado.
+Hasta 2015, un certificado de web podía durar cinco años. Lo ponías, te olvidabas, y cuando caducaba
+ya no trabajaba ahí quien lo había puesto. En 2026 el máximo bajó a 200 días. En 2027 serán 100, y
+en 2029, 47.
+
+Echa la cuenta con los tuyos:
 
 <Renovaciones />
 
-## Cómo se automatiza
+¿Y por qué los acortan? Porque anular funciona regular, ya lo has visto. Si el certificado dura
+poco, una clave robada también sirve poco tiempo, se entere la gente o no.
 
-Con **ACME**, el protocolo que hizo popular Let's Encrypt y que ahora ofrecen muchas CA. Un programa
-en tu servidor lo hace todo:
+A mano no se puede. Hay que automatizarlo, y casi todo el mundo usa **ACME**, el protocolo que hizo
+famoso Let's Encrypt:
 
 <Conversacion
   titulo="Un certificado sin que nadie toque nada"
@@ -36,43 +39,52 @@ en tu servidor lo hace todo:
   ]}
 />
 
-En una red de Windows, lo equivalente es la **inscripción automática**: una directiva de grupo hace
-que cada equipo pida y renueve su certificado a la CA de la empresa. Qué lleva cada uno y quién
-puede pedirlo se define en una **plantilla**. Revisa quién puede usar cada plantilla: si deja
-escribir el nombre a quien lo pide, una persona cualquiera puede conseguir un certificado a nombre
-de la administradora y quedarse con el dominio entero.
+¿Reconoces los papeles? El paso 4 es la autoridad de registro. Ahora es un programa, y lo que
+comprueba es que el dominio lo controlas tú.
 
-## Lo que la automatización no hace
+## «Lo tenemos automatizado» y se cae igual
 
-- **No avisa si falla**, salvo que se lo pidas. Vigila la fecha del certificado que se está
-  sirviendo, no la del archivo.
-- **No sabe lo que no conoce.** Hace falta un inventario: qué certificados hay, dónde, de quién son
-  y qué se cae si fallan.
-- **No sustituye a la recarga.** El fallo más repetido es renovar bien y seguir sirviendo el viejo.
+Pasa mucho, y casi siempre por lo mismo. El programa renovó el certificado, lo dejó en su archivo… y
+nadie recargó el servidor. El archivo es nuevo y la web sigue enseñando el viejo. Así que vigila
+**lo que se está sirviendo**, no la fecha del archivo.
 
-<Aviso titulo="El reloj es parte del sistema">
-  Un equipo con la hora mal puesta puede rechazar un certificado bueno o aceptar uno caducado. En
-  aparatos sin batería, al encender, es lo primero que falla.
+Lo segundo es el que falló y no avisó a nadie. Y lo tercero, el que no estaba en ninguna lista. Un
+certificado en una impresora, en un balanceador que montó alguien hace años. Haz el inventario antes
+que la automatización: qué hay, dónde, de quién es y qué se cae si falla.
+
+<Aviso titulo="Mira la hora">
+  Un equipo con el reloj mal rechaza certificados buenos y acepta caducados. En aparatos sin
+  batería, al encenderlos, es lo primero que falla.
 </Aviso>
+
+## En una red de Windows
+
+Se llama inscripción automática. Con una directiva de grupo, cada equipo pide su certificado a la CA
+de la empresa y lo renueva solo. Lo que lleva cada uno sale de una **plantilla**.
+
+Ojo con las plantillas, porque hay una casilla que deja escribir el nombre a quien lo pide. Imagina
+lo que pasa si la tienes marcada y la plantilla sirve para iniciar sesión: cualquiera pide un
+certificado a nombre de la administradora. Se queda con el dominio entero, y el certificado es
+auténtico.
 
 ## Aparatos que duran veinte años
 
-Un contador de la luz o una cámara reciben su identidad en la fábrica y pueden estar instalados
-décadas. Tienen poca memoria, un reloj poco fiable y a nadie que los mire. Se suele dar a cada uno
-una identidad larga que solo sirve para pedir otras cortas, y conviene poder actualizar los
-algoritmos: lo que hoy es seguro no lo será siempre.
+Un contador de la luz sale de la fábrica con su identidad y se queda en una pared décadas. No tiene
+casi memoria, el reloj va como va y nadie lo mira. Se le suele dar una identidad larga, que solo
+sirve para pedir otras cortas. Y conviene que se le puedan cambiar los algoritmos, porque en veinte
+años va a hacer falta.
 
 ## Hazlo en tu terminal
 
-Comprueba si a un certificado le quedan más de 30 días:
+¿Le quedan más de 30 días a este certificado?
 
 ```bash
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout w.key -out w.pem -subj "/CN=web" -days 20
 openssl x509 -in w.pem -noout -checkend $((30 * 86400)) || echo 'Toca renovar'
 ```
 
-<Pregunta texto="Un certificado de 6 días no lleva ni lista de anulados. ¿Es un descuido?">
-  No. Si roban la clave, el certificado deja de valer solo antes de que la mayoría de los clientes
-  se hubiera enterado por una lista. A cambio, si la renovación se atasca hay muy pocos días para
-  darse cuenta.
+<Pregunta texto="Hay certificados de 6 días que no llevan ni lista de anulados. ¿Se les ha olvidado?">
+  Está hecho a propósito. Si roban la clave, el certificado muere solo antes de que la mayoría se
+  hubiera enterado por una lista. La pega es que, si la renovación se atasca, tienes muy pocos días
+  para darte cuenta.
 </Pregunta>

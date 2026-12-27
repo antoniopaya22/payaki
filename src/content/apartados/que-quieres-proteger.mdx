@@ -1,7 +1,7 @@
 ---
 titulo: Qué quieres proteger
 remate: proteger
-resumen: Cuatro objetivos distintos, y por qué cumplir uno no te da los demás.
+resumen: Cuatro objetivos distintos. Cumplir uno no te da los demás.
 orden: 1
 tema: mensaje
 practicas: [que-ha-fallado, que-herramienta-uso]
@@ -11,8 +11,9 @@ import Aviso from "../../components/Aviso.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Antes de elegir una herramienta hay que saber qué puede salir mal. Casi todo lo que hace la
-criptografía persigue uno de estos cuatro objetivos:
+Piensa en tu banco. Quieres que nadie más vea tu saldo, que nadie cambie el importe de una
+transferencia, estar hablando con el banco de verdad y que, si un día hay lío, quede claro quién
+ordenó qué. Son cuatro cosas distintas, y cada una tiene su nombre:
 
 <Escalones pasos={[
   ["Confidencialidad", "Solo lo lee quien debe. Falla si alguien copia una conversación y la entiende."],
@@ -21,45 +22,44 @@ criptografía persigue uno de estos cuatro objetivos:
   ["No repudio", "Quedan pruebas que un tercero puede comprobar. Falla si alguien niega lo que firmó."],
 ]} />
 
-## Uno no trae los demás
+El error típico es creer que van juntas. Imagina una conexión cifrada a la perfección… con un
+estafador. Nadie más lee lo que le envías, pero se lo estás enviando a él. O un contrato firmado y
+colgado en internet: no lo puede cambiar nadie y lo lee todo el mundo.
 
-Puedes tener una conexión perfectamente cifrada con un estafador: hay confidencialidad, pero no
-sabes con quién hablas. Y un documento firmado se lee igual que antes: hay integridad, pero no
-secreto.
+Así que cuando algo falle, no digas «nos han hackeado» y ya está. Di qué se ha perdido y qué sigue
+en pie. Con eso ya sabes qué hay que arreglar.
 
-Cuando algo falle, pregúntate qué objetivo se ha perdido y cuáles siguen en pie. Así sabrás qué hay
-que arreglar.
-
-<Aviso titulo="El no repudio no sale solo de las matemáticas">
-  Una firma correcta dice que se usó una clave. Para señalar a una persona hace falta además saber
-  de quién era esa clave, que la guardaba bien y cuándo firmó.
+<Aviso titulo="Ojo con el no repudio">
+  La firma correcta dice que se usó una clave. Para señalar a una persona hace falta saber algo más:
+  que esa clave era suya, que la guardaba bien y cuándo firmó. Eso ya no lo dan las matemáticas.
 </Aviso>
 
-## Cuatro piezas en cualquier mensaje cifrado
+## Lo que tiene que ser secreto
 
-- **Texto en claro:** lo que quieres proteger.
-- **Algoritmo:** la receta. AES, por ejemplo.
-- **Clave:** el dato secreto que hace que tu resultado sea distinto del de los demás.
-- **Texto cifrado:** lo que se puede enviar o guardar a la vista.
+En cualquier mensaje cifrado hay un texto en claro, un algoritmo, una clave y un texto cifrado que
+ya puedes enviar a la vista de todos. ¿Cuál de los cuatro hay que esconder?
 
-El algoritmo puede conocerlo todo el mundo. De hecho, conviene: así lo han intentado romper miles de
-personas antes que tu atacante. Lo único que tiene que ser secreto es la clave. Es el principio de
-Kerckhoffs, y sigue en pie desde 1883.
+El texto en claro, evidentemente. Y la clave. El algoritmo, no. AES lo conoce todo el mundo, y eso
+es bueno: llevan más de veinte años intentando romperlo y ahí sigue. Si alguien te vende un cifrado
+y te dice que no puede contarte cómo funciona, desconfía. Esto lo dejó escrito Kerckhoffs en 1883,
+cuando se cifraba con lápiz y papel.
 
-## Qué herramienta sirve para qué
+## Cada herramienta, para lo suyo
 
-| Necesitas… | Herramienta | De qué depende |
+| Necesitas… | Usas… | Y te fías de que… |
 | --- | --- | --- |
-| Guardar o enviar mucha información en secreto | Cifrado simétrico (AES) | De que la clave solo la tengan los que deben |
-| Saber si algo ha cambiado | Huella (SHA-256) | De tener una huella de referencia fiable |
-| Demostrar quién lo aprobó | Firma digital | De saber de quién es la clave pública |
-| Acordar un secreto con alguien nuevo | Diffie-Hellman | De comprobar con quién lo acuerdas |
-| Todo a la vez en una conexión | Un protocolo, como TLS | De que se comprueben todos los pasos |
+| Guardar o enviar mucha información en secreto | Cifrado simétrico (AES) | La clave solo la tiene quien debe |
+| Saber si algo ha cambiado | Una huella (SHA-256) | La huella de referencia es buena |
+| Demostrar quién lo aprobó | Una firma digital | Sabes de quién es la clave pública |
+| Acordar un secreto con alguien nuevo | Diffie-Hellman | Has comprobado con quién lo acuerdas |
 
-Un protocolo no es un algoritmo: es la forma de combinar varios. HTTPS, por ejemplo, comprueba quién
-es el servidor con una firma, acuerda un secreto y cifra con él todo lo demás.
+Fíjate en la última columna. Todas estas herramientas funcionan muy bien, y todas dan algo por
+hecho. Los problemas de verdad suelen estar ahí.
+
+Normalmente se usan varias a la vez. Eso es un protocolo: HTTPS comprueba con una firma quién es el
+servidor, acuerda un secreto con él y cifra con ese secreto todo lo que viene después.
 
 <Pregunta texto="Te roban el portátil encendido y con la sesión abierta. El disco está cifrado con AES-256. ¿Están a salvo tus archivos?">
-  No. El cifrado del disco protege cuando el equipo está apagado o bloqueado. Con la sesión abierta,
-  el propio sistema descifra los archivos para quien esté delante.
+  No. El cifrado del disco te protege con el equipo apagado. Con la sesión abierta, es el propio
+  sistema el que descifra los archivos para quien esté delante, y le da igual quién sea.
 </Pregunta>

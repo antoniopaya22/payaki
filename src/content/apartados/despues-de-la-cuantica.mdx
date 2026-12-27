@@ -12,38 +12,36 @@ import Cuantica from "../../components/Cuantica.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Tamanos from "../../components/Tamanos.astro";
 
-Factorizar y calcular logaritmos discretos es inviable para un ordenador normal. Para uno cuántico
-lo bastante grande, no: desde 1994 se conoce el algoritmo que lo haría, el de **Shor**. Falta la
-máquina.
+RSA y las curvas aguantan porque hay dos cuentas que nadie sabe hacer deprisa. Un ordenador cuántico
+sí sabría. El método se conoce desde 1994, es el algoritmo de **Shor**. Lo que falta es la máquina.
+
+¿Se cae todo, entonces? Antes de tocar, apuesta qué sobrevive:
 
 <Cuantica />
 
-El cifrado simétrico y las huellas salen mejor paradas. El algoritmo de **Grover** acelera la
-búsqueda de una clave, pero no lo suficiente si es larga. De ahí que se recomiende AES-256.
+Lo simétrico y las huellas aguantan. Contra ellos hay otro algoritmo, el de **Grover**, que acelera
+la búsqueda de la clave, pero no tanto. Con AES-256 vas sobrado.
 
-## Lo que se sabe y lo que no
+## No hay máquina. ¿Por qué tanta prisa?
 
-- **Demostrado:** Shor funciona. Alargar las claves de RSA no es una solución.
-- **Incierto:** cuándo habrá una máquina así. Las estimaciones van de unos años a varias décadas.
-- **Seguro:** cambiar toda la criptografía de una organización lleva años. Y ya hay fechas: el NIST
-  desaconseja RSA y las curvas después de 2030 y las deja fuera de sus normas después de 2035.
+Porque alguien puede estar grabando tu tráfico hoy. No lo entiende, le da igual, lo guarda. El día
+que tenga la máquina, lo abre. Se conoce como **guardar hoy, descifrar mañana**.
 
-## Por qué corre prisa sin máquina
+Ahora piensa en cuánto tiempo tiene que seguir siendo secreto lo que envías. ¿La contraseña de la
+wifi? Qué más da. ¿Un historial médico? Toda la vida. Para eso, el riesgo ha empezado ya.
 
-**Guardar hoy, descifrar mañana.** Alguien puede grabar ahora tu tráfico cifrado y esperar. Si un
-secreto tiene que durar veinte años, el riesgo no empieza cuando exista la máquina: ha empezado ya.
+Con las firmas es distinto. Si en 2040 alguien aprende a falsificar una, no puede volver atrás y
+colarse en la conexión de hoy. Corren prisa solo las que tienen que durar: una CA raíz, el arranque
+de un coche, un contrato a treinta años.
 
-Por eso «ya migraremos cuando haga falta» es mala respuesta: para el acuerdo de claves, hace falta
-ahora.
+¿Y cuándo llegará la máquina? Nadie lo sabe. Unos dicen que en unos años, otros que en décadas. Lo
+que sí tiene fecha es la norma: el NIST desaconseja RSA y las curvas después de 2030, y las deja
+fuera después de 2035.
 
-Con las firmas es distinto. Una firma falsa hecha en 2040 no cambia una conexión de hoy. Corren
-prisa solo las que tienen que durar: una CA raíz, el arranque de un coche, un contrato a treinta
-años.
+## Los que vienen
 
-## Los algoritmos nuevos
-
-La criptografía **poscuántica** funciona en ordenadores normales. Se apoya en otros problemas, para
-los que no se conoce ningún atajo cuántico. El NIST publicó los primeros estándares en 2024:
+La criptografía **poscuántica** funciona en tu ordenador de siempre. Lo que cambia es el problema en
+el que se apoya. De los que publicó el NIST en 2024, quédate con tres:
 
 | Algoritmo | Para qué | En qué se apoya |
 | --- | --- | --- |
@@ -51,36 +49,38 @@ los que no se conoce ningún atajo cuántico. El NIST publicó los primeros est�
 | **ML-DSA** | Firmar | Retículos |
 | **SLH-DSA** | Firmar, con más prudencia y firmas enormes | Solo funciones resumen |
 
-No son intercambiables: ML-KEM no firma y ML-DSA no acuerda claves.
+ML-KEM no firma. ML-DSA no acuerda claves. Se confunden mucho, y no se puede poner uno en lugar del
+otro. Lo que pagas es sitio:
 
 <Tamanos
-  titulo="El precio: lo que se envía al acordar una clave"
+  titulo="Lo que se envía al acordar una clave"
   medidas={["Navegador", "Servidor"]}
   filas={[["X25519", 32, 32], ["ML-KEM-768", 1184, 1088], ["X25519 y ML-KEM-768 juntos", 1216, 1120]]}
 />
 
-La última fila es un **híbrido**: se acuerdan dos secretos y se mezclan. Si uno de los dos
-algoritmos falla, el otro aguanta. Es lo que ya usan los navegadores actuales con muchas webs, quizá
-con la que has visitado hace un rato.
+Mira la última fila. Son los dos a la vez, el de siempre y el nuevo, y se mezclan los secretos.
+¿Para qué, si el nuevo ya aguanta? Porque es nuevo. Si mañana le encuentran un fallo, sigue estando
+el otro. Se llama **híbrido**, y tu navegador ya lo usa con muchas webs.
 
 <Aviso titulo="Criptografía cuántica es otra cosa">
-  La distribución cuántica de claves usa fotones y equipos especiales para repartir una clave por
-  fibra o por satélite. No firma, no llega a tu móvil y sigue necesitando saber con quién hablas. La
-  poscuántica es un programa que se actualiza.
+  Suena igual y no tiene nada que ver. La distribución cuántica de claves reparte una clave con
+  fotones, por fibra o por satélite, y hacen falta aparatos especiales. No firma, no llega a tu
+  móvil, y sigues necesitando saber con quién hablas. La poscuántica es un programa que se
+  actualiza.
 </Aviso>
 
-## Por dónde empezar
+## Si te toca a ti
 
-1. **Inventario.** Qué algoritmo se usa, dónde y quién lo mantiene.
-2. **Plazos.** Cuánto tiempo tiene que durar cada secreto y cada firma.
-3. **Primero, el acuerdo de claves** de lo que deba seguir secreto muchos años.
-4. **Después, las firmas largas**: raíces, arranque de aparatos, documentos.
-5. **Que se pueda cambiar.** Un sistema en el que el algoritmo es una opción de configuración se
-   adapta. Uno que lo lleva grabado hay que tirarlo.
+Empieza por saber qué tienes: qué algoritmo se usa, dónde y quién lo lleva. Aburrido, y sin eso no
+hay nada que hacer. Luego ponle plazo a cada cosa, cuánto tiene que durar cada secreto y cada firma.
+
+Con la lista delante, primero cambia el acuerdo de claves de lo que deba seguir secreto muchos años,
+y después las firmas largas. Y lo que montes nuevo, que se pueda cambiar. Si el algoritmo es una
+línea de configuración, te adaptas. Si está grabado en el aparato, lo tiras.
 
 ## Hazlo en tu terminal
 
-Con OpenSSL 3.5 o posterior:
+Con OpenSSL 3.5 o posterior, y en la terminal de esta web:
 
 ```bash
 openssl genpkey -algorithm ML-DSA-65 -out futuro.key
@@ -88,9 +88,10 @@ openssl req -x509 -new -key futuro.key -subj "/CN=Raíz de prueba" -days 30 -out
 openssl x509 -in futuro.pem -outform DER | wc -c
 ```
 
-Un certificado parecido con una curva ocupa unos 400 bytes. Este pasa de 5000.
+Uno parecido con una curva ocupa unos 400 bytes. ¿Cuánto te ha salido este?
 
-<Pregunta texto="Un proveedor te ofrece «seguridad cuántica» con claves RSA de 16 384 bits. ¿Qué opinas?">
-  Que no ha entendido el problema. Shor también rompe esa clave, solo necesita una máquina algo
-  mayor. Y mientras tanto, cada conexión sería lentísima. Pregunta por ML-KEM y ML-DSA.
+<Pregunta texto="Un proveedor te vende «seguridad cuántica» con claves RSA de 16 384 bits. ¿Qué opinas?">
+  Que no ha entendido el problema, o que espera que no lo entiendas tú. Shor puede también con esa
+  clave, solo necesita una máquina algo mayor. Y mientras llega, cada conexión iría lentísima.
+  Pregúntale por ML-KEM y ML-DSA.
 </Pregunta>

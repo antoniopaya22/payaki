@@ -1,7 +1,7 @@
 ---
 titulo: Entrar sin contraseña
 remate: sin contraseña
-resumen: Por qué una passkey no se puede robar con una web falsa y un código de seis cifras sí.
+resumen: Por qué una web falsa te puede sacar un código de seis cifras y no una passkey.
 orden: 24
 tema: identidad
 practicas: [una-passkey-por-dentro, un-codigo-de-un-solo-uso]
@@ -12,19 +12,20 @@ import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Umbral from "../../components/Umbral.astro";
 
-Las contraseñas se repiten, se adivinan y se escriben en webs falsas. Pedirlas más largas o con más
-símbolos no arregla lo último: la contraseña más compleja del mundo se entrega entera a quien imite
-bien la página.
+Nos pasamos años obligando a la gente a poner una mayúscula, un número y un símbolo, y a cambiarla
+cada tres meses. ¿Qué conseguimos? `Mbappe10!`, y al trimestre siguiente `Mbappe11!`.
 
-Si todavía dependes de ellas, el NIST recomienda desde 2025 lo contrario de lo que se ha hecho
-siempre: que sean largas, de al menos 15 caracteres si no hay otro factor; que se rechacen las que
-ya se han filtrado; y nada de exigir símbolos ni de caducarlas cada tres meses. Se cambian cuando
-hay indicios de robo.
+El NIST ya recomienda lo contrario. Largas, de 15 caracteres como poco si no hay otro factor. Que se
+rechacen las que ya se han filtrado. Y que se cambien cuando haya motivos, no porque toque.
 
-## Una passkey es una pareja de claves
+Pero hay un problema que no arregla ninguna contraseña, por buena que sea. Si la escribes en una web
+falsa que se parece a la tuya, la entregas entera.
 
-Tu móvil, tu ordenador o una llave USB crean una pareja de claves **para cada web**. La web guarda
-la pública y no hay ningún secreto que robarle.
+## Una clave para cada web
+
+Una **passkey** es una pareja de claves, de las que ya conoces. La crea tu móvil, y crea una
+distinta para cada web. La web guarda la pública. Si le roban la base de datos, se llevan un montón
+de claves públicas, que para eso son públicas.
 
 <Conversacion
   titulo="Entrar con una passkey"
@@ -38,47 +39,43 @@ la pública y no hay ningún secreto que robarle.
   ]}
 />
 
-En `tlenda.example` no hay clave, aunque la página sea idéntica a `tienda.example`. Tú te puedes
-equivocar al leer el nombre, pero el móvil no. El estándar se llama **WebAuthn**, y junto con el que
-comunica el navegador con las llaves externas, CTAP, forma **FIDO2**.
+Fíjate en el paso 2, que es donde está la gracia. Entras en `tlenda.example`, que es clavada a la
+buena. Tú no te das cuenta. El navegador le dice al móvil «estamos en tlenda», y el móvil no tiene
+ninguna clave para tlenda. No hay nada que robarte, porque no hay nada que dar.
 
-## Los códigos de seis cifras
+Por si buscas más, el estándar se llama **WebAuthn**. Junto con CTAP, que es como habla el navegador
+con las llaves USB, forma **FIDO2**.
 
-El código de una aplicación (TOTP) sale de un secreto compartido y de la hora. Es mucho mejor que
-nada, pero no llega a tanto:
+## ¿Y el código de seis cifras?
 
-| Diferencia | Código de 6 cifras | Passkey |
-| --- | --- | --- |
-| Qué guarda la web | El mismo secreto que tú | Solo tu clave pública |
-| Si roban la base de datos | Pueden generar tus códigos | No pueden hacer nada con ella |
-| En una web falsa | Lo escribes y lo usan al momento | No hay clave para ese dominio |
-| ¿Es entrar sin contraseña? | No, la acompaña | Sí |
+Está muy bien, ponlo en todas partes. Pero no es lo mismo. El código sale de un secreto y de la
+hora, y ese secreto lo tenéis los dos, tú y la web. Si se lo roban a ella, sacan tus códigos. Y si
+te lo pide una web falsa, lo escribes, lo mandan a la de verdad en ese momento, y dentro.
+
+Es un segundo cerrojo. La passkey es otra puerta.
 
 ## Tu huella no es una contraseña
 
-La biometría se usa para **desbloquear la clave que hay en tu aparato**. No conviene enviarla a
-ningún sitio: no es secreta, porque dejas huellas en todas partes, y si se filtra no te puedes poner
-otra. La voz, además, ya se imita con inteligencia artificial. Y un lector nunca
-dice sí o no, sino cuánto se parece:
+Una contraseña robada se cambia. ¿Una huella? Tienes diez, y las vas dejando en todos los vasos. Por
+eso la biometría no se manda a ningún sitio: se queda en tu aparato y sirve para desbloquear la
+clave que hay dentro.
+
+Además, el lector nunca dice «sí» o «no». Dice cuánto se parece, y alguien ha tenido que decidir a
+partir de cuánto vale. Muévelo:
 
 <Umbral />
 
-Si el lector exige más parecido, entran menos extraños y te rechaza más veces a ti. No se pueden
-bajar los dos errores a la vez sin un lector mejor. Por eso siempre hay un PIN de reserva.
+Si te pones estricto, entran menos extraños y tú te quedas fuera más veces. Si te relajas, al revés.
+Los dos a la vez no los puedes bajar sin un lector mejor. Por eso siempre hay un PIN.
 
 <Aviso titulo="¿Y si pierdo el móvil?">
-  Las passkeys se pueden sincronizar entre tus aparatos con tu cuenta de Apple, Google o un gestor
-  de contraseñas. Es cómodo, y convierte esa cuenta en lo más importante que tienes. Para accesos
-  críticos se usan llaves físicas que no se copian, y siempre dos.
+  Las passkeys se pueden copiar entre tus aparatos con tu cuenta de Apple, de Google o de un gestor
+  de contraseñas. Es cómodo, y convierte esa cuenta en lo más valioso que tienes. Para accesos muy
+  serios se usan llaves físicas que no se copian. Dos, por si pierdes una.
 </Aviso>
 
-## Según el riesgo
-
-Muchos servicios miran también desde dónde entras, con qué aparato y a qué hora, y piden otra prueba
-si algo no encaja. Ayuda, pero tiene un coste: para reconocerte tienen que saber mucho de ti.
-
-<Pregunta texto="Una empresa sustituye las contraseñas por passkeys, pero permite recuperar la cuenta con un SMS. ¿Qué ha conseguido?">
-  Mucho menos de lo que cree. El atacante no irá a por la passkey, sino a por el SMS. La
-  recuperación tiene que ser tan exigente como la entrada: una segunda llave, o volver a comprobar
-  la identidad.
+<Pregunta texto="Una empresa quita las contraseñas y pone passkeys. Para recuperar la cuenta, manda un SMS. ¿Qué te parece?">
+  Que han puesto una puerta blindada y han dejado la ventana abierta. Nadie va a ir a por la passkey
+  pudiendo ir a por el SMS. Recuperar la cuenta tiene que costar lo mismo que entrar: una segunda
+  llave, o volver a comprobar quién eres.
 </Pregunta>

@@ -1,7 +1,7 @@
 ---
 titulo: Demostrar quién eres
 remate: quién eres
-resumen: Decir un nombre, probarlo y tener permiso son tres cosas. Y dos pasos no siempre son dos factores.
+resumen: Decir un nombre, probarlo y tener permiso son tres cosas distintas.
 orden: 21
 tema: identidad
 practicas: [identificar-autenticar-autorizar, es-mfa, que-protocolo-es, repite-un-inicio-de-sesion]
@@ -12,34 +12,39 @@ import Conversacion from "../../components/Conversacion.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
+Llegas a un hotel. Dices tu nombre, enseñas el carné y te dan una tarjeta que abre tu habitación.
+Solo la tuya. Ahí están las tres cosas que se confunden siempre:
+
 <Escalones pasos={[
   ["Identificarse", "Decir quién eres. Un nombre de usuario, por ejemplo."],
   ["Autenticarse", "Demostrarlo. Con una contraseña, una firma o una tarjeta."],
   ["Autorizar", "El sistema decide qué puedes hacer, una vez que sabe quién eres."],
 ]} />
 
-Cuando algo dice «acceso denegado», lo primero es saber en cuál de los tres ha fallado. No se
-arregla igual una contraseña mala que un permiso que falta.
+Cuando salga «acceso denegado», pregúntate en cuál ha sido. Cambiar la contraseña no arregla un
+permiso que falta.
 
-## Tres tipos de prueba
+## Dos pasos no son dos factores
 
-- **Algo que sabes:** una contraseña, un PIN.
-- **Algo que tienes:** un móvil, una tarjeta, una llave.
-- **Algo que eres:** la huella dactilar, la cara.
+Hay tres maneras de demostrar quién eres: con algo que **sabes**, con algo que **tienes** o con algo
+que **eres**. La autenticación multifactor mezcla al menos dos.
 
-La **autenticación multifactor** pide pruebas de tipos distintos, porque es difícil robar dos a la
-vez. Una contraseña y el nombre de tu mascota son dos preguntas, pero un solo tipo: quien consigue
-una suele conseguir la otra.
+¿Una contraseña y el nombre de tu primera mascota? Son dos preguntas, pero las dos son cosas que
+sabes. Quien te saque una te saca la otra. ¿Contraseña y un código en el móvil? Eso sí, porque ahora
+hace falta además robarte el teléfono.
 
-<Aviso titulo="La puerta de atrás">
-  Si para recuperar la cuenta basta un correo, tu seguridad es la de ese correo, por muchos factores
-  que pida la puerta principal.
+<Aviso titulo="Mira también la puerta de atrás">
+  ¿Qué hay que hacer para recuperar la cuenta? Si basta con un correo, tu seguridad es la de ese
+  correo, aunque en la puerta principal pidas tres cosas.
 </Aviso>
 
-## Enviar el secreto o demostrar que lo tienes
+## La contraseña no se dice, se demuestra
 
-La forma más sencilla es enviar la contraseña. Quien la vea pasar ya la tiene. La alternativa es que
-el servidor mande un **reto** distinto cada vez y tú devuelvas un cálculo hecho con el secreto:
+Lo más simple es mandar la contraseña y que el servidor la mire. El problema es que quien la vea
+pasar ya la tiene.
+
+Hay una forma mejor. El servidor te manda un número que se acaba de inventar y tú le devuelves un
+cálculo hecho con ese número y tu secreto. El secreto no sale de tu lado:
 
 <Conversacion
   titulo="Reto y respuesta"
@@ -52,11 +57,14 @@ el servidor mande un **reto** distinto cada vez y tú devuelvas un cálculo hech
   ]}
 />
 
-Volver a enviar una prueba grabada se llama **ataque de repetición**. No hace falta conocer el
-secreto, así que ni la contraseña más larga lo evita. Lo evita que la prueba dependa de algo nuevo
-cada vez. Encontrarás la misma idea en TLS, en SSH, en Kerberos y en las passkeys.
+Fíjate en el último paso, porque es la clave de todo. Si el número fuera siempre el mismo, yo grabo
+tu respuesta hoy, la mando mañana y entro. No sé tu contraseña ni me hace falta. Eso es un ataque de
+**repetición**, y contra él da igual que tu contraseña tenga cuarenta letras.
 
-## Los nombres que te encontrarás
+Esta idea la vas a ver más veces: en TLS, en SSH, en Kerberos y en las passkeys. Siempre hay algo
+nuevo que firmar.
+
+## Un poco de sopa de letras
 
 | Nombre | Qué hace |
 | --- | --- |
@@ -67,17 +75,16 @@ cada vez. Encontrarás la misma idea en TLS, en SSH, en Kerberos y en las passke
 | **OpenID Connect** | Añade a OAuth un documento firmado que dice quién ha entrado |
 | **SAML** | Hace algo parecido con XML. Muy usado en empresas |
 
-El error más común está en los dos últimos pasos: usar un token de acceso de OAuth como prueba de
-identidad. Ese token dice «quien lo lleve puede leer las fotos», no «esta persona es Lucía».
+De aquí quédate con una cosa, que se hace mal muchísimo: OAuth **no** dice quién eres. Un token de
+OAuth es como la tarjeta del hotel. Abre una puerta, y no pone tu nombre. Quien quiera saber quién
+ha entrado necesita OpenID Connect.
 
-## Un certificado para entrar en todas partes
+Y ya que estamos con hoteles: si usas la misma cuenta para entrar en todas las aplicaciones de la
+empresa, hay un proveedor que firma «esta persona es Lucía» y las demás se lo creen. Quien robe esa
+clave de firma entra en todas partes con el nombre que quiera. Cuídala como la de una CA.
 
-En un sistema de entrada única, SSO, te identificas una vez ante un proveedor, y él firma una
-afirmación que las demás aplicaciones comprueban. Quien robe esa clave de firma puede entrar en
-todas como quien quiera. Merece el mismo cuidado que la de una CA.
-
-<Pregunta texto="Un banco pide contraseña y un código que llega por SMS. ¿Es multifactor? ¿Y es seguro?">
-  Es multifactor: algo que sabes y algo que tienes, la línea de teléfono. Pero es de los más
-  débiles. El código se puede robar con una web falsa que lo pida y lo use al momento, o
-  consiguiendo un duplicado de la tarjeta SIM.
+<Pregunta texto="Un banco pide la contraseña y un código que llega por SMS. ¿Son dos factores? ¿Y es seguro?">
+  Son dos: algo que sabes y algo que tienes, tu línea de teléfono. Pero es de lo más flojo que hay.
+  Te pueden pedir el código en una web falsa y usarlo al momento, o conseguir un duplicado de tu
+  SIM. Mejor que nada, y peor que casi todo lo demás.
 </Pregunta>

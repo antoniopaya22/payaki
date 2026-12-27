@@ -1,7 +1,7 @@
 ---
 titulo: Lo que promete una CA
 remate: una CA
-resumen: Dos documentos dicen qué se exige y cómo se cumple. Un auditor comprueba que sea verdad.
+resumen: Lo que dice que hace, cómo lo hace y quién comprueba que sea verdad.
 orden: 25
 tema: normas
 practicas: [cp-o-cps, exige-una-politica, quien-cumple-las-normas]
@@ -11,8 +11,11 @@ import Aviso from "../../components/Aviso.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Un certificado bien firmado vale lo que valga el trabajo de quien lo emitió. ¿Comprobó algo? ¿Dónde
-guarda su clave? ¿Qué hace si se la roban? Las respuestas están por escrito:
+Dos CA te dan dos certificados idénticos. Mismos campos, misma clave, los dos bien firmados. Una
+comprobó quién eras con el documento delante. La otra te mandó un correo y ya. ¿Cómo lo distingues?
+
+Mirando el certificado, casi no puedes. Tienes que ir a lo que cada una ha dejado por escrito, y son
+dos documentos que se confunden siempre:
 
 <Escalones pasos={[
   ["Política (CP)", "Qué se exige. «Se comprobará la identidad de quien solicita»."],
@@ -20,62 +23,60 @@ guarda su clave? ¿Qué hace si se la roban? Las respuestas están por escrito:
   ["Evidencia", "La prueba de que se hizo. El registro de esa videollamada, con fecha y nombres."],
 ]} />
 
-Varias CA pueden seguir la misma política y cada una tendrá su propia declaración, porque sus
-equipos y su gente son distintos.
+La CP dice **qué**. La CPS dice **cómo**. Varias CA pueden compartir la política, pero cada una
+tiene su declaración, porque cada una lo hace con su gente y sus máquinas.
 
-## Qué tienen que contar
+Y el tercer escalón es el que le importa al auditor. Que lo tengas escrito está muy bien. Enséñame
+que lo hiciste.
 
-- Para quién y para qué son los certificados, y para qué no.
-- Cómo se comprueba la identidad, según el tipo.
-- Cómo se solicita, se emite, se renueva y se anula, y en qué plazos.
-- Cómo se protegen las claves, los equipos y los registros.
-- Qué obligaciones tiene cada parte, incluidas las del titular.
-- Cada cuánto se audita y quién lo hace.
+## Escribe reglas que se puedan comprobar
 
-Hay un índice común, el del RFC 3647, para que se puedan comparar documentos de CA distintas. Se
-guardan también las versiones antiguas: un certificado de hace dos años se juzga con las reglas de
-entonces.
+«Las claves se guardarán de forma segura». ¿Eso qué quiere decir? ¿Cómo sabes si se cumple?
+Compáralo:
 
-## Del papel al certificado
+| Queda muy bien | Se puede comprobar |
+| --- | --- |
+| Las claves se guardarán de forma segura | La clave de la CA se generará en un HSM que impida extraerla |
+| Se anulará con rapidez | Se anulará en menos de 24 horas desde el aviso |
+| Solo accederá personal autorizado | Para usar la clave raíz harán falta dos de tres personas, y quedará acta |
 
-Cada política tiene un número único, un **OID**, que va dentro del certificado:
+El truco es preguntarte qué le enseñarías al auditor. Si no se te ocurre nada, la regla está sin
+terminar.
+
+El índice no te lo tienes que inventar. Está en el RFC 3647, y casi todas las CA lo siguen, así que
+puedes poner dos documentos al lado y compararlos. Guarda también las versiones viejas, porque un
+certificado de hace dos años se juzga con las reglas de hace dos años.
+
+## La política viaja dentro del certificado
+
+Cada política tiene un número, un **OID**:
 
 ```text
 X509v3 Certificate Policies:
     Policy: 2.23.140.1.2.1
 ```
 
-Ese, por ejemplo, dice «solo se ha comprobado el dominio». Un programa puede exigir una política
-concreta y rechazar todo lo demás, aunque la firma sea correcta.
+Ese quiere decir «solo se ha comprobado el dominio». Un programa puede exigir una política concreta
+y rechazar lo demás, aunque la firma esté perfecta.
 
-<Aviso titulo="El número no obliga a nadie por sí solo">
-  Cualquiera puede escribir un OID en su certificado. Significa algo porque lo firma una CA
-  auditada, y solo tiene efecto si quien comprueba lo exige.
+<Aviso titulo="El número solo, no vale nada">
+  Yo puedo escribir ese OID en un certificado hecho en mi casa. Significa algo porque lo firma una
+  CA auditada, y sirve de algo si quien comprueba lo mira.
 </Aviso>
 
-## Quién vigila
+## ¿Y quién vigila a las CA?
 
-- **El CA/Browser Forum**, donde se sientan CA y navegadores, acuerda las reglas mínimas para las
-  webs. No decide en quién se confía.
-- **Auditores externos** comprueban cada año que se cumplen.
-- **Cada navegador y cada sistema** decide a qué raíces admite, y puede echar a cualquiera.
+Hay un foro, el **CA/Browser Forum**, donde se sientan las CA y los navegadores y acuerdan las
+reglas mínimas para las webs. Hay **auditores** externos, que pasan cada año. Pero los que tienen la
+sartén por el mango son los **navegadores**, porque cada uno decide en qué raíces confía y puede
+echar a quien quiera.
 
-Lo último es lo que da fuerza a lo demás. Symantec, que llegó a ser la mayor, fue retirada en 2018
-por emitir sin comprobar bien. A Entrust le pasó lo mismo en 2024, por una larga lista de
-incumplimientos y de respuestas tardías. No se les robó ninguna clave: dejaron de ser fiables.
+Y lo hacen. Symantec llegó a ser la más grande, y en 2018 la retiraron por emitir sin comprobar
+bien. En 2024 le tocó a Entrust, después de años de incumplimientos y de contestar tarde. A ninguna
+de las dos le robaron la clave. Se quedaron sin confianza, que para una CA es quedarse sin negocio.
 
-## Redacta reglas que se puedan comprobar
-
-| Mal | Mejor |
-| --- | --- |
-| Las claves se guardarán de forma segura | La clave de la CA se generará en un HSM que impida extraerla |
-| Se anulará con rapidez | Se anulará en menos de 24 horas desde el aviso |
-| Solo accederá personal autorizado | Para usar la clave raíz harán falta dos de tres personas, y quedará acta |
-
-Si no se te ocurre qué enseñarías a un auditor, la regla no está terminada.
-
-<Pregunta texto="Montas una CA para los empleados de tu empresa. ¿Necesitas todo esto?">
-  Necesitas la idea, no doscientas páginas. Dos hojas que digan quién puede pedir un certificado,
-  quién lo aprueba, cuánto dura, dónde está la clave y qué se hace si alguien se va. Sin eso, cada
-  persona lo hará a su manera y nadie sabrá qué garantiza un certificado.
+<Pregunta texto="Montas una CA para los empleados de tu empresa. ¿Tienes que escribir todo esto?">
+  Doscientas páginas, no. Con un par de hojas tiras: quién puede pedir un certificado, quién lo
+  aprueba, cuánto dura, dónde está la clave y qué se hace cuando alguien se va. Si no lo escribes,
+  cada uno lo hará a su manera y dentro de un año nadie sabrá qué garantiza un certificado vuestro.
 </Pregunta>

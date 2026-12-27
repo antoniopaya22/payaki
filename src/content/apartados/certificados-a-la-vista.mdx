@@ -1,7 +1,7 @@
 ---
 titulo: Certificados a la vista de todos
 remate: a la vista de todos
-resumen: Un registro público que nadie puede retocar permite descubrir certificados que nadie pidió.
+resumen: Un registro público que nadie puede retocar, para cazar los certificados que nadie pidió.
 orden: 16
 tema: incidentes
 practicas: [un-certificado-que-no-pediste]
@@ -11,56 +11,59 @@ import Aviso from "../../components/Aviso.astro";
 import Merkle from "../../components/Merkle.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Cualquiera de las CA de tu navegador puede emitir un certificado para cualquier web. Si una se
-equivoca o la engañan, ¿cómo se entera el dueño? Durante años, no se enteraba.
+En tu navegador hay más de cien autoridades instaladas, y cualquiera de ellas puede emitir un
+certificado para tu web. Cualquiera. Si a una la engañan, ¿cómo te enteras tú? Durante muchos años,
+la respuesta era que no te enterabas.
 
-**Certificate Transparency** lo cambió con una idea sencilla: todos los certificados se apuntan en
-registros públicos, y los navegadores principales rechazan los que no lo están. Hoy puedes ver todos
-los que se han emitido para tu dominio, incluidos los que no pediste.
+Lo que se hizo después de unos cuantos sustos fue obligar a apuntarlo todo. Se llama **Certificate
+Transparency**: cada certificado de la web pública va a un registro que puede leer cualquiera, y los
+navegadores principales rechazan los que no están. Tú también puedes mirar. Busca tu dominio en
+crt.sh y verás todos los que ha tenido.
 
-## Un registro que no se puede retocar
+## ¿Y si alguien borra una línea?
 
-Un registro así solo sirve si nadie puede borrar una línea sin que se note, ni siquiera quien lo
-administra. Se consigue con un árbol de huellas: cada certificado tiene la suya, se combinan de dos
-en dos y arriba queda una sola, que el registro firma.
+Claro, el registro lo lleva una empresa. Si un día borra una entrada que le molesta, volvemos a
+estar como al principio. Tiene que ser imposible quitar algo sin que se note, incluso para quien lo
+lleva.
+
+Se hace con huellas, de las del primer tema. Cada certificado tiene la suya. Se juntan de dos en dos
+y se saca la huella de la pareja. Luego la de las parejas, y así hasta que queda una sola arriba.
+Esa la firma el registro. Toca uno de abajo y sigue lo que cambia:
 
 <Merkle />
 
-Con ocho certificados bastan 3 huellas para demostrar que uno está dentro. Con mil millones, 30. Y
-si alguien cambiara o quitara cualquiera, la huella de arriba sería otra.
+Cambias uno y cambia lo de arriba. Y hay otra cosa bonita: para demostrarte que tu certificado está
+dentro no hace falta enseñarte los demás. Con ocho bastan 3 huellas. ¿Con mil millones? 30.
 
-## Qué hace cada uno
+## Cómo llega hasta tu navegador
 
-- **La CA** envía el certificado a varios registros antes de entregarlo, y recibe de cada uno una
-  promesa firmada, el **SCT**.
-- **El servidor** enseña esas promesas al conectarse. Normalmente van dentro del propio certificado.
-- **El navegador** exige que haya suficientes y de registros distintos.
-- **El dueño del dominio** vigila, o recibe avisos de un servicio que vigila por él.
+Antes de darte el certificado, la CA lo manda a varios registros. Cada uno contesta con una promesa
+firmada de que lo va a apuntar, el **SCT**. Esas promesas suelen ir metidas en el propio
+certificado, así que la web no tiene que hacer nada. Y el navegador mira que haya suficientes y de
+registros distintos.
 
-<Aviso titulo="Detecta, no impide">
-  El certificado falso se emite igual, y solo se apuntan los de la web pública: los de una CA de
-  empresa no aparecen. Lo que cambia es que deja rastro y se descubre en horas. Para limitar quién
-  puede emitir está el registro **CAA** del DNS, donde dices qué CA pueden hacerlo para tu dominio.
+Falta alguien. ¿Quién mira la lista? El dueño del dominio, o un servicio que le avise. Si no mira
+nadie, está todo apuntado y no sirve para nada.
+
+<Aviso titulo="Esto detecta, no impide">
+  El certificado falso se emite igual. La diferencia es que lo ves en unas horas en lugar de no
+  verlo nunca. Si lo que quieres es limitar quién puede emitir para tu dominio, eso se pone en el
+  DNS, con un registro **CAA**.
 </Aviso>
 
-## La otra cara
+Ojo también con lo que cuentas. Si pides un certificado para `proyecto-secreto.tienda.example`, ya
+no es secreto: el nombre está en una lista pública. Para cosas internas, usa tu propia CA o un
+comodín.
 
-Todo lo que se apunta es público, también los nombres. Si pides un certificado para
-`proyecto-secreto.tienda.example`, cualquiera sabrá que existe. Para nombres internos, usa tu propia
-CA o un comodín.
+## Que el aviso le llegue a alguien
 
-## Vigilar sin ahogarse
+Un aviso que no atiende nadie es ruido. Antes de activar uno, ten claro quién lo recibe y qué va a
+hacer con él. En una PKI yo pondría estos cuatro: un certificado que no ha pedido nadie, una lista
+de anulados que no se ha renovado a su hora, un certificado a punto de caducar y un uso de la clave
+de la CA fuera de lo previsto.
 
-Un aviso que nadie atiende no sirve. Antes de encender una alerta, decide quién la recibe, qué tiene
-que mirar y qué puede hacer. En una PKI merecen aviso, como poco:
-
-- Un certificado que no pidió nadie.
-- Una lista de anulados que no se ha renovado a tiempo.
-- Un certificado que caduca y no se ha renovado.
-- Un uso de la clave de la CA fuera de lo previsto.
-
-<Pregunta texto="Ves en un registro público un certificado para tu web que no reconoces. ¿Es un ataque?">
-  Puede que no. Mira antes qué CA lo emitió y con qué clave: a menudo lo ha pedido tu proveedor de
-  alojamiento o un compañero. Si nadie lo reconoce, pide a esa CA que lo anule y averigua cómo
-  pudieron superar la comprobación del dominio.
+<Pregunta texto="Aparece en el registro un certificado para tu web que no te suena de nada. ¿Te están atacando?">
+  Puede que no. Muchas veces lo ha pedido tu proveedor de alojamiento, o un compañero que no avisó.
+  Mira qué CA lo ha emitido y pregunta en casa. Si no ha sido nadie, entonces sí: pide a esa CA que
+  lo anule y averigua cómo consiguieron demostrar que el dominio era suyo.
 </Pregunta>

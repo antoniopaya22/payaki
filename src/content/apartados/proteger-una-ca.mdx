@@ -1,7 +1,7 @@
 ---
 titulo: Proteger una autoridad de certificación
 remate: de certificación
-resumen: Qué cae si roban cada clave, y las medidas que evitan llegar ahí.
+resumen: Qué se cae si roban cada clave, y cómo se evita llegar ahí.
 orden: 15
 tema: incidentes
 practicas: [amenaza-o-control, roban-la-clave-de-una-ca, audita-una-ca]
@@ -11,28 +11,30 @@ import Aviso from "../../components/Aviso.astro";
 import Jerarquia from "../../components/Jerarquia.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Quien controla una CA puede fabricar la identidad que quiera, y todos los que confían en ella la
-aceptarán. Por eso el daño depende de qué clave se pierda:
+En 2011 alguien entró en DigiNotar, una CA holandesa, y se puso a emitir certificados. Cientos. Uno
+de ellos valía para todas las webs de Google, y se usó para espiar a gente en Irán. Los navegadores
+dejaron de confiar en DigiNotar y la empresa quebró en semanas.
+
+Ese es el tamaño del problema. Quien controla una CA se inventa la identidad que quiere, y todos los
+demás la dan por buena. Pero no todas las claves hacen el mismo daño. Ve robando y mira:
 
 <Jerarquia />
 
-Separar la raíz de las intermedias es lo que permite que un robo tenga arreglo. La raíz firma muy
-pocas cosas, así que puede pasar la vida apagada en una caja fuerte.
+Por eso se separan. La raíz firma cuatro cosas en su vida y puede estar apagada en una caja fuerte.
+Las intermedias trabajan todos los días, y si cae una se anula y se pone otra. Duele, pero tiene
+arreglo.
 
-## Dos formas de atacarla
+## Robar no es la única forma
 
-1. **Robar la clave.** Es el peor caso: los certificados falsos se fabrican fuera y la CA no se
-   entera.
-2. **Engañarla para que firme.** La clave está a salvo, pero alguien se cuela en la comprobación. El
-   certificado sale de la propia CA, y al menos queda registrado.
+Hay otra más discreta: convencer a la CA para que firme ella. La clave está intacta y el que falla
+es quien comprobaba. El mismo año de DigiNotar, a Comodo le sacaron nueve certificados con la
+contraseña de un colaborador que hacía de autoridad de registro.
 
-Las dos han pasado. En 2011 entraron en DigiNotar, una CA holandesa, y emitieron cientos de
-certificados falsos, entre ellos uno para todos los servicios de Google que se usó para espiar a
-usuarios de Irán. Los navegadores la retiraron y la empresa quebró en semanas. Ese mismo año, a otra
-CA, Comodo, le sacaron nueve certificados con la contraseña de un colaborador que hacía de autoridad
-de registro.
+¿Cuál es peor? La primera. Con la clave en su casa, el atacante fabrica lo que quiere y la CA no se
+entera. En la segunda, al menos, todo ha salido de la CA y está apuntado. Se puede hacer la lista y
+anularlo.
 
-## Las medidas que importan
+## Qué se pone para evitarlo
 
 | Medida | Qué evita | Qué no evita |
 | --- | --- | --- |
@@ -41,27 +43,30 @@ de registro.
 | Dos personas para cada operación crítica | El error o la mala fe de una sola | Que se pongan de acuerdo |
 | Quien solicita no aprueba | Emitirse certificados a uno mismo | Una comprobación mal hecha |
 | Registros fuera de la CA | Que un intruso borre su rastro | El ataque en sí: solo permite verlo |
-| Usos y límites en las intermedias | Que una intermedia haga de más | Lo que sí tiene permitido |
 
-Un control no vale lo que dice el papel, sino lo que se puede comprobar. Por eso se audita: se cruza
-lo que se pidió, lo que se aprobó, lo que se firmó y lo que hay instalado. Si algo no cuadra, hay un
-problema.
+La columna de la derecha es la buena. No hay ninguna medida que lo tape todo, y quien te venda una
+te está vendiendo humo. Se ponen varias, para que lo que se le escapa a una lo pare otra.
+
+Y luego hay que comprobar que se cumplen. Auditar es cruzar lo que se pidió con lo que se aprobó,
+con lo que se firmó y con lo que hay instalado. Si algo no cuadra, tira del hilo.
 
 <Aviso titulo="Amenaza, vulnerabilidad y control">
-  La amenaza es quien puede hacerte daño. La vulnerabilidad, la debilidad que aprovecharía. El
-  control, lo que pones para reducir el riesgo. «Falta de HSM» no es una amenaza: es una
-  vulnerabilidad.
+  La amenaza es quien puede hacerte daño. La vulnerabilidad, la puerta que te has dejado abierta. El
+  control, el cerrojo. «No tenemos HSM» no es una amenaza, por mucho que salga así en los informes.
+  Es una vulnerabilidad.
 </Aviso>
 
-## Si cae la raíz
+## ¿Y si cae la raíz?
 
-No se puede arreglar anulándola. Una raíz no tiene a nadie por encima, y quien ha robado su clave
-puede firmar otra lista más nueva en la que todo esté bien. Hay que quitarla de cada equipo, crear
-otra y volver a emitirlo todo. Por eso conviene tenerlo ensayado: quién decide, a quién se avisa y
-cómo se reparte la raíz nueva.
+Lo primero que se le ocurre a uno es anularla. ¿Quién firma esa anulación? La raíz. Y su clave la
+tiene el ladrón, que puede firmar otra lista más nueva donde ponga que todo está bien.
 
-<Pregunta texto="Guardas la clave de tu CA en un HSM. Un atacante entra en el servidor que le envía las peticiones. ¿Está a salvo?">
-  La clave, sí: no la puede copiar. La CA, no: puede pedir firmas mientras esté dentro. Al echarlo
-  se corta el ataque, y después hay que revisar qué se firmó y anularlo. Con la clave robada, eso no
-  sería posible.
+Así que no hay atajo. Hay que quitarla de todos los equipos, crear otra y volver a emitirlo todo. Es
+para hacerlo con calma y con un papel delante, y ese papel se escribe antes: quién decide, a quién
+se avisa y cómo se reparte la raíz nueva.
+
+<Pregunta texto="La clave de tu CA está en un HSM. Un atacante entra en el servidor que le manda las peticiones. ¿Estás a salvo?">
+  La clave, sí. No se la puede llevar. Pero mientras esté dentro puede pedirle firmas, y el HSM se
+  las va a dar. Lo bueno es que al echarlo se acaba el problema: repasas qué se firmó en ese rato y
+  lo anulas. Si se hubiera llevado la clave, no podrías.
 </Pregunta>

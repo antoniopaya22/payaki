@@ -1,7 +1,7 @@
 ---
 titulo: Kerberos y sus tickets
 remate: y sus tickets
-resumen: Escribes la contraseña una vez y entras en todo. Quién reparte los tickets y quién los comprueba.
+resumen: Escribes la contraseña una vez por la mañana y entras en todo. ¿Quién va dando permiso?
 orden: 23
 tema: identidad
 practicas: [haz-de-kerberos]
@@ -11,12 +11,14 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-En una empresa con un dominio de Windows, enciendes el ordenador, escribes tu contraseña y no la
-vuelves a escribir en todo el día. Detrás está Kerberos. En lugar de una CA hay un tercero que
-conoce a todos y comparte una clave con cada uno: el **KDC**.
+Piensa en un parque de atracciones. Pagas en la entrada y te ponen una pulsera. Con la pulsera vas a
+la taquilla y pides un tique para la montaña rusa. Quien está en la montaña rusa solo mira el tique.
+No llama a la entrada para preguntar si has pagado.
 
-El KDC hace dos trabajos: comprueba quién eres y te da un ticket general (es el **AS**), y cambia
-ese ticket por otros para cada servicio (es el **TGS**).
+Eso es Kerberos, y es lo que hay detrás cuando enciendes el ordenador de la empresa, escribes la
+contraseña y no la vuelves a escribir en todo el día. La entrada y la taquilla son el **KDC**, un
+servidor que conoce a todo el mundo y comparte una clave con cada uno. La pulsera es el **TGT**. El
+tique, el **ticket de servicio**.
 
 <Conversacion
   titulo="De la contraseña al archivo compartido"
@@ -32,53 +34,48 @@ ese ticket por otros para cada servicio (es el **TGS**).
   ]}
 />
 
-Para el siguiente servicio solo se repiten los pasos desde el tercero. El TGT sirve para eso: es el
-resguardo de que ya has escrito la contraseña.
+¿Quieres abrir otro servicio? Empiezas en el paso 3. La contraseña ya no hace falta.
 
-## Tres nombres que se mezclan
+Un detalle que lía mucho: el **TGS** no es un ticket. Es la taquilla, la parte del KDC que los da.
+La otra parte, la que te pone la pulsera, es el **AS**.
 
-- **TGT:** el ticket general. Solo lo entiende el KDC, y no abre ningún servicio.
-- **Ticket de servicio:** abre uno concreto. Va cerrado con la clave de ese servicio.
-- **TGS:** no es un ticket, sino la parte del KDC que los concede.
+## ¿Y si alguien ve pasar mi ticket?
 
-Un ticket sin su clave de sesión no sirve. Por eso, quien lo vea pasar por la red no puede usarlo.
+No le sirve. Con cada ticket va una clave de sesión, que te llega cifrada a ti. Quien copia el
+ticket de la red tiene el tique, pero no puede demostrar que es suyo.
 
-La clave de cada persona sale de su contraseña y de una sal, con una función lenta, y es de tipo
-AES. El método antiguo usaba directamente el *hash* NTLM con RC4, y Windows lo está retirando.
+¿Y si graba también lo que mandas tú, con la hora cifrada? Se rechaza en cuanto pasan unos minutos.
+Por eso Kerberos vive pendiente del reloj, y por eso un ordenador con la hora mal puesta no entra en
+ningún sitio. Acuérdate de esto el día que te pase, porque el mensaje de error casi nunca lo dice
+claro.
 
-## Por qué importa el reloj
+## ¿Qué pasa si roban…?
 
-Cada petición lleva la hora, y se rechaza si se aleja más de unos minutos. Así, lo que alguien grabe
-deja de valer enseguida. La consecuencia es que un equipo con el reloj mal puesto no puede entrar en
-ningún sitio, y el mensaje de error no siempre lo dice claro.
+Ve subiendo. Si se llevan **un ticket con su clave de sesión**, entran como esa persona hasta que
+caduque. Si se llevan **la clave de un servicio**, fabrican tickets para ese servicio con el nombre
+que les dé la gana. Y si se llevan la de `krbtgt`, que es la que cierra los TGT, fabrican pulseras.
+Para cualquiera y para todo. Ahí se acaba el dominio.
 
-## Qué pasa si roban…
-
-| Lo robado | Lo que permite |
-| --- | --- |
-| Un ticket y su clave de sesión | Entrar como esa persona hasta que caduque |
-| La clave de un servicio | Fabricar tickets para ese servicio, con el nombre que se quiera |
-| La clave de `krbtgt` | Fabricar tickets generales para cualquiera. Es el dominio entero |
-
-La última es a Kerberos lo que la clave raíz a una PKI.
+¿Te recuerda a algo? Es lo mismo que perder la clave de la raíz en una PKI.
 
 <Aviso titulo="Kerberos no da permisos">
-  Dice quién eres. Qué puedes abrir lo decide cada servicio. En Windows, el ticket lleva además la
-  lista de tus grupos para que le resulte más fácil.
+  Dice quién eres. Lo que puedes abrir lo decide cada servicio. En Windows, el ticket lleva además
+  la lista de tus grupos para ponérselo más fácil.
 </Aviso>
 
-## Kerberos, TLS o SSH
+Una cosa más, por si administras uno: la clave de cada persona sale de su contraseña. Con AES se
+calcula despacio y con sal. El método viejo usaba RC4 y el *hash* tal cual, y Windows lo está
+retirando. Si te queda algo con RC4, búscalo ya.
 
-| Protocolo | En quién se confía | Para qué encaja |
-| --- | --- | --- |
-| **TLS** | En las CA de tu almacén | Webs públicas y servicios entre sí |
-| **SSH** | En las claves que ya conoces | Administrar servidores |
-| **Kerberos** | En el KDC | Personas y equipos de una misma organización |
+## ¿Cuándo uso cada uno?
 
-No compiten: una web interna puede ir sobre TLS y reconocerte con Kerberos.
+TLS se fía de las CA de tu almacén, y va bien con webs y servicios de cualquiera. SSH se fía de las
+claves que ya conoces, y es para administrar servidores. Kerberos se fía del KDC, así que solo vale
+dentro de una misma organización. Se pueden mezclar: una web interna puede ir sobre TLS y
+reconocerte con Kerberos.
 
 <Pregunta texto="Se cae el KDC a media mañana. ¿Se queda todo el mundo fuera?">
-  No de golpe. Los tickets que ya tienen siguen valiendo, porque el servicio los comprueba sin
-  preguntar a nadie. Lo que no se puede es abrir un servicio nuevo ni iniciar sesión. Por eso
-  siempre hay más de un KDC.
+  De golpe, no. Los tickets que ya tienen siguen valiendo, porque el servicio los comprueba solo. Lo
+  que no se puede es pedir uno nuevo ni iniciar sesión, así que la cosa va empeorando según pasa la
+  mañana. Por eso siempre hay más de un KDC.
 </Pregunta>

@@ -1,7 +1,7 @@
 ---
 titulo: Cifrar con una clave compartida
 remate: compartida
-resumen: La forma más rápida de guardar un secreto, y el problema que deja sin resolver.
+resumen: Es rápido y aguanta lo que le echen. Lo difícil es darle la clave al otro.
 orden: 2
 tema: mensaje
 practicas: [cambia-un-mensaje-cifrado]
@@ -12,58 +12,57 @@ import Cesar from "../../components/Cesar.astro";
 import Parejas from "../../components/Parejas.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-En el cifrado simétrico, la misma clave cierra y abre. Es la idea más antigua: Julio César movía
-cada letra tres puestos en el alfabeto y quien recibía el mensaje las devolvía a su sitio.
+Es la forma de cifrar más antigua: la misma clave cierra y abre. Julio César movía cada letra tres
+puestos en el alfabeto, y quien recibía el mensaje las devolvía a su sitio. Prueba tú:
 
 <Cesar />
 
-Solo hay 25 claves útiles, así que conocer el método basta para leerlo todo. La conclusión no es que el
-algoritmo tenga que ser secreto, sino que tiene que haber **demasiadas claves para probarlas**.
+Ahora ponte en el lugar de quien intercepta el mensaje. No sabe el número, pero solo hay 25. Los
+prueba todos, y en el que se entienda, ya está. O sea, que el problema de César no era que se
+conociera el método. Era que había muy pocas claves.
 
-| Cifrado | Claves posibles | Probarlas todas |
-| --- | --- | --- |
-| César | 25 | Unos segundos a mano |
-| DES (1977) | 2⁵⁶ | Unas horas con el equipo adecuado |
-| AES-128 | 2¹²⁸ | Inviable |
-| AES-256 | 2²⁵⁶ | Inviable, también con un ordenador cuántico |
+DES, de 1977, tenía 2⁵⁶. Parece una barbaridad, y hoy se recorren en un día con el equipo adecuado.
+AES-128 tiene 2¹²⁸, y cada bit de más es el doble de trabajo, así que ahí ya no hay nada que hacer.
+Con AES-256 ni siquiera ayudaría un ordenador cuántico. Es lo que usan tu disco, tu móvil y casi
+todas tus conexiones.
 
-AES es el que usan los discos, los archivos y casi todas las conexiones. DES y su sucesor, 3DES, ya
-solo son historia.
+## Que no se lea no quiere decir que no se cambie
 
-## Cifrar no impide que lo cambien
+Esto sorprende bastante. Un mensaje cifrado se puede modificar **sin saber la clave**. Quien lo hace
+no puede leerlo, pero con algunos modos sí puede elegir qué trozo cambia. Imagina una orden de pago
+en la que ya sabe dónde está el importe.
 
-Un mensaje cifrado se puede modificar sin conocer la clave. Con algunos modos, el atacante hasta
-elige qué cambia. Por eso hoy se usa **cifrado autenticado**, como AES-GCM: junto al mensaje viaja
-una etiqueta, y si alguien toca un solo bit, el receptor lo descarta.
+Por eso hoy se usa cifrado autenticado, como AES-GCM. Con el mensaje viaja una etiqueta, y si
+alguien ha tocado un solo bit, no cuadra y se tira entero.
 
-A cambio hay una regla que no admite excepciones: con la misma clave no se puede repetir el número
-que se usa una sola vez, el *nonce*. Si se repite, se pierde el secreto y también la protección
-contra cambios.
+Ojo, porque AES-GCM tiene una manía. Cada vez que cifras hay que darle un número distinto, el
+*nonce*. Si con la misma clave lo repites, se escapa parte de lo que decían los mensajes y además se
+pueden fabricar otros. No vale «casi nunca se repite». Nunca es nunca.
 
 ## Una contraseña no es una clave
 
-Una clave son bits al azar. Una contraseña la elige una persona, y se adivina mucho antes. Para
-convertir una en otra se usa una función lenta a propósito, como PBKDF2 o Argon2, con dos
-ingredientes:
+Una clave son bits al azar. Una contraseña se la ha inventado una persona, y las personas somos muy
+previsibles: «Mbappe10» tiene mayúscula, minúsculas y números, y cae de las primeras.
 
-- **Sal:** un valor al azar y público, distinto cada vez. Impide preparar las respuestas de
-  antemano.
-- **Iteraciones:** repetir el cálculo cientos de miles de veces. A ti te cuesta un instante; a quien
-  prueba millones de contraseñas, años.
+Si no queda otra que partir de una contraseña, se pasa por una función lenta a propósito, como
+PBKDF2 o Argon2. Repite el cálculo cientos de miles de veces. A ti te cuesta un instante. A quien
+quiere probar millones, años. Y le añade la **sal**, un valor al azar y público que cambia cada vez,
+para que nadie pueda traer el trabajo hecho de casa.
 
-## El problema: ¿cómo le doy la clave?
+## ¿Y cómo le doy la clave?
 
-Si envías la clave por el mismo correo que el archivo, no has protegido nada. Y con mucha gente hay
-otro problema más: hace falta una clave distinta para cada pareja.
+Este es el problema gordo. Si mandas el archivo cifrado por correo y la clave en el correo
+siguiente, no has protegido nada: quien lea uno lee el otro. Y si sois muchos, hace falta una clave
+para cada pareja. Mueve el número y verás lo rápido que se va de las manos:
 
 <Parejas />
 
-Con *n* personas son *n · (n − 1) / 2* claves. Se divide entre dos porque la que comparten Ana y
-Bruno es la misma que comparten Bruno y Ana.
+Son *n · (n − 1) / 2*. Se divide entre dos porque la clave de Ana con Bruno es la misma que la de
+Bruno con Ana.
 
-<Aviso titulo="¿Y una sola clave para todos?">
-  Se acaban las cuentas, y también la privacidad: cada uno puede leer lo de los demás. Además, nadie
-  puede demostrar quién escribió qué, porque todos podían hacerlo.
+<Aviso titulo="¿Y si usamos una para todos?">
+  Pues entonces todos leen lo de todos. Y cuando aparezca un mensaje que nadie reconoce, no habrá
+  forma de saber quién lo escribió: podía hacerlo cualquiera.
 </Aviso>
 
 ## Hazlo en tu terminal
@@ -75,10 +74,10 @@ openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in aviso.txt -out aviso.enc
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in aviso.enc -pass pass:cuatro-peras-verdes
 ```
 
-Esta orden cifra, pero no detecta cambios. En el laboratorio verás qué se puede hacer con eso.
+Esto cifra, pero no se entera si alguien lo toca. En el laboratorio de después lo vas a tocar tú.
 
 <Pregunta texto="Ana y Bruno comparten una clave. Bruno enseña un mensaje que se abre con ella y dice que lo escribió Ana. ¿Lo demuestra?">
-  No. Bruno tiene la misma clave y pudo escribirlo él. Con una clave compartida, los dos saben que
-  el mensaje no es de un extraño, pero ninguno puede convencer a un tercero. Para eso hace falta una
-  firma.
+  No. Bruno tiene la misma clave, así que pudo escribirlo él. Entre ellos dos les vale, porque cada
+  uno sabe lo que ha escrito. A un tercero no le dice nada. Para eso está la firma, y la verás en un
+  rato.
 </Pregunta>

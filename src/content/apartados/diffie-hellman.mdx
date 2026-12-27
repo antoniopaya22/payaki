@@ -1,7 +1,7 @@
 ---
 titulo: Acordar un secreto a la vista de todos
 remate: a la vista de todos
-resumen: Dos personas que no se conocen llegan al mismo número aunque alguien escuche todo.
+resumen: Dos personas llegan al mismo número aunque alguien lo esté escuchando todo.
 orden: 7
 tema: algoritmos
 practicas: [diffie-hellman, elgamal, alguien-en-medio]
@@ -10,70 +10,74 @@ practicas: [diffie-hellman, elgamal, alguien-en-medio]
 import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Cuenta from "../../components/Cuenta.astro";
-import Pregunta from "../../components/Pregunta.astro";
 
-En 1976, Whitfield Diffie y Martin Hellman publicaron algo que parecía imposible: cómo acordar un
-secreto hablando a gritos en una plaza llena.
+Florentino y Mou tienen que acordar una clave secreta. El problema es que solo pueden hablar a
+gritos, en una sala llena de periodistas. ¿Pueden hacerlo sin que nadie más se entere de la clave?
 
-El truco es una operación fácil en un sentido y dificilísima en el otro. Elevar un número y quedarse
-con el resto es rápido. Averiguar el exponente a partir del resto, con números grandes, no se sabe
-hacer. Se llama **logaritmo discreto**.
+Parece imposible, y durante siglos lo pareció. En 1976, Whitfield Diffie y Martin Hellman explicaron
+cómo.
+
+El truco es una operación que se hace en un momento y no hay quien la deshaga. Elevar un número y
+quedarte con el resto es rápido. Averiguar a qué lo habías elevado, viendo solo el resto, con
+números grandes no se sabe hacer. Se llama logaritmo discreto. Hazlo tú con números pequeños:
 
 <Cuenta id="diffie-hellman" />
 
-Quien escucha conoce *p*, *g* y los dos números enviados, y con eso no llega al secreto. El secreto
-nunca ha pasado por el canal.
+Repasa qué han oído los periodistas: *p*, *g* y los dos números enviados. Con eso no llegan. Y
+fíjate en que el secreto no lo ha dicho nadie en voz alta. Cada uno lo ha calculado en su cabeza y
+les ha salido lo mismo.
 
-El tamaño importa. Con primos de 1024 bits ya no basta: se cree que un Estado podría con ellos. El
-mínimo es 2048, y para claves que vayan a durar, 3072 o una curva.
+El tamaño cuenta, claro. Con primos de 1024 bits ya no estamos tranquilos, porque se cree que un
+Estado podría con ellos. Como mínimo 2048, y si tiene que durar, 3072 o una curva elíptica.
 
-## Escuchar no basta, pero ponerse en medio sí
+## ¿Y si el periodista se mete en medio?
 
-Diffie-Hellman no dice con quién estás hablando. Si alguien puede cambiar los mensajes, hace un
-acuerdo con cada lado:
+Hasta ahora solo escuchaba. Ahora imagina que Mallory puede coger los mensajes antes de que lleguen
+y cambiarlos. Avanza y fíjate en qué cree cada uno:
 
 <Conversacion
-  titulo="Un intermediario"
-  quienes={["Ana", "Intermediario", "Bruno"]}
+  titulo="Mallory en medio"
+  quienes={["Florentino", "Mallory", "Mou"]}
   mensajes={[
-    { de: 0, a: 1, nombre: "Valor público de Ana", texto: "Iba para Bruno, pero se queda aquí." },
-    { de: 1, a: 2, nombre: "Valor público falso", texto: "Bruno cree que es el de Ana." },
-    { de: 2, a: 1, nombre: "Valor público de Bruno", texto: "Tampoco llega a Ana." },
-    { de: 1, a: 0, nombre: "Otro valor falso", texto: "Ana cree que es el de Bruno." },
-    { de: 1, a: 1, nombre: "Tiene dos secretos", texto: "Uno con Ana y otro con Bruno. Descifra, lee, cambia lo que quiera y vuelve a cifrar." },
+    { de: 0, a: 1, nombre: "Valor público de Florentino", texto: "Iba para Mou, pero se queda aquí." },
+    { de: 1, a: 2, nombre: "Valor público de Mallory", texto: "Mou cree que es el de Florentino." },
+    { de: 2, a: 1, nombre: "Valor público de Mou", texto: "Tampoco llega a Florentino." },
+    { de: 1, a: 0, nombre: "Valor público de Mallory", texto: "Florentino cree que es el de Mou." },
+    { de: 1, a: 1, nombre: "Tiene dos secretos", texto: "Uno con cada uno. Descifra, lee, cambia lo que quiera y vuelve a cifrar." },
   ]}
 />
 
-No ha resuelto ningún logaritmo, así que usar números más grandes no sirve de nada. Lo que hace
-falta es **firmar los valores públicos** con una clave que el otro lado pueda comprobar. Es lo que
-hace TLS con el certificado del servidor.
+Mallory no ha resuelto ningún logaritmo. Las matemáticas están perfectas, y por eso usar números más
+grandes no arregla nada. Lo que ha fallado es que nadie ha comprobado con quién hablaba.
 
-## Del secreto a las claves
+Se arregla **firmando los valores públicos** con una clave que el otro pueda comprobar. Tu navegador
+lo hace cada vez que abre una web: el servidor firma su parte del acuerdo con la clave de su
+certificado.
 
-El número acordado no se usa directamente, ni entero ni quedándose con los primeros bits. Pasa por
-una función que deriva claves, como HKDF, y salen varias: una para cada sentido y cada tarea. Así,
-un problema con una no arrastra a las demás.
+## Del número a las claves
 
-Si además cada conexión usa valores nuevos y después los borra, robar mañana la clave del servidor
-no permite descifrar lo que se grabó ayer. Es el **secreto hacia adelante**, y en TLS 1.3 es lo
-normal.
+Con el número acordado no se cifra directamente. Se pasa por una función, como HKDF, y de ahí salen
+varias claves: una para lo que envía Florentino, otra para lo que envía Mou, y las que hagan falta.
+Si una tiene un problema, las demás siguen bien.
 
-## ElGamal: la misma idea para cifrar
+Y hay otra ventaja muy buena. Si en cada conexión se inventan números nuevos y luego se borran, ya
+no queda nada que robar. Alguien puede estar grabando tus conexiones durante años y conseguir un día
+la clave del servidor. Pues no le sirve para leer lo que grabó. Se llama secreto hacia adelante, y
+en TLS 1.3 viene de serie.
 
-ElGamal convierte ese acuerdo en un cifrado. Quien envía inventa un exponente, calcula el secreto
-con la clave pública del destinatario y multiplica el mensaje por él. Ese secreto hace de máscara.
+## ElGamal, el pariente que cifra
 
-- El mismo mensaje da cada vez un resultado distinto, porque la máscara cambia.
-- Si se repite el exponente, se repite la máscara, y conocer un mensaje descubre el otro.
-- Se puede alterar: multiplicar el cifrado por dos multiplica el mensaje por dos. Hace falta
-  proteger la integridad aparte.
+ElGamal coge el mismo acuerdo y lo convierte en un cifrado. Quien envía se inventa un exponente,
+calcula el secreto con la clave pública del otro y multiplica el mensaje por él. Ese secreto hace de
+máscara, y como cada vez es distinta, el mismo mensaje nunca sale igual.
 
-<Aviso titulo="Lo que se usa hoy">
-  En las conexiones actuales verás X25519, que es Diffie-Hellman sobre una curva elíptica, y cada
-  vez más acompañado de ML-KEM para resistir a los ordenadores cuánticos.
+Tiene dos trampas, y las vas a ver en las cuentas. Si repites el exponente repites la máscara, y
+conocer un mensaje te da el otro. Y se puede manipular: si multiplico el cifrado por dos, tú
+descifras el doble. Si era un importe, imagínate.
+
+<Aviso titulo="El nombre que vas a ver tú">
+  Abre los detalles de seguridad de cualquier web y busca X25519. Es Diffie-Hellman sobre una curva
+  elíptica. Puede que al lado ponga ML-KEM, que se añade para cuando lleguen los ordenadores
+  cuánticos. Y no te extrañes si el certificado es RSA: X25519 acuerda el secreto y RSA firma el
+  acuerdo.
 </Aviso>
-
-<Pregunta texto="El certificado de una web tiene una clave RSA, pero el navegador dice que la conexión usa X25519. ¿Es un error?">
-  No. Cada pieza hace su trabajo: X25519 acuerda el secreto y la clave RSA del certificado firma el
-  acuerdo, para que sepas que lo has hecho con esa web y no con un intermediario.
-</Pregunta>

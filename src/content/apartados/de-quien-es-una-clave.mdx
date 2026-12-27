@@ -1,7 +1,7 @@
 ---
 titulo: ¿De quién es esta clave?
 remate: esta clave?
-resumen: Una PKI existe para responder a esta pregunta. Quién hace cada cosa y en qué orden.
+resumen: Una PKI existe para responder a esta pregunta. Vamos a ver quién hace cada cosa.
 orden: 11
 tema: certificados
 practicas: [quien-hace-que, crea-tu-ca]
@@ -11,24 +11,24 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Una clave pública es un número y no lleva nombre. Si alguien te da la suya diciendo que es la de tu
-banco, cifrarás para esa persona y todo parecerá correcto. No falla la criptografía, falla saber de
-quién es la clave.
+Si te doy una clave pública y te digo que es la de tu banco, ¿por qué ibas a creerme? Piénsalo un
+momento. Si es la mía, vas a cifrar todo perfectamente y lo voy a leer yo. No habrá fallado ningún
+algoritmo.
 
-Entre dos personas se arregla comparando la huella por teléfono. Entre millones, no. La solución es
-que alguien de confianza lo compruebe y firme el resultado: **un certificado**.
+Con un amigo lo arreglas llamándole y leyendo la huella por teléfono. Con todas las webs que
+visitas, no. Hace falta alguien de quien ya nos fiemos, que lo compruebe por nosotros y lo deje
+firmado. Ese papel firmado es **el certificado**.
 
-## Quién participa
+## La oficina de certificados
 
-- **Titular:** la persona, la web o el equipo que quiere el certificado. Crea sus claves y guarda la
-  privada.
-- **Autoridad de registro (RA):** comprueba que quien solicita es quien dice ser.
-- **Autoridad de certificación (CA):** firma el certificado con su propia clave.
-- **Repositorio:** publica los certificados y la lista de los anulados.
-- **Quien se fía:** tu navegador, por ejemplo, que comprueba todo antes de seguir.
+Imagina una oficina con varias ventanillas. Tú llegas con tu clave pública y quieres salir con un
+certificado.
 
-Son papeles, no edificios. La RA y la CA suelen ser de la misma empresa, y en una web normal la RA
-es un programa que comprueba que controlas el dominio.
+En la primera está la **autoridad de registro**, la RA. Mira quién eres y si te corresponde lo que
+pides. No firma nada. En la segunda está la **autoridad de certificación**, la CA. Si la RA le dice
+que adelante, firma. Hay también un tablón, el **repositorio**, donde se cuelgan los certificados y
+la lista de los anulados. Y fuera está **quien se fía**: tu navegador, que no te conoce de nada y va
+a decidir mirando ese papel.
 
 <Conversacion
   titulo="Del nombre al certificado"
@@ -43,27 +43,36 @@ es un programa que comprueba que controlas el dominio.
   ]}
 />
 
-## Qué demuestra la firma de la solicitud
+En la vida real no hay ventanillas. En una web normal, la RA es un programa que comprueba que
+controlas el dominio, y suele ser de la misma empresa que la CA. Pero los papeles son esos, y
+conviene no mezclarlos.
 
-La CSR va firmada con la clave privada del titular. Eso demuestra que la tiene, y nada más. Los
-datos que lleva los ha escrito quien solicita, y puede haber puesto cualquier cosa: otro dominio, o
-que quiere ser una CA. **La CA decide qué copia y qué descarta.**
+Vuelve al paso 4. Si la RA aprueba a quien no debe, ¿lo arregla la firma de la CA? No. Tendrás una
+mentira perfectamente firmada.
 
-<Aviso titulo="La CA no necesita tu clave privada">
-  Nunca. La única clave privada que guarda una CA es la suya. Si alguien te la pide para «generarte
-  el certificado», esa persona podrá hacerse pasar por ti.
+## Pedir no es que te lo den
+
+La solicitud, la CSR, va firmada con la clave privada de quien pide. Eso demuestra que tiene la
+clave. Ya está. Lo demás lo ha escrito él, y puede haber puesto lo que quiera: el dominio de otro, o
+que quiere ser una CA.
+
+Así que la CA no copia y pega. Decide qué acepta y qué tira. En el laboratorio de la solicitud
+tramposa vas a ver qué pasa si no lo hace.
+
+<Aviso titulo="Nadie necesita tu clave privada para hacerte un certificado">
+  Si alguien te la pide, o se ofrece a crearla por ti, quédate con que esa persona va a poder
+  hacerse pasar por ti. La única clave privada que guarda una CA es la suya.
 </Aviso>
 
-## Cuánto se comprueba
+## ¿Hay certificados mejores que otros?
 
-| Tipo | Qué se comprueba | Lo que ves en el navegador |
-| --- | --- | --- |
-| DV, dominio | Que controlas el dominio | Lo mismo |
-| OV, organización | Además, que la empresa existe | Lo mismo |
-| EV, extendida | Además, documentación legal | Lo mismo |
+Verás tres siglas. En los DV solo se comprueba que controlas el dominio. En los OV, además, que la
+empresa existe. En los EV se pide documentación legal. ¿Y qué diferencia ve quien entra en la web?
+Ninguna. Cifran igual y el candado es el mismo.
 
-Los tres cifran igual. Y los tres dicen con quién hablas, no si es de fiar: un estafador puede tener
-un certificado correcto para su propio dominio.
+Lo que sí tienen en común es lo que no dicen. Una web falsa puede tener un certificado válido,
+siempre que sea para su propio dominio. Lee bien la dirección: `tubanco-acceso.example` no es
+`tubanco.example`.
 
 ## Hazlo en tu terminal
 
@@ -73,10 +82,11 @@ openssl req -new -key web.key -subj "/CN=tienda.example" -addext "subjectAltName
 openssl req -in web.csr -noout -text -verify
 ```
 
-Busca tu clave pública en la respuesta. La privada no aparece.
+Busca tu clave pública en lo que sale. Ahora busca la privada. No está, ¿verdad? Pues eso es lo que
+envías a la CA.
 
-<Pregunta texto="Copias el certificado de un banco, que es público, y lo pones en tu servidor. ¿Puedes hacerte pasar por él?">
-  No. Al conectarse, el navegador pide una firma hecha con la clave privada que va con ese
-  certificado, y no la tienes. El certificado dice de quién es la clave, y la firma demuestra que
-  está delante.
+<Pregunta texto="El certificado de un banco es público. Lo copias y lo pones en tu servidor. ¿Puedes hacerte pasar por él?">
+  No. Cuando alguien se conecte, su navegador te va a pedir una firma hecha con la clave privada que
+  va con ese certificado, y esa no la has copiado. El certificado dice de quién es la clave. La
+  firma demuestra que quien la tiene está ahí en ese momento.
 </Pregunta>

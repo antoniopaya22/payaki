@@ -1,7 +1,7 @@
 ---
 titulo: Firmar documentos y programas
 remate: y programas
-resumen: Qué hay que comprobar además de la firma, y cómo hacer que valga dentro de diez años.
+resumen: Qué hay que mirar además de la firma, y cómo hacer que valga dentro de diez años.
 orden: 20
 tema: uso
 practicas: [cinco-contratos, un-programa-que-durara]
@@ -11,35 +11,30 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Que una firma cuadre es solo la primera pregunta. Para aceptar un contrato o instalar un programa
-hay que responder a cinco:
+Te llega un contrato firmado, lo pasas por el programa y sale en verde. ¿Lo aceptas?
 
-1. **¿Cuadra la firma** con este documento? Si no, ha cambiado algo.
-2. **¿De quién es** el certificado, y es la persona que esperaba?
-3. **¿Quién responde** de ese certificado, y me fío?
-4. **¿Podía usarse para esto?** Un certificado de web no sirve para firmar contratos.
-5. **¿Era bueno cuando firmó?** Ni caducado ni anulado en ese momento.
+Todavía no. Ese verde dice que la firma cuadra con el documento, y nada más. Te quedan cuatro
+preguntas. ¿De quién es el certificado, y es quien esperabas? ¿Quién responde de ese certificado, y
+te fías? ¿Servía para firmar contratos, o es el de una web? ¿Y era bueno el día que se firmó?
 
-La primera es matemática, y un programa la contesta con sí o no. Las otras cuatro son las que se
-suelen olvidar.
+La primera es matemática y la contesta el programa. Las otras cuatro son las que se olvidan, y son
+las que vas a trabajar en el laboratorio.
 
-<Aviso titulo="Un garabato no es una firma digital">
-  Pegar en un PDF la imagen de tu firma no protege nada. Se copia de un documento a otro y no cambia
-  si alguien toca el texto.
+<Aviso titulo="El garabato no cuenta">
+  Pegar en un PDF la foto de tu firma no protege nada. Se copia de un documento a otro, y si alguien
+  cambia el precio ahí sigue el garabato, tan contento.
 </Aviso>
 
-## Dónde va la firma
+La firma puede ir metida en el propio documento, como en un PDF. Puede ir en un archivo aparte, que
+es lo normal en los paquetes de programas. O puede envolver al documento. Verás nombres como PAdES o
+CAdES, que son los formatos pensados para que aguanten muchos años.
 
-- **Dentro del documento.** Un PDF firmado lleva la firma y el certificado, y el lector los
-  comprueba al abrirlo. El formato para que dure se llama PAdES.
-- **En un archivo aparte.** Sirve para cualquier cosa. Es lo normal en paquetes de programas.
-- **Envolviéndolo.** El documento va dentro de la firma, como en CAdES.
+## ¿Y quién dice qué día era?
 
-## El problema del tiempo
+La fecha la escribe quien firma. Imagina que a alguien le anulan el certificado en mayo, y en junio
+firma algo y le pone fecha de febrero. ¿Cómo lo pillas?
 
-La fecha de una firma la pone quien firma, y puede mentir. Si el certificado caduca o se anula, hace
-falta demostrar que la firma es de antes. Lo resuelve un tercero, la **autoridad de sellado de
-tiempo**:
+Hace falta alguien de fuera que diga qué hora era. Se llama autoridad de sellado de tiempo:
 
 <Conversacion
   titulo="Un sello de tiempo"
@@ -52,19 +47,22 @@ tiempo**:
   ]}
 />
 
-Que un certificado haya caducado no estropea lo que se firmó antes. Tampoco lo estropea,
-por sí solo, que se anule después. Lo que se pierde, sin sello, es la forma de demostrar que fue antes. El sello, por su
-parte, solo dice que el documento existía a esa hora, no quién lo escribió. Para plazos muy largos
-se añade otro sello de vez en cuando, antes de que envejezcan los algoritmos del anterior.
+Con el sello, que el certificado caduque después da igual: se firmó cuando valía y se puede
+demostrar. Sin él, lo firmado no se estropea, pero te quedas sin la prueba.
 
-## Firmar programas
+El sello tampoco es magia. Dice que eso existía a esa hora, no quién lo escribió. Y si tiene que
+aguantar veinte años, se le va poniendo otro encima antes de que se queden viejos los algoritmos del
+anterior.
 
-Windows, macOS, Android y los gestores de paquetes comprueban quién ha firmado lo que instalas. La
-firma dice **de quién es** y que **nadie lo ha tocado**. No dice que sea bueno: hay virus firmados
-con certificados robados o comprados.
+## Con los programas, igual
 
-Por eso esa clave se guarda en un HSM, se usa desde un sistema aparte y no desde el portátil de
-nadie. Quien la consiga puede repartir una actualización falsa a todos tus usuarios.
+Windows, macOS, Android y los gestores de paquetes miran quién ha firmado lo que instalas. Te dicen
+de quién es y que no lo ha tocado nadie por el camino. ¿Te dicen que sea bueno? No. Hay virus
+firmados con certificados robados, y también con certificados comprados.
+
+Y ahora piensa en esa clave desde el otro lado. Quien la consiga puede mandar una actualización a
+todos tus usuarios, y se la van a instalar. No la tengas en el portátil de nadie. Va en un HSM y se
+usa desde un sistema aparte.
 
 ## Hazlo en tu terminal
 
@@ -76,8 +74,9 @@ openssl cms -sign -in trato.txt -signer ana.pem -inkey ana.key -outform PEM -out
 openssl cms -verify -content trato.txt -in trato.p7s -inform PEM -CAfile ana.pem -purpose any
 ```
 
+Cambia los 200 euros por 20 y vuelve a verificar.
+
 <Pregunta texto="A Ana le roban la clave en mayo y anula el certificado. ¿Qué pasa con los contratos que firmó en febrero?">
-  Depende de las pruebas. Los que tengan un sello de tiempo de febrero siguen valiendo. De los demás
-  no se puede saber si los firmó ella entonces o el ladrón después con la fecha cambiada, y habrá
-  que mirarlos uno a uno.
+  Los que tengan un sello de tiempo de febrero, bien. Los demás, a saber: pudo firmarlos ella en
+  febrero o el ladrón en mayo poniendo otra fecha. Tocará mirarlos uno a uno y buscar otras pruebas.
 </Pregunta>

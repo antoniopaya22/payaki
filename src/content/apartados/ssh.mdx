@@ -1,7 +1,7 @@
 ---
 titulo: Entrar en un servidor con SSH
 remate: con SSH
-resumen: Dos identidades, dos archivos y una pregunta que casi todo el mundo contesta sin leer.
+resumen: Dos archivos que se confunden y una pregunta que casi todo el mundo contesta sin leer.
 orden: 22
 tema: identidad
 practicas: [entra-por-ssh, tuneles-ssh]
@@ -11,8 +11,24 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-SSH sirve para manejar un equipo a distancia por un canal cifrado. Hay dos comprobaciones, una en
-cada sentido: que el servidor es el tuyo y que tú puedes entrar.
+Seguro que esto te suena:
+
+```text
+The authenticity of host 'servidor.example' can't be established.
+ED25519 key fingerprint is SHA256:Wm3x…
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+```
+
+¿Qué haces? Escribir `yes` y seguir. Lo hacemos todos. Pues SSH te estaba preguntando lo más
+importante de toda la conexión.
+
+En una web, quién es el servidor te lo dice una CA. Aquí no hay CA. SSH te enseña la huella de la
+clave y te pregunta a ti si es la buena. La forma de contestar bien es pedir esa huella por otro
+lado, a quien lleva el servidor, y pegarla ahí mismo en lugar del `yes`. Ya la compara SSH.
+
+A partir de la primera vez se acuerda, y si un día cambia te avisa a gritos: `REMOTE HOST
+IDENTIFICATION HAS CHANGED`. Puede que hayan reinstalado el servidor. O puede que no. Pregunta antes
+de borrar la línea.
 
 <Conversacion
   titulo="Una entrada con clave"
@@ -27,57 +43,52 @@ cada sentido: que el servidor es el tuyo y que tú puedes entrar.
   ]}
 />
 
-## Dos archivos que se confunden
+## Dos archivos, dos preguntas
 
-| Archivo | `known_hosts` | `authorized_keys` |
-| --- | --- | --- |
-| Está en | Tu equipo | La cuenta del servidor |
-| Guarda | Claves de servidores | Claves públicas de personas |
-| Responde a | ¿Es este mi servidor? | ¿Puede entrar esta persona? |
+`known_hosts` está en **tu equipo** y guarda claves de servidores. Contesta a «¿es este mi
+servidor?».
 
-## La pregunta de la primera vez
+`authorized_keys` está en **el servidor**, en la cuenta a la que entras, y guarda claves públicas de
+personas. Contesta a «¿puede entrar esta persona?».
 
-```text
-The authenticity of host 'servidor.example' can't be established.
-ED25519 key fingerprint is SHA256:Wm3x…
-Are you sure you want to continue connecting (yes/no/[fingerprint])?
-```
+Si te lías, piensa en dónde está cada uno y a quién le interesa la respuesta.
 
-Si contestas `yes` sin mirar, confías en quien haya respondido. A partir de ahí SSH avisará si la
-clave cambia, pero no puede saber si la primera ya era falsa. Pide la huella por otra vía, a quien
-administra el servidor, y pégala ahí mismo: SSH la compara por ti.
+## Se va alguien del equipo
 
-Si algún día aparece `REMOTE HOST IDENTIFICATION HAS CHANGED`, no borres la línea para salir del
-paso. Pregunta antes si han reinstalado el servidor.
+Mou se marcha y devuelve el portátil. Borras su clave privada del disco. ¿Ya no puede entrar?
 
-<Aviso titulo="Con muchos servidores, certificados">
-  SSH también tiene certificados, con un formato propio que no es X.509. Una CA firma las claves de
-  servidores y personas, y ya no hay que repartir listas. Además caducan: un acceso de ocho horas se
-  retira solo.
+Puede tener una copia en casa. El permiso no estaba en el portátil, está en el servidor, en su línea
+de `authorized_keys`. Esa es la que hay que quitar, y en todos los servidores donde esté. Si no
+tienes apuntado dónde están las claves y de quién es cada una, te espera una tarde larga. Y si
+entrabais todos con la misma cuenta, ni eso.
+
+<Aviso titulo="Con muchos servidores hay algo mejor">
+  SSH también tiene certificados, aunque con un formato suyo, no X.509. Una CA firma las claves y
+  dejas de repartir listas. Y caducan: das un acceso de ocho horas y se retira solo.
 </Aviso>
 
-## Retirar un acceso
-
-Borrar la clave del portátil no quita nada: puede haber copias. El permiso está en el servidor, en
-la línea de `authorized_keys`. Por eso hace falta saber qué claves hay, de quién son y hasta cuándo.
-Y por eso las cuentas compartidas son mala idea: no se sabe quién entró.
-
-Tu clave privada, siempre con contraseña. Para no escribirla cada vez está el agente. No lo reenvíes
-a un servidor del que no te fíes: quien lo administre podría usar tus claves mientras estés
-conectado.
+Tu clave privada, siempre con contraseña. Para no escribirla cincuenta veces al día está el agente,
+que la guarda abierta mientras trabajas. No lo reenvíes a un servidor del que no te fíes, porque
+quien lo administre podría usar tus claves mientras estás conectado.
 
 ## Túneles
 
-- `ssh -L 5433:base:5432 servidor` abre un puerto **en tu equipo** que lleva a `base` a través del
-  servidor.
-- `ssh -R 8080:localhost:3000 servidor` abre un puerto **en el servidor** que lleva a tu equipo.
-- `ssh -D 1080 servidor` convierte al servidor en intermediario para cualquier destino.
+Por ese canal puede ir más de una cosa. Tienes una base de datos a la que solo llega el servidor, y
+quieres verla desde tu casa:
 
-El cifrado cubre el tramo entre tu equipo y el servidor. De ahí al destino, la conexión va como
-fuera a ir.
+```bash
+ssh -L 5433:base:5432 servidor
+```
 
-<Pregunta texto="Alguien propone cambiar el puerto 22 por el 2222 y dejar la entrada con contraseña. ¿Qué gana?">
-  Menos ruido en los registros, porque los robots prueban el 22. No gana seguridad: quien mire el
-  servidor encontrará el puerto en segundos y podrá probar contraseñas igual. Lo que cambia las
-  cosas es entrar solo con clave.
+Abre el puerto 5433 **en tu equipo**, y lo que entre ahí sale por el servidor hacia `base`. Con `-R`
+es al revés: el puerto se abre en el servidor y lleva hasta ti. Y con `-D 1080` el servidor te hace
+de intermediario para ir a cualquier parte.
+
+Ojo, porque el cifrado llega hasta el servidor. De ahí a la base de datos, la conexión va como fuera
+a ir.
+
+<Pregunta texto="«He cambiado el puerto 22 por el 2222, así que puedo dejar la entrada con contraseña». ¿Qué ha ganado?">
+  Silencio. Los robots prueban el 22, así que verá menos intentos en el registro. Pero quien mire el
+  servidor encuentra el puerto en segundos y se pone a probar contraseñas igual. Lo que sí cambia
+  las cosas es entrar solo con clave.
 </Pregunta>
