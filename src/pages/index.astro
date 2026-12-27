@@ -14,30 +14,30 @@ const [primera] = paradas;
 ---
 
 <Base
-  titulo="PayaKI: entiende la PKI rompiéndola"
-  descripcion="Monta tu propia PKI en el navegador, con una terminal y OpenSSL de verdad. Luego rómpela, arréglala y entiende por qué pasa."
+  titulo="PayaKI: aprende PKI en la práctica"
+  descripcion="Crea tu propia infraestructura de clave pública en el navegador, con una terminal y OpenSSL, y aprende a detectar y corregir sus fallos."
 >
   <script type="application/json" id="recorrido" set:html={JSON.stringify({ paradas, piezas, retos: ruta("retos/") }).replaceAll("<", "\\u003c")} />
 
   <div class="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-9 px-5 pt-6 md:px-8 md:pt-10 lg:grid-cols-[1fr_1.12fr] lg:grid-rows-[1fr_auto] lg:gap-y-0">
     <div>
       <div data-si-nuevo>
-        <h1 class="text-[clamp(2.7rem,7vw,4.4rem)] leading-none tracking-[-0.04em]">Entiende la PKI <em>rompiéndola.</em></h1>
-        <p class="mt-5 max-w-[30rem] text-xl leading-normal text-suave">
-          Vas a montar la tuya pieza a pieza, con una terminal de verdad y sin instalar nada. Y cuando funcione, la
-          rompemos.
+        <h1 class="letra-portada">Aprende PKI <em>en la práctica</em></h1>
+        <p class="mt-5 max-w-[30rem] letra-entrada text-suave">
+          Crea tu propia infraestructura de clave pública paso a paso, con una terminal en el navegador. Después, aprende
+          a detectar y corregir sus fallos.
         </p>
         <div class="mt-7 flex flex-wrap gap-3">
           <a class="boton" href={primera.destino}>Empezar</a>
-          <a class="boton boton-2" href={ruta("retos/")}>Prefiero ir a los retos</a>
+          <a class="boton boton-2" href={ruta("retos/")}>Ver los retos</a>
         </div>
-        <p class="mt-3 text-suave">No hace falta registrarse. Lo que hagas se guarda en este navegador.</p>
+        <p class="mt-3 text-suave">No necesitas registrarte. Tu avance se guarda en este navegador.</p>
       </div>
 
       <div data-si-empezado class="min-h-80">
-        <h1 class="text-[clamp(2.7rem,7vw,4.4rem)] leading-none tracking-[-0.04em]"><span data-dice>Te falta</span> <em data-falta class="block">&nbsp;</em></h1>
-        <p data-texto class="mt-5 max-w-[30rem] text-xl leading-normal text-suave"></p>
-        <a data-seguir class="boton mt-7 max-sm:w-full" href={ruta("temas/")}>Seguir</a>
+        <h1 class="letra-portada"><span data-dice class="block letra-seccion text-suave">Tu siguiente pieza</span> <em data-falta class="mt-1.5 block">&nbsp;</em></h1>
+        <p data-texto class="mt-5 max-w-[30rem] letra-entrada text-suave"></p>
+        <a data-seguir class="boton mt-7 max-sm:w-full" href={ruta("temas/")}>Continuar</a>
         <p data-lo-siguiente class="mt-3 text-suave"></p>
       </div>
     </div>
@@ -45,9 +45,9 @@ const [primera] = paradas;
     <div class="lg:row-span-2"><ArbolPki /></div>
 
     <section data-atraganta hidden aria-labelledby="atraganta" class="self-start rounded-3xl lg:mt-9 bg-tarjeta px-6 py-5">
-      <h2 id="atraganta" class="text-2xl">Esto se te atraganta</h2>
+      <h2 id="atraganta" class="letra-tarjeta">Fichas por repasar</h2>
       <ul class="mt-3 grid gap-2"></ul>
-      <p class="mt-3.5"><a class="enlace" href={ruta("repaso/")}>Repasar solo eso</a></p>
+      <p class="mt-3.5"><a class="enlace" href={ruta("repaso/")}>Repasarlas</a></p>
     </section>
   </div>
 
@@ -70,19 +70,19 @@ const [primera] = paradas;
   <section class="mx-auto max-w-6xl px-5 pt-20 md:px-8 md:pt-28">
     <RetoEnGrande />
     <p class="mt-4 px-1 text-lg text-suave">
-      Hay {retos.length} retos como este, sin pasos y con pistas por si te atascas. <a class="enlace" href={ruta("retos/")}>Verlos todos</a>
+      Hay {retos.length} retos como este, sin instrucciones y con pistas opcionales. <a class="enlace" href={ruta("retos/")}>Ver todos</a>
     </p>
   </section>
 
   <section class="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
     <div class="sobre-bloque grid items-center gap-8 rounded-3xl bg-bloque p-5 text-white sm:p-10 lg:grid-cols-[1fr_1.35fr] lg:gap-12 lg:p-14">
       <div class="max-lg:px-1 max-lg:pt-3">
-        <h2 class="text-4xl md:text-5xl">Cambia una letra <em class="text-lima!">y mira</em></h2>
+        <h2 class="letra-seccion">Un cambio mínimo, <em class="text-lima!">otra huella</em></h2>
         <p class="mt-4 text-lg text-white/80">
-          Pon una mayúscula donde no la había. Así se nota que alguien ha tocado un documento.
+          Modifica una sola letra y la huella cambia por completo. Así se detecta que un documento se ha alterado.
         </p>
         <a class="mt-6 inline-block rounded-md font-semibold text-lima underline underline-offset-4" href={ruta("temas/huella-de-un-documento/")}>
-          Por qué cambia todo
+          Cómo funciona una huella
         </a>
       </div>
       <Huella />
@@ -104,26 +104,26 @@ const [primera] = paradas;
   function pinta() {
     const hechas = piezas.filter(({ id }) => estado(parada(id)) === "hecho");
     const falta = piezas.find((p) => !hechas.includes(p));
-    uno("[data-dice]").textContent = falta ? "Te falta" : "Ya la tienes";
-    uno("[data-falta]").textContent = falta?.falta ?? "entera.";
-    uno("[data-texto]").textContent = falta?.texto ?? "Las nueve piezas. Pues ahora toca defenderla: en los retos hay unas cuantas rotas.";
+    uno("[data-dice]").textContent = falta ? "Tu siguiente pieza" : "Tu PKI";
+    uno("[data-falta]").textContent = falta?.entera ?? "está completa";
+    uno("[data-texto]").textContent = falta?.texto ?? "Has montado las nueve piezas. En los retos encontrarás otras con fallos que hay que localizar y corregir.";
     if (hechas.length) uno("[data-cuantas-piezas]").textContent = `${hechas.length} de ${piezas.length} piezas`;
 
     const toca = siguiente(paradas);
     const seguir = uno<HTMLAnchorElement>("[data-seguir]");
     seguir.href = toca?.destino ?? retos;
     const aMedias = toca?.tipo === "Terminal" && estado(toca) === "medias";
-    seguir.textContent = aMedias ? `Seguir por el paso ${pasos(toca) + 1}` : toca ? "Seguir" : "Ir a los retos";
+    seguir.textContent = aMedias ? `Continuar en el paso ${pasos(toca) + 1}` : toca ? "Continuar" : "Ver los retos";
     uno("[data-lo-siguiente]").textContent = !toca
-      ? "Has hecho todo el recorrido."
+      ? "Has completado todo el recorrido."
       : aMedias
-        ? `Es «${toca.titulo}». Tus archivos están como los dejaste.`
-        : `Lo siguiente es «${toca.titulo}», unos ${toca.minutos} minutos.`;
+        ? `${toca.titulo}. Tus archivos se han conservado.`
+        : `${toca.titulo}, unos ${toca.minutos} minutos.`;
 
     for (const pieza of document.querySelectorAll<HTMLElement>("[data-pieza]")) {
       const suya = parada(pieza.dataset.pieza!);
       const como = estado(suya);
-      pieza.querySelector("[data-como-va]")!.textContent = como === "hecho" ? "la tienes" : como ? `paso ${pasos(suya) + 1} de ${suya.total}` : "sin empezar";
+      pieza.querySelector("[data-como-va]")!.textContent = como === "hecho" ? "completada" : como ? `paso ${pasos(suya) + 1} de ${suya.total}` : "sin empezar";
     }
 
     for (const barra of document.querySelectorAll<HTMLProgressElement>("[data-tema]")) {

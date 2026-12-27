@@ -1,7 +1,7 @@
 ---
-titulo: Acordar un secreto a la vista de todos
-remate: a la vista de todos
-resumen: Dos personas llegan al mismo número aunque alguien lo esté escuchando todo.
+titulo: Acuerdo de claves con Diffie-Hellman
+remate: con Diffie-Hellman
+resumen: Dos personas obtienen el mismo secreto aunque un tercero observe toda la comunicación.
 orden: 7
 tema: algoritmos
 practicas: [diffie-hellman, elgamal, alguien-en-medio]
@@ -11,73 +11,71 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Cuenta from "../../components/Cuenta.astro";
 
-Florentino y Mou tienen que acordar una clave secreta. El problema es que solo pueden hablar a
-gritos, en una sala llena de periodistas. ¿Pueden hacerlo sin que nadie más se entere de la clave?
+Ana y Bruno necesitan acordar una clave secreta, pero solo disponen de un canal que otras personas
+pueden escuchar. En 1976, Whitfield Diffie y Martin Hellman publicaron un método para conseguirlo.
 
-Parece imposible, y durante siglos lo pareció. En 1976, Whitfield Diffie y Martin Hellman explicaron
-cómo.
-
-El truco es una operación que se hace en un momento y no hay quien la deshaga. Elevar un número y
-quedarte con el resto es rápido. Averiguar a qué lo habías elevado, viendo solo el resto, con
-números grandes no se sabe hacer. Se llama logaritmo discreto. Hazlo tú con números pequeños:
+Se basa en una operación fácil de calcular y muy difícil de invertir. Elevar un número y obtener el
+resto de una división es rápido; averiguar el exponente a partir de ese resto no lo es, si los
+números son suficientemente grandes. Es el problema del logaritmo discreto. Puedes comprobarlo con
+números pequeños:
 
 <Cuenta id="diffie-hellman" />
 
-Repasa qué han oído los periodistas: *p*, *g* y los dos números enviados. Con eso no llegan. Y
-fíjate en que el secreto no lo ha dicho nadie en voz alta. Cada uno lo ha calculado en su cabeza y
-les ha salido lo mismo.
+Quien observe la comunicación conoce *p*, *g* y los dos valores enviados, pero no puede deducir el
+secreto. Este nunca se transmite: cada parte lo calcula por su cuenta y ambas obtienen el mismo
+resultado.
 
-El tamaño cuenta, claro. Con primos de 1024 bits ya no estamos tranquilos, porque se cree que un
-Estado podría con ellos. Como mínimo 2048, y si tiene que durar, 3072 o una curva elíptica.
+El tamaño de los números es determinante. Los primos de 1024 bits ya no se consideran seguros, porque
+se estima que un Estado podría abordarlos. Se recomiendan 2048 bits como mínimo y, para una
+protección prolongada, 3072 bits o una curva elíptica.
 
-## ¿Y si el periodista se mete en medio?
+## El ataque de intermediario
 
-Hasta ahora solo escuchaba. Ahora imagina que Mallory puede coger los mensajes antes de que lleguen
-y cambiarlos. Avanza y fíjate en qué cree cada uno:
+Diffie-Hellman protege frente a quien se limita a escuchar. Si un atacante puede además interceptar y
+sustituir los mensajes, la situación cambia:
 
 <Conversacion
-  titulo="Mallory en medio"
-  quienes={["Florentino", "Mallory", "Mou"]}
+  titulo="Un intermediario entre Ana y Bruno"
+  quienes={["Ana", "Mallory", "Bruno"]}
   mensajes={[
-    { de: 0, a: 1, nombre: "Valor público de Florentino", texto: "Iba para Mou, pero se queda aquí." },
-    { de: 1, a: 2, nombre: "Valor público de Mallory", texto: "Mou cree que es el de Florentino." },
-    { de: 2, a: 1, nombre: "Valor público de Mou", texto: "Tampoco llega a Florentino." },
-    { de: 1, a: 0, nombre: "Valor público de Mallory", texto: "Florentino cree que es el de Mou." },
-    { de: 1, a: 1, nombre: "Tiene dos secretos", texto: "Uno con cada uno. Descifra, lee, cambia lo que quiera y vuelve a cifrar." },
+    { de: 0, a: 1, nombre: "Valor público de Ana", texto: "Iba dirigido a Bruno, pero Mallory lo retiene." },
+    { de: 1, a: 2, nombre: "Valor público de Mallory", texto: "Bruno cree que procede de Ana." },
+    { de: 2, a: 1, nombre: "Valor público de Bruno", texto: "Tampoco llega a Ana." },
+    { de: 1, a: 0, nombre: "Valor público de Mallory", texto: "Ana cree que procede de Bruno." },
+    { de: 1, a: 1, nombre: "Dispone de dos secretos", texto: "Uno con cada parte. Puede descifrar, leer, modificar y volver a cifrar todos los mensajes." },
   ]}
 />
 
-Mallory no ha resuelto ningún logaritmo. Las matemáticas están perfectas, y por eso usar números más
-grandes no arregla nada. Lo que ha fallado es que nadie ha comprobado con quién hablaba.
+Mallory no ha resuelto ningún logaritmo discreto, por lo que utilizar números más grandes no lo
+evitaría. El fallo es que ninguna de las partes ha comprobado con quién estaba acordando la clave.
 
-Se arregla **firmando los valores públicos** con una clave que el otro pueda comprobar. Tu navegador
-lo hace cada vez que abre una web: el servidor firma su parte del acuerdo con la clave de su
+La solución es **firmar los valores públicos** con una clave que la otra parte pueda verificar. Es lo
+que ocurre en cada conexión HTTPS: el servidor firma su parte del acuerdo con la clave de su
 certificado.
 
-## Del número a las claves
+## Del secreto a las claves
 
-Con el número acordado no se cifra directamente. Se pasa por una función, como HKDF, y de ahí salen
-varias claves: una para lo que envía Florentino, otra para lo que envía Mou, y las que hagan falta.
-Si una tiene un problema, las demás siguen bien.
+El secreto acordado no se utiliza directamente para cifrar. Se procesa con una función de derivación,
+como HKDF, de la que se obtienen varias claves independientes: una para cada sentido de la
+comunicación y las que requiera el protocolo.
 
-Y hay otra ventaja muy buena. Si en cada conexión se inventan números nuevos y luego se borran, ya
-no queda nada que robar. Alguien puede estar grabando tus conexiones durante años y conseguir un día
-la clave del servidor. Pues no le sirve para leer lo que grabó. Se llama secreto hacia adelante, y
-en TLS 1.3 viene de serie.
+Si en cada conexión se generan valores nuevos y se eliminan al terminar, no queda ninguna clave que
+permita descifrar comunicaciones anteriores. Aunque alguien haya grabado el tráfico durante años y
+obtenga después la clave privada del servidor, no podrá leerlo. Esta propiedad se llama **secreto
+hacia adelante** y es obligatoria en los acuerdos de clave con certificado de TLS 1.3.
 
-## ElGamal, el pariente que cifra
+## ElGamal
 
-ElGamal coge el mismo acuerdo y lo convierte en un cifrado. Quien envía se inventa un exponente,
-calcula el secreto con la clave pública del otro y multiplica el mensaje por él. Ese secreto hace de
-máscara, y como cada vez es distinta, el mismo mensaje nunca sale igual.
+ElGamal convierte el mismo acuerdo en un sistema de cifrado. Quien envía elige un exponente
+aleatorio, calcula el secreto con la clave pública del destinatario y multiplica el mensaje por ese
+valor. Como el exponente cambia en cada envío, el mismo mensaje nunca produce el mismo resultado.
 
-Tiene dos trampas, y las vas a ver en las cuentas. Si repites el exponente repites la máscara, y
-conocer un mensaje te da el otro. Y se puede manipular: si multiplico el cifrado por dos, tú
-descifras el doble. Si era un importe, imagínate.
+Tiene dos limitaciones que se trabajan en los ejercicios. Si se repite el exponente, conocer un
+mensaje permite obtener el otro. Y el cifrado es maleable: si alguien multiplica el texto cifrado por
+dos, el destinatario obtendrá el doble del valor original.
 
-<Aviso titulo="El nombre que vas a ver tú">
-  Abre los detalles de seguridad de cualquier web y busca X25519. Es Diffie-Hellman sobre una curva
-  elíptica. Puede que al lado ponga ML-KEM, que se añade para cuando lleguen los ordenadores
-  cuánticos. Y no te extrañes si el certificado es RSA: X25519 acuerda el secreto y RSA firma el
-  acuerdo.
+<Aviso titulo="Diffie-Hellman en tu navegador">
+  En los detalles de seguridad de una web suele aparecer X25519, que es Diffie-Hellman sobre una
+  curva elíptica. A veces se combina con ML-KEM, para resistir a los ordenadores cuánticos. Es
+  compatible con un certificado RSA: X25519 acuerda el secreto y RSA firma el acuerdo.
 </Aviso>

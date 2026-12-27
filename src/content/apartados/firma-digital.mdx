@@ -1,7 +1,7 @@
 ---
 titulo: La firma digital
 remate: digital
-resumen: Para saber quién responde de un documento, y que no lo pueda negar.
+resumen: Permite comprobar quién responde de un documento y que nadie lo ha modificado.
 orden: 5
 tema: mensaje
 practicas: [firma-un-documento]
@@ -11,47 +11,42 @@ import Aviso from "../../components/Aviso.astro";
 import Claves from "../../components/Claves.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Te llega un contrato por correo. Pone que lo manda Florentino y trae su huella SHA-256, que cuadra.
-¿Es de Florentino? Ni idea. La huella la calcula cualquiera, también quien se haya inventado el
-contrato.
+Un contrato recibido por correo puede incluir su huella SHA-256, y esa huella puede coincidir. Aun
+así, no demuestra quién lo envía: cualquiera puede calcular una huella, también quien haya
+falsificado el contrato.
 
-Nos falta algo que solo pueda hacer Florentino y que los demás podamos comprobar. Eso es una firma
-digital.
+Se necesita algo que solo pueda generar el autor y que los demás puedan comprobar. Esa es la función
+de la firma digital.
 
 <Claves />
 
-Se hace en tres pasos. Se calcula la huella del documento. Con esa huella y la clave privada sale la
-firma, que se envía al lado. Y quien lo recibe coge el documento, la firma y la clave pública, y
-comprueba que las tres cosas encajan. Si alguien cambia una coma del contrato, ya no encajan.
+El proceso tiene tres pasos:
 
-Tener la clave pública no te sirve para firmar, y de ella tampoco sale la privada. Por eso se puede
-repartir sin miedo.
+1. Se calcula la huella del documento.
+2. Con esa huella y la clave privada se genera la firma, que se envía junto al documento.
+3. Quien lo recibe comprueba, con la clave pública, que el documento y la firma se corresponden.
 
-## Vale, encaja. ¿Qué sé ahora?
+Cualquier modificación del documento hace que la comprobación falle. La clave pública no permite
+firmar ni deducir la clave privada, por lo que se puede distribuir libremente.
 
-Sabes dos cosas: que el documento es el que se firmó y que se firmó con esa clave privada. Es
-muchísimo. Pero hay dos cosas que no sabes, y son las que dan problemas.
+## Qué demuestra una firma válida
 
-**De quién es la clave.** Una clave pública es un número muy largo, y no lleva escrito ningún
-nombre.
+Una firma válida demuestra que el documento es el mismo que se firmó y que se utilizó una clave
+privada concreta. Quedan dos aspectos sin acreditar:
 
-**Cuándo se firmó.** La fecha la pone quien firma. Si le interesa que sea la del año pasado, pone la
-del año pasado.
+- **La identidad del titular.** Una clave pública es solo un número y no indica a quién pertenece.
+- **La fecha de la firma.** La establece quien firma, que puede indicar la que le convenga.
 
 <Aviso titulo="Firmar no es cifrar">
-  En muchos apuntes verás que firmar es «cifrar la huella con la clave privada». Se dice porque en
-  RSA la cuenta es parecida, y si te lo encuentras escrito así ya sabes a qué se refiere. Pero un
-  documento firmado se lee igual que antes de firmarlo, no se ha escondido nada. Y hay algoritmos,
-  como Ed25519, que solo saben firmar.
+  Algunos textos describen la firma como «cifrar la huella con la clave privada», porque en RSA las
+  dos operaciones son matemáticamente parecidas. Sin embargo, un documento firmado se sigue pudiendo
+  leer, y existen algoritmos, como Ed25519, que solo sirven para firmar.
 </Aviso>
 
-## Hazlo en tu terminal
-
-Antes de ejecutar la última línea, piensa qué va a responder. Luego cambia la hora en `carta.txt`,
-vuelve a pensarlo y repítela.
+## Practícalo en tu terminal
 
 ```bash
-echo 'Quedamos a las ocho' > carta.txt
+echo 'La reunión es a las ocho' > carta.txt
 
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out privada.pem
 openssl pkey -in privada.pem -pubout -out publica.pem
@@ -60,11 +55,12 @@ openssl dgst -sha384 -sign privada.pem -out carta.sig carta.txt
 openssl dgst -sha384 -verify publica.pem -signature carta.sig carta.txt
 ```
 
-La primera vez dice `Verified OK`. La segunda, `Verification failure`. No te dice qué ha cambiado ni
-dónde, solo que ya no es lo mismo.
+El resultado es `Verified OK`. Modifica después la hora en `carta.txt` y repite la última orden: la
+respuesta será `Verification failure`. La comprobación indica que el documento ha cambiado, pero no
+qué parte.
 
-<Pregunta texto="Volvemos al correo de Florentino. Ahora el contrato viene firmado, y en el mismo correo te mandan la clave pública para comprobarlo. Encaja. ¿Ya es de Florentino?">
-  Tampoco. Lo ha firmado quien tenga la pareja de esa clave, y la clave te la ha dado el que manda
-  el correo. Hace falta que alguien de quien ya te fíes responda de que esa clave es de Florentino.
-  Eso es un certificado.
+<Pregunta texto="Recibes un contrato firmado por tu proveedor. En el mismo correo se adjunta la clave pública para comprobarlo, y la verificación es correcta. ¿Está demostrado que lo ha firmado el proveedor?">
+  No. Lo ha firmado quien tenga la clave privada correspondiente, y la clave pública la ha facilitado
+  el propio remitente. Es necesario que una entidad de confianza acredite que esa clave pertenece al
+  proveedor. Esa acreditación es un certificado.
 </Pregunta>

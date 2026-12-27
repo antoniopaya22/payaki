@@ -5,10 +5,12 @@ import Hecho from "./Hecho.astro";
 
 interface Props {
   paradas: Parada[];
+  /** La dirección de la página, para señalar la parada en la que se está */
+  aqui?: string;
   class?: string;
 }
 
-const { paradas, class: clase } = Astro.props;
+const { paradas, aqui, class: clase } = Astro.props;
 ---
 
 <ol class:list={["grid gap-0.5 text-base", clase]}>
@@ -17,6 +19,7 @@ const { paradas, class: clase } = Astro.props;
       <li>
         <a
           href={destino}
+          aria-current={destino === aqui ? "page" : undefined}
           data-id={id}
           data-tipo={tipo}
           data-minutos={minutos}
@@ -27,7 +30,7 @@ const { paradas, class: clase } = Astro.props;
         >
           <Hecho />
           <span class="font-semibold">{titulo}<span data-estado-dicho class="sr-only" /></span>
-          <span class="text-[0.95rem] text-suave group-aria-[current]:text-botella"><span class="max-sm:sr-only">{tipo}, </span>{minutos} min</span>
+          <span class="letra-nota text-suave group-aria-[current]:text-botella"><span class="max-sm:sr-only">{tipo}, </span>{minutos} min</span>
         </a>
       </li>
     ))

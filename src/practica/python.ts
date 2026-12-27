@@ -3,7 +3,7 @@ import type { loadPyodide } from "pyodide";
 import type { PyCallable, PyProxy } from "pyodide/ffi";
 
 export const ARCHIVO = "programa.py";
-/** Lo que se enseña de un programa que no para de escribir */
+/** Lo que se muestra de un programa que no para de escribir */
 const TOPE = 100_000;
 
 // La traza empieza en el programa de quien estudia: lo de alrededor no le sirve de nada.
@@ -11,7 +11,7 @@ const ARNES = `
 import contextlib, io, linecache, socket, sys, traceback
 
 def sin_red(*_):
-    raise OSError("Desde aquí no se puede salir a la red. En tu equipo, sí.")
+    raise OSError("El navegador no permite conexiones a la red desde este programa. En tu equipo sí es posible.")
 
 socket.socket.connect = sin_red
 
@@ -19,7 +19,7 @@ class Programa:
     def __init__(self, espacio):
         self.__dict__ = espacio
     def __getattr__(self, nombre):
-        raise AssertionError(f"No encuentro \`{nombre}\`. No le cambies el nombre, que lo busco así.")
+        raise AssertionError(f"No encuentro \`{nombre}\`. Mantén ese nombre, porque la comprobación lo necesita.")
 
 def corre(codigo):
     linecache.cache["${ARCHIVO}"] = (len(codigo), None, codigo.splitlines(keepends=True), "${ARCHIVO}")
@@ -47,19 +47,19 @@ def revisa(prueba, espacio):
             pruebas["prueba"](Programa(espacio))
             return ""
         except AssertionError as pega:
-            return str(pega) or "No pasa la prueba."
+            return str(pega) or "No supera la comprobación."
         except Exception as error:
-            return f"Al probarlo con otros datos salta un error: \`{type(error).__name__}: {error}\`"
+            return f"Al probarlo con otros datos se produce un error: \`{type(error).__name__}: {error}\`"
 
 (corre, revisa)
 `;
 
 /** Lo que en un navegador no va, y qué hacer. Se busca en la última línea del error. */
 const PEGAS: [RegExp, string][] = [
-  [/^EOFError/, "Aquí no se puede usar input(). Pon el valor en una variable."],
-  [/^ModuleNotFoundError/, "Aquí solo están la biblioteca estándar de Python y cryptography."],
-  [/'hashlib' has no attribute '(pbkdf2_hmac|scrypt)'/, "En el navegador, hashlib viene sin eso. Lo tienes en cryptography.hazmat.primitives.kdf."],
-  [/is not supported by this backend/, "Esta versión de cryptography no lo trae. Los algoritmos poscuánticos los tienes en la terminal, con OpenSSL."],
+  [/^EOFError/, "En este editor no se puede utilizar input(). Asigna el valor a una variable."],
+  [/^ModuleNotFoundError/, "Solo están disponibles la biblioteca estándar de Python y cryptography."],
+  [/'hashlib' has no attribute '(pbkdf2_hmac|scrypt)'/, "La versión de hashlib del navegador no incluye esa función. Está disponible en cryptography.hazmat.primitives.kdf."],
+  [/is not supported by this backend/, "Esta versión de cryptography no lo incluye. Los algoritmos poscuánticos están disponibles en la terminal, con OpenSSL."],
 ];
 
 export interface Encargo {
@@ -87,7 +87,7 @@ export async function arranca(carga: typeof loadPyodide, carpeta: string, escrib
       isatty: true,
       write(bytes: Uint8Array) {
         const texto = letras.decode(bytes, { stream: true });
-        if (escrito < TOPE) escribe(escrito + texto.length < TOPE ? texto : `${texto.slice(0, TOPE - escrito)}\n… y sigue, pero lo corto aquí.\n`);
+        if (escrito < TOPE) escribe(escrito + texto.length < TOPE ? texto : `${texto.slice(0, TOPE - escrito)}\n… salida recortada por su longitud.\n`);
         escrito += texto.length;
         return bytes.length;
       },

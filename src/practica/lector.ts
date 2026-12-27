@@ -195,10 +195,10 @@ export async function lee(ejecuta: Ejecuta, entrada: string | Uint8Array): Promi
   const trozos = trocea(texto);
   const utiles = trozos.filter(({ tipo }) => /CERTIFICATE( REQUEST)?$/.test(tipo));
   if (!utiles.length) {
-    if (trozos.some(({ tipo }) => tipo === "X509 CRL")) return nada("Eso es una lista de anulados. Ábrela en la terminal con «openssl crl -noout -text».");
-    if (trozos.some(({ tipo }) => tipo === "PUBLIC KEY")) return nada("Eso es una clave pública suelta. Un certificado la lleva dentro, junto con de quién es y quién lo dice.");
-    if (texto.includes("-----BEGIN ")) return nada("Está cortado. Tiene que llegar hasta la línea que pone END, con sus guiones.");
-    return nada("Aquí no veo ningún certificado. En texto, empieza por una línea que pone BEGIN CERTIFICATE.");
+    if (trozos.some(({ tipo }) => tipo === "X509 CRL")) return nada("El contenido es una lista de revocación. Puedes abrirla en la terminal con «openssl crl -noout -text».");
+    if (trozos.some(({ tipo }) => tipo === "PUBLIC KEY")) return nada("El contenido es solo una clave pública. Un certificado la incluye junto con el nombre del titular y la firma de la CA.");
+    if (texto.includes("-----BEGIN ")) return nada("El contenido está incompleto. Debe llegar hasta la línea END, con sus guiones.");
+    return nada("No se ha encontrado ningún certificado. En formato de texto empieza por la línea BEGIN CERTIFICATE.");
   }
 
   const leidos: Leido[] = [];
@@ -210,9 +210,9 @@ export async function lee(ejecuta: Ejecuta, entrada: string | Uint8Array): Promi
     if (/^ *Subject:/m.test(dice)) leidos.push(interpreta(dice, pem, solicitud));
     else rotos++;
   }
-  if (!leidos.length) return nada("OpenSSL no lo entiende. Puede que falte un trozo o que se haya colado algo al copiarlo.");
+  if (!leidos.length) return nada("OpenSSL no puede leerlo. Es posible que falte una parte o que se haya añadido algún carácter al copiarlo.");
   const pega = [
-    utiles.length > MAXIMO ? `Hay ${utiles.length}. Te enseño los ${MAXIMO} primeros.` : "",
+    utiles.length > MAXIMO ? `Hay ${utiles.length} certificados. Se muestran los ${MAXIMO} primeros.` : "",
     rotos ? (rotos === 1 ? "Uno de ellos no se puede leer." : `${rotos} de ellos no se pueden leer.`) : "",
   ].filter(Boolean);
   return { leidos, cadena: await encadena(ejecuta, leidos), ...(pega.length && { pega: pega.join(" ") }) };
@@ -228,21 +228,21 @@ async function encadena(ejecuta: Ejecuta, leidos: Leido[]): Promise<Eslabon[]> {
       const archivos: Archivos = new Map([["suyo", pem], ["firma", otro.pem]]);
       const { estado, texto } = await ejecuta(["verify", "-partial_chain", "-no_check_time", "-check_ss_sig", "-trusted", "firma", "suyo"], archivos);
       const error = Number(/^error (\d+) at/m.exec(texto)?.[1] ?? 0);
-      Object.assign(eslabon, { firma: j, encaja: estado === 0, porque: estado === 0 ? undefined : (motivos[error] ?? `OpenSSL dice: ${/lookup: (.*)/.exec(texto)?.[1] ?? texto.trim()}.`) });
+      Object.assign(eslabon, { firma: j, encaja: estado === 0, porque: estado === 0 ? undefined : (motivos[error] ?? `Respuesta de OpenSSL: ${/lookup: (.*)/.exec(texto)?.[1] ?? texto.trim()}.`) });
     }
     cadena.push(eslabon);
   }
   return cadena;
 }
 const motivos: Record<number, string> = {
-  7: "La firma no encaja con su clave. O no lo firmó, o alguien lo ha cambiado después.",
-  20: "Se llama igual, pero su clave no es la que dice el certificado.",
+  7: "La firma no se corresponde con su clave: no lo firmó o se ha modificado después.",
+  20: "El nombre coincide, pero su clave no es la que indica el certificado.",
   24: "Quien lo firma no es una CA.",
   32: "Quien lo firma no tiene permiso para firmar certificados.",
   79: "Quien lo firma no es una CA.",
 };
 
-/** ¿Sirve para entrar por este nombre? Mira solo el SAN, como un navegador. OpenSSL, si no hay SAN, se fía del CN. */
+/** ¿Sirve para entrar por este nombre? Mira solo el SAN, como un navegador. OpenSSL, si no hay SAN, confía en el CN. */
 export async function vale(ejecuta: Ejecuta, { pem, nombres }: Leido, nombre: string) {
   if (!nombres.length) return false;
   const esIp = /^[\d.]+$|:/.test(nombre);
@@ -266,12 +266,12 @@ const dura = (l: Leido) => Math.max(1, Math.round((l.hasta.getTime() - l.desde.g
 export function queEs(l: Leido) {
   if (l.solicitud) return "Solicitud de certificado";
   if (l.esCA) return propio(l) ? "CA raíz" : "CA intermedia";
-  if (l.esCA === undefined && propio(l) && !l.nombres.length) return "Raíz de las antiguas";
+  if (l.esCA === undefined && propio(l) && !l.nombres.length) return "CA raíz con formato antiguo";
   if (esDeWeb(l)) return "Certificado de web";
-  if (l.usos.includes("Code Signing")) return "Para firmar programas";
-  if (l.usos.includes("Time Stamping")) return "Para poner sellos de tiempo";
-  if (l.usos.includes("OCSP Signing")) return "Para contestar por OCSP";
-  if (l.usos.length || l.nombres.some((n) => n.includes("@"))) return "De una persona o un equipo";
+  if (l.usos.includes("Code Signing")) return "Certificado de firma de código";
+  if (l.usos.includes("Time Stamping")) return "Certificado de sellado de tiempo";
+  if (l.usos.includes("OCSP Signing")) return "Certificado de respuestas OCSP";
+  if (l.usos.length || l.nombres.some((n) => n.includes("@"))) return "Certificado de persona o equipo";
   return "Certificado";
 }
 
@@ -295,39 +295,39 @@ export function avisos(l: Leido, hoy = new Date()): Aviso[] {
   const raiz = propio(l) && l.esCA !== false;
 
   if (l.solicitud) {
-    if (l.firmaPropia) di("valido", "Su firma encaja", "Quien la hizo tiene la clave privada. Lo demás lo ha escrito quien pide, y hay que comprobarlo.", "de-quien-es-una-clave");
-    else di("invalido", "Su firma no encaja", "O alguien la ha cambiado, o quien la envía no tiene la clave privada. No la firmes.", "de-quien-es-una-clave");
-    if (l.esCA) di("invalido", "Pide ser una CA", "Si se lo concedes, podrá firmar certificados para cualquiera.", "dentro-de-un-certificado");
-    if (!l.nombres.length) di("duda", "No pide ningún nombre en el SAN", "Si es para una web, la CA tendrá que añadirlo. Con el CN no basta.", "dentro-de-un-certificado");
+    if (l.firmaPropia) di("valido", "La firma es correcta", "El solicitante tiene la clave privada. El resto de los datos los ha escrito él y hay que comprobarlos.", "de-quien-es-una-clave");
+    else di("invalido", "La firma no es correcta", "Se ha modificado la solicitud o quien la envía no tiene la clave privada. No debe firmarse.", "de-quien-es-una-clave");
+    if (l.esCA) di("invalido", "Solicita ser una CA", "Si se concede, podrá firmar certificados para cualquier nombre.", "dentro-de-un-certificado");
+    if (!l.nombres.length) di("duda", "No solicita ningún nombre en el SAN", "Si es para una web, la CA deberá añadirlo. El CN no es suficiente.", "dentro-de-un-certificado");
   } else {
     const quedan = Math.floor((l.hasta.getTime() - hoy.getTime()) / DIA);
-    if (hoy < l.desde) di("invalido", "Todavía no vale", `Empieza el ${fecha(l.desde)}. Si crees que ya debería valer, mira la hora de tu equipo.`, "en-quien-confia-tu-equipo");
-    else if (hoy > l.hasta) di("invalido", "Está caducado", `Desde el ${fecha(l.hasta)}. Da igual que todo lo demás esté bien.`, "renovar-sin-manos");
-    else if (!l.esCA && !raiz && quedan < dura(l) / 3) di("duda", "Toca renovarlo", `${quedan < 1 ? "Caduca hoy" : `Le ${quedan === 1 ? "queda" : "quedan"} ${dias(quedan)}`}. Lo normal es renovar cuando queda un tercio del plazo.`, "renovar-sin-manos");
-    else di("valido", "Está en fecha", `Le quedan ${plazo(quedan)}.`, "renovar-sin-manos");
+    if (hoy < l.desde) di("invalido", "Todavía no es válido", `Su validez empieza el ${fecha(l.desde)}. Si debería ser válido ya, comprueba la hora de tu equipo.`, "en-quien-confia-tu-equipo");
+    else if (hoy > l.hasta) di("invalido", "Está caducado", `Caducó el ${fecha(l.hasta)}. Un cliente lo rechazará aunque el resto sea correcto.`, "renovar-sin-manos");
+    else if (!l.esCA && !raiz && quedan < dura(l) / 3) di("duda", "Conviene renovarlo", `${quedan < 1 ? "Caduca hoy" : `Le ${quedan === 1 ? "queda" : "quedan"} ${dias(quedan)}`}. Se recomienda renovar cuando queda un tercio del plazo.`, "renovar-sin-manos");
+    else di("valido", "Está en plazo", `Le quedan ${plazo(quedan)}.`, "renovar-sin-manos");
 
-    if (raiz) di("duda", "Se firma a sí mismo", "Es lo que hace una raíz, y no demuestra nada. Solo vale para quien la tenga instalada.", "cadena-de-confianza");
-    else if (propio(l)) di("invalido", "Se firma a sí mismo", "Nadie responde de él. Un navegador lo rechaza, salvo que lo instales a mano en cada equipo.", "cadena-de-confianza");
+    if (raiz) di("duda", "Se firma a sí mismo", "Es lo propio de una raíz y no aporta garantías. Solo es válida para quien la tenga instalada.", "cadena-de-confianza");
+    else if (propio(l)) di("invalido", "Se firma a sí mismo", "Ninguna CA responde de él. Los navegadores lo rechazan, salvo que se instale en cada equipo.", "cadena-de-confianza");
 
     if (esDeWeb(l)) {
-      if (!l.nombres.length) di("invalido", "No lleva nombres en el SAN", "Aunque el CN esté bien, los navegadores no lo miran. Lo van a rechazar.", "dentro-de-un-certificado");
+      if (!l.nombres.length) di("invalido", "No incluye nombres en el SAN", "Los navegadores no comprueban el CN, así que lo rechazarán aunque sea correcto.", "dentro-de-un-certificado");
       const tope = maximo(l);
-      if (esPublico(l) && tope && l.hasta.getTime() - l.desde.getTime() > tope * DIA) di("invalido", "Dura demasiado", `Son ${dias(dura(l))}, y para una web pública el máximo era de ${tope} cuando se emitió.`, "renovar-sin-manos");
-      if (!propio(l) && !l.registros.length) di("duda", "No está en los registros públicos", "Si es de una web abierta al público, muchos navegadores lo rechazarán. Si es de la CA de una empresa, es lo normal.", "certificados-a-la-vista");
+      if (esPublico(l) && tope && l.hasta.getTime() - l.desde.getTime() > tope * DIA) di("invalido", "Supera la duración máxima", `Dura ${dias(dura(l))}, y el máximo para una web pública era de ${tope} cuando se emitió.`, "renovar-sin-manos");
+      if (!propio(l) && !l.registros.length) di("duda", "No está en los registros públicos", "Si es de una web pública, muchos navegadores lo rechazarán. En la CA de una empresa es lo habitual.", "certificados-a-la-vista");
     }
     if (!propio(l) && !l.listas.length && !l.ocsp.length) {
-      if (dura(l) <= 10) di("valido", "No dice dónde preguntar si está anulado", "Y no pasa nada: dura tan poco que caduca antes de que nadie se entere.", "renovar-sin-manos");
-      else di("duda", "No dice dónde preguntar si está anulado", "Si roban la clave, quien lo reciba no tiene forma de enterarse.", "anular-un-certificado");
+      if (dura(l) <= 10) di("valido", "No indica dónde consultar su revocación", "No es un problema: su duración es tan corta que caduca antes de que la revocación tenga efecto.", "renovar-sin-manos");
+      else di("duda", "No indica dónde consultar su revocación", "Si se compromete la clave, quien lo reciba no podrá saberlo.", "anular-un-certificado");
     }
-    if (l.diceCualificado) di("duda", "Dice que es cualificado", "Lo dice él. Para saberlo, busca a quien lo emite en la lista de confianza de su país.", "firmas-con-valor-legal");
+    if (l.diceCualificado) di("duda", "Indica que es cualificado", "Lo declara el propio certificado. Para confirmarlo, busca al emisor en la lista de confianza de su país.", "firmas-con-valor-legal");
   }
 
   const con = resumenDe(l.firma);
   if (con === "SHA-1" || con === "MD5") {
-    if (raiz) di("valido", `Está firmado con ${con}`, "En una raíz no importa. Te fías de ella porque la tienes instalada, no por su firma.", "elegir-algoritmo");
-    else di("invalido", `Está firmado con ${con}`, "Se pueden fabricar dos documentos con la misma huella, así que esa firma ya no vale.", "elegir-algoritmo");
+    if (raiz) di("valido", `Está firmado con ${con}`, "En una raíz no es relevante: se confía en ella porque está instalada, no por su firma.", "elegir-algoritmo");
+    else di("invalido", `Está firmado con ${con}`, "Se pueden crear dos documentos con la misma huella, así que la firma ya no es fiable.", "elegir-algoritmo");
   }
-  if (/^RSA/.test(l.clave.tipo) && l.clave.bits < 2048) di("invalido", `La clave es de ${l.clave.bits} bits`, "Para RSA, el mínimo son 2048.", "elegir-algoritmo");
+  if (/^RSA/.test(l.clave.tipo) && l.clave.bits < 2048) di("invalido", `La clave es de ${l.clave.bits} bits`, "El mínimo para RSA es de 2048 bits.", "elegir-algoritmo");
 
   const orden = ["invalido", "duda", "valido"];
   return salen.sort((a, b) => orden.indexOf(a.tipo) - orden.indexOf(b.tipo));
@@ -335,29 +335,29 @@ export function avisos(l: Leido, hoy = new Date()): Aviso[] {
 
 const usosDeClave: Record<string, string> = {
   "Digital Signature": "Firmar",
-  "Non Repudiation": "Firmar comprometiéndose (no repudio)",
+  "Non Repudiation": "Firmar con no repudio",
   "Key Encipherment": "Cifrar claves",
   "Data Encipherment": "Cifrar datos",
   "Key Agreement": "Acordar claves",
   "Certificate Sign": "Firmar certificados",
-  "CRL Sign": "Firmar listas de anulados",
+  "CRL Sign": "Firmar listas de revocación",
 };
 const usos: Record<string, string> = {
   [WEB]: "Identificar webs",
-  "TLS Web Client Authentication": "Identificar a quien se conecta",
+  "TLS Web Client Authentication": "Identificar clientes",
   "Code Signing": "Firmar programas",
   "E-mail Protection": "Firmar y cifrar correo",
   "Time Stamping": "Poner sellos de tiempo",
-  "OCSP Signing": "Contestar por OCSP",
-  "Any Extended Key Usage": "Cualquier cosa",
-  "Microsoft Smartcard Login": "Entrar en Windows con tarjeta",
+  "OCSP Signing": "Firmar respuestas OCSP",
+  "Any Extended Key Usage": "Cualquier uso",
+  "Microsoft Smartcard Login": "Iniciar sesión en Windows con tarjeta",
 };
 const politicas: Record<string, string> = {
-  "2.23.140.1.2.1": "Solo que controla el dominio (DV)",
+  "2.23.140.1.2.1": "El control del dominio (DV)",
   "2.23.140.1.2.2": "El dominio y la organización (OV)",
   "2.23.140.1.2.3": "El dominio y la persona (IV)",
-  "2.23.140.1.1": "El dominio y, a fondo, la organización (EV)",
-  "2.23.140.1.4.1": "Quién firma los programas",
+  "2.23.140.1.1": "El dominio y la organización, con validación extendida (EV)",
+  "2.23.140.1.4.1": "La identidad de quien firma los programas",
   "X509v3 Any Policy": "Cualquier política",
 };
 const recorta = (cosas: string[], tope = 8) => (cosas.length > tope + 1 ? [...cosas.slice(0, tope), `y ${cosas.length - tope} más`] : cosas);
@@ -366,112 +366,112 @@ const recorta = (cosas: string[], tope = 8) => (cosas.length > tope + 1 ? [...co
 export function campos(l: Leido): Campo[] {
   const salen: (Campo | false)[] = [
     {
-      titulo: l.solicitud ? "Quién dice que es" : "De quién es",
+      titulo: l.solicitud ? "Titular solicitado" : "Titular",
       enOpenssl: "Subject",
       valor: [l.sujeto || "Vacío"],
       texto: l.solicitud
-        ? "Lo ha escrito quien pide. La CA decide si lo copia o no."
+        ? "Lo ha escrito el solicitante. La CA decide si lo incluye en el certificado."
         : l.esCA
-          ? "El nombre de la CA. Lo que firme con su clave llevará este mismo nombre como emisor."
+          ? "Es el nombre de la CA. Los certificados que firme lo incluirán como emisor."
           : esDeWeb(l)
-            ? "Lo que va detrás de CN es el nombre. En una web el navegador no lo mira: mira la lista de aquí abajo."
-            : "Lo que va detrás de CN es el nombre.",
+            ? "El nombre es el valor de CN. En una web el navegador no lo comprueba: utiliza la lista de nombres del SAN."
+            : "El nombre es el valor de CN.",
     },
     l.nombres.length > 0 && {
-      titulo: l.solicitud ? "Qué nombres pide" : "Para qué nombres vale",
+      titulo: l.solicitud ? "Nombres solicitados" : "Nombres para los que es válido",
       enOpenssl: "Subject Alternative Name",
       valor: recorta(l.nombres),
-      texto: `Aquí tiene que estar el nombre por el que se entra.${l.nombres.some((n) => n.startsWith("*.")) ? " El asterisco vale por un trozo, y solo uno." : ""}`,
+      texto: `Debe incluir el nombre con el que se accede.${l.nombres.some((n) => n.startsWith("*.")) ? " El asterisco sustituye a un solo nivel del nombre." : ""}`,
     },
     !l.solicitud && {
-      titulo: "Quién lo firma",
+      titulo: "Emisor",
       enOpenssl: "Issuer",
       valor: [l.emisor],
-      texto: propio(l) ? "Es el mismo de arriba: se ha firmado a sí mismo." : "La CA que responde de todo lo que pone aquí. Tienes que fiarte de ella, o de quien la firme a ella.",
+      texto: propio(l) ? "Coincide con el titular: se ha firmado a sí mismo." : "Es la CA que responde de los datos del certificado. Debes confiar en ella o en quien la haya firmado.",
     },
     !l.solicitud && {
-      titulo: "Desde cuándo y hasta cuándo",
+      titulo: "Periodo de validez",
       enOpenssl: "Validity",
       valor: [`Del ${fecha(l.desde)} al ${fecha(l.hasta)}`],
-      texto: `Dura ${plazo(dura(l))}.${esDeWeb(l) && esPublico(l) && maximo(l) ? ` Cuando se emitió, el máximo para una web pública era de ${maximo(l)}.` : ""} Se compara con el reloj de tu equipo.`,
+      texto: `Dura ${plazo(dura(l))}.${esDeWeb(l) && esPublico(l) && maximo(l) ? ` Cuando se emitió, el máximo para una web pública era de ${maximo(l)}.` : ""} Se compara con el reloj del equipo.`,
     },
     {
-      titulo: "Su clave pública",
+      titulo: "Clave pública",
       enOpenssl: "Subject Public Key Info",
       valor: [[l.clave.tipo, l.clave.bits && !/^(Ed|ML|SLH)/.test(l.clave.tipo) ? `${l.clave.bits} bits` : "", l.clave.curva ?? ""].filter(Boolean).join(", ")],
-      texto: /^(ML-DSA|SLH-DSA)/.test(l.clave.tipo) ? "De las que aguantan un ordenador cuántico. Todavía verás muy pocas." : "Es la mitad que se puede enseñar. La privada no está aquí: la guarda el dueño.",
+      texto: /^(ML-DSA|SLH-DSA)/.test(l.clave.tipo) ? "Es un algoritmo poscuántico, todavía poco frecuente." : "Es la parte que se puede difundir. La clave privada no está en el certificado: la conserva el titular.",
     },
     l.esCA !== undefined && {
-      titulo: "¿Puede firmar otros certificados?",
+      titulo: "Puede firmar otros certificados",
       enOpenssl: "Basic Constraints",
       valor: [l.esCA ? "Sí" : "No"],
       texto: !l.esCA
-        ? "Es lo que tiene que decir, salvo que sea una CA."
+        ? "Es el valor correcto para cualquier certificado que no sea de una CA."
         : l.limite === undefined
-          ? "Es una CA, y no tiene límite de cuántas puede haber por debajo."
+          ? "Es una CA, sin límite de CA subordinadas."
           : l.limite === 0
-            ? "Es una CA, pero no puede crear otras por debajo."
-            : `Es una CA, y por debajo puede haber ${l.limite === 1 ? "otra más" : `otras ${l.limite}, una detrás de otra`}.`,
+            ? "Es una CA, pero no puede tener otras subordinadas."
+            : `Es una CA y admite ${l.limite === 1 ? "un nivel" : `${l.limite} niveles`} de CA subordinadas.`,
     },
     l.usosDeClave.length > 0 && {
-      titulo: "Qué puede hacer su clave",
+      titulo: "Usos de la clave",
       enOpenssl: "Key Usage",
       valor: l.usosDeClave.map((u) => usosDeClave[u] ?? u),
-      texto: "Las operaciones permitidas. Si se usa para otra cosa, se rechaza.",
+      texto: "Son las operaciones permitidas. Cualquier otro uso se rechaza.",
     },
     l.usos.length > 0 && {
-      titulo: "Para qué se acepta",
+      titulo: "Finalidad",
       enOpenssl: "Extended Key Usage",
       valor: l.usos.map((u) => usos[u] ?? u),
-      texto: l.usos.includes(WEB) ? "Sin «identificar webs», un navegador no lo aceptaría." : "Una web no puede usarlo: le falta el permiso de identificar webs.",
+      texto: l.usos.includes(WEB) ? "Sin «identificar webs», un navegador no lo aceptaría." : "No es válido para una web, porque no incluye el uso «identificar webs».",
     },
     l.politicas.length > 0 && {
-      titulo: "Qué se ha comprobado",
+      titulo: "Datos comprobados por la CA",
       enOpenssl: "Certificate Policies",
       valor: l.politicas.map((p) => politicas[p] ?? p),
-      texto: "Cada número es una política. Los que no están traducidos son propios de esa CA, y en su web cuenta qué significan.",
+      texto: "Cada número identifica una política. Los que no se traducen son propios de esa CA, que los describe en su web.",
     },
     (l.ocsp.length > 0 || l.listas.length > 0) && {
-      titulo: "Dónde se pregunta si está anulado",
+      titulo: "Consulta de revocación",
       enOpenssl: "CRL Distribution Points, OCSP",
       valor: recorta([...l.listas.map((u) => `Lista: ${u}`), ...l.ocsp.map((u) => `OCSP: ${u}`)], 4),
-      texto: "Que ponga la dirección no quiere decir que alguien haya preguntado.",
+      texto: "Indica dónde consultarla, pero no garantiza que el cliente lo haga.",
     },
     l.deQuienFirma.length > 0 && {
-      titulo: "De dónde se baja el de quien firma",
+      titulo: "Certificado del emisor",
       enOpenssl: "CA Issuers",
       valor: l.deQuienFirma,
-      texto: "Algunos navegadores lo usan para buscar la intermedia que el servidor no envió. Otros programas, no.",
+      texto: "Algunos navegadores lo utilizan para obtener la intermedia que el servidor no ha enviado. Otros programas no lo hacen.",
     },
     l.registros.length > 0 && {
-      titulo: "En cuántos registros públicos está",
+      titulo: "Registros públicos",
       enOpenssl: "CT Precertificate SCTs",
       valor: [`${l.registros.length}, desde el ${fecha(l.registros[0])}`],
-      texto: "Cada registro prometió apuntarlo y lo firmó. Por eso puede buscarlo cualquiera.",
+      texto: "Cada registro se compromete a incluirlo y lo acredita con su firma. Cualquiera puede consultarlo.",
     },
     !l.solicitud && {
       titulo: "Número de serie",
       enOpenssl: "Serial Number",
       valor: [l.serie],
-      texto: "Lo pone la CA. Si un día lo anula, esto es lo que apuntará en la lista.",
+      texto: "Lo asigna la CA. Es el dato que figura en la lista de revocación si se revoca.",
     },
     {
-      titulo: "Con qué está firmado",
+      titulo: "Algoritmo de firma",
       enOpenssl: "Signature Algorithm",
       valor: [firmado(l.firma)],
-      texto: l.solicitud ? "Lo firma quien pide, con su propia clave." : propio(l) ? "Con su propia clave." : "Es la clave de la CA, no la de este certificado. Por eso pueden ser de tipos distintos.",
+      texto: l.solicitud ? "Firma el solicitante, con su propia clave." : propio(l) ? "Se firma con su propia clave." : "Corresponde a la clave de la CA, no a la de este certificado. Pueden ser de tipos distintos.",
     },
     !l.solicitud && {
       titulo: "Huella SHA-256",
       enOpenssl: "Fingerprint",
       valor: [l.huella],
-      texto: "No va dentro, se calcula. Sirve para comparar dos certificados sin mirar campo por campo.",
+      texto: "No está incluida en el certificado: se calcula. Permite comparar dos certificados sin revisar cada campo.",
     },
     l.otras.length > 0 && {
-      titulo: "Lo que no te explico",
+      titulo: "Otras extensiones",
       enOpenssl: "X509v3 extensions",
       valor: l.otras.map((o) => o.replace("X509v3 ", "")),
-      texto: "Lleva también estas extensiones. Búscalas en la terminal con -text.",
+      texto: "El certificado incluye también estas extensiones. Puedes verlas en la terminal con -text.",
     },
   ];
   return salen.filter((c) => c !== false);
@@ -486,16 +486,16 @@ export function cuentaCadena({ leidos, cadena }: Lectura): Aviso[] {
     if (l.solicitud) return;
     const quien = llama(l.emisor);
     if (propio) {
-      if (!encaja) salen.push({ tipo: "invalido", titulo: nombreDe(l), texto: `Dice que se firma a sí mismo, y no es verdad. ${porque ?? ""}`.trim() });
-      else if (leidos.length > 1) salen.push({ tipo: "duda", titulo: nombreDe(l), texto: "Es la raíz. Aquí se acaba la cadena, y solo vale si la tiene instalada quien comprueba." });
+      if (!encaja) salen.push({ tipo: "invalido", titulo: nombreDe(l), texto: `Indica que se firma a sí mismo, pero no es cierto. ${porque ?? ""}`.trim() });
+      else if (leidos.length > 1) salen.push({ tipo: "duda", titulo: nombreDe(l), texto: "Es la raíz, el final de la cadena. Solo es válida si está instalada en el equipo que comprueba." });
     } else if (firma !== undefined) {
-      salen.push(encaja ? { tipo: "valido", titulo: nombreDe(l), texto: `Lo firma «${quien}», y la firma encaja.` } : { tipo: "invalido", titulo: nombreDe(l), texto: `Dice que lo firma «${quien}». ${porque}` });
+      salen.push(encaja ? { tipo: "valido", titulo: nombreDe(l), texto: `Lo firma «${quien}», y la firma es correcta.` } : { tipo: "invalido", titulo: nombreDe(l), texto: `Indica que lo firma «${quien}». ${porque}` });
     } else if (!yaDicho.has(l.emisor)) {
       yaDicho.add(l.emisor);
       salen.push({
         tipo: "duda",
         titulo: nombreDe(l),
-        texto: l.esCA ? `Lo firma «${quien}», que no está aquí. Suele ser la raíz, y esa la pone cada equipo.` : `Lo firma «${quien}», que no está aquí. Pega también su certificado y compruebo la firma.`,
+        texto: l.esCA ? `Lo firma «${quien}», que no está en la lista. Suele ser la raíz, que cada equipo ya tiene instalada.` : `Lo firma «${quien}», que no está en la lista. Añade también su certificado para comprobar la firma.`,
       });
     }
   });

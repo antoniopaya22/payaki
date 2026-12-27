@@ -67,6 +67,86 @@
   --radius-3xl: 1.75rem;
 }
 
+/* ---------- Letra ----------
+   Cada nivel es un papel, no un tamaño: se elige por lo que dice el texto. Entre uno y el siguiente
+   se tiene que notar el salto. El color va aparte.
+     portada   el inicio y la nota del simulacro    entrada   la frase que va bajo el título
+     titulo    el h1 de cada página                 text-lg   lo que se lee seguido
+     seccion   una parte de la página               text-base lo de dentro de una figura
+     tarjeta   el título de una tarjeta             nota      lo que acompaña, en --suave
+     figura    el título de una figura o un paso    codigo    órdenes, claves y huellas
+     cifra     un número que hay que ver
+   Nada por debajo de 12 px. */
+@utility letra-portada {
+  font-family: var(--font-titulo);
+  font-size: clamp(2.7rem, 7vw, 4.4rem);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+@utility letra-titulo {
+  font-size: clamp(2.4rem, 6vw, 3.7rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+@utility letra-seccion {
+  font-family: var(--font-titulo);
+  font-size: clamp(1.7rem, 1.55rem + 0.7vw, 2.1rem);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+@utility letra-tarjeta {
+  font-family: var(--font-titulo);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+@utility letra-figura {
+  font-family: var(--font-titulo);
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+@utility letra-cifra {
+  font-family: var(--font-titulo);
+  font-size: clamp(1.9rem, 1.7rem + 0.9vw, 2.4rem);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+@utility letra-entrada {
+  font-size: clamp(1.2rem, 1.15rem + 0.2vw, 1.3rem);
+  line-height: 1.5;
+}
+@utility letra-nota {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+@utility letra-codigo {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+/* Zona de 44 × 44 px para el dedo, sin que cambie lo que se ve. El elemento tiene que ser `relative`. */
+@utility dedo {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 @layer base {
   html {
     background: var(--papel);
@@ -112,6 +192,30 @@
 }
 
 @layer base {
+  /* En el móvil, la barra de abajo no tapa el final de la página. Al escribir se quita: el teclado ya ocupa bastante. */
+  @media (width < 48rem) {
+    body {
+      padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+    }
+    html {
+      scroll-padding-top: 5rem;
+      scroll-padding-bottom: 5.5rem;
+    }
+    body:has(:is(input:not([type="radio"], [type="checkbox"], [type="range"]), textarea, .cm-content):focus) [data-barra-movil] {
+      visibility: hidden;
+    }
+  }
+  /* Con menos de 16 px, el iPhone amplía la página al escribir. */
+  @media (pointer: coarse) {
+    #orden,
+    .cm-content,
+    dialog textarea {
+      font-size: 1rem !important;
+    }
+    input[type="range"] {
+      min-height: 2.75rem;
+    }
+  }
   /* Lo que cambia entre la primera visita y las demás. Lo decide Base.astro antes de pintar. */
   :root:not([data-empezado]) [data-si-empezado],
   :root[data-empezado] [data-si-nuevo] {
@@ -141,6 +245,41 @@
   }
   .boton-2:hover {
     background: var(--relleno);
+  }
+  /* Dentro de una figura o de una pregunta. La lima se queda para seguir adelante. */
+  .boton-figura {
+    background: var(--tinta);
+    color: var(--papel);
+  }
+  .boton-figura:hover {
+    background: color-mix(in oklab, var(--tinta) 86%, var(--papel));
+  }
+  /* Para elegir una opción entre varias */
+  .pildora {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.35rem 1rem;
+    border-radius: 99px;
+    background: var(--relleno);
+    font-weight: 550;
+    line-height: 1.3;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--claro);
+    }
+    &:is(:has(:checked), [aria-pressed="true"]) {
+      background: var(--tinta);
+      color: var(--papel);
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid var(--marca);
+      outline-offset: 2px;
+    }
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
   }
   .barra {
     width: 100%;
@@ -189,7 +328,7 @@
     }
     & > h2 {
       margin-top: 3.25rem;
-      font-size: 1.8rem;
+      font-size: clamp(1.7rem, 1.55rem + 0.7vw, 2.1rem);
     }
     & > h2 + * {
       margin-top: 0.85rem;
@@ -217,21 +356,21 @@
       padding: 0.12em 0.4em;
       border-radius: 0.45rem;
       background: var(--relleno);
-      font-size: 0.88em;
+      font-size: 0.9em;
     }
     & > pre {
       padding: 1.25rem 1.5rem;
       border-radius: 1.35rem;
       overflow-x: auto;
-      font-size: 0.92rem;
-      line-height: 1.75;
+      font-size: 0.875rem;
+      line-height: 1.7;
     }
     & > table {
       display: block;
       padding: 0.5rem 1.5rem;
       border-radius: 1.35rem;
       background: var(--tarjeta);
-      font-size: 1.02rem;
+      font-size: 1rem;
       line-height: 1.45;
     }
     & th {
@@ -253,7 +392,7 @@
     @media (width < 40rem) {
       & > table {
         padding-inline: 1.1rem;
-        font-size: 0.95rem;
+        font-size: 0.9375rem;
         overflow-wrap: anywhere;
         hyphens: auto;
       }
@@ -289,10 +428,29 @@
   html {
     scroll-behavior: smooth;
   }
+  /* De una página a otra solo cambia el contenido: el menú, la cabecera y la barra se quedan donde están. */
   @view-transition {
     navigation: auto;
   }
-  ::view-transition-group(root) {
+  [data-lateral] {
+    view-transition-name: lateral;
+  }
+  [data-cabecera] {
+    view-transition-name: cabecera;
+  }
+  [data-barra-movil] {
+    view-transition-name: barra;
+  }
+  ::view-transition-group(*) {
     animation-duration: 0.18s;
+  }
+  ::view-transition-new(root) {
+    animation: llega 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  @keyframes llega {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
   }
 }

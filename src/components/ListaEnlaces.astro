@@ -1,5 +1,5 @@
 ---
-// Lo que hay en el menú lateral y en el del móvil: las secciones y el recorrido del tema en el que se está.
+// Lo que hay en el menú lateral: las secciones y el recorrido del tema en el que se está.
 import { recorrido, situa } from "../lib/recorrido";
 import { ruta } from "../lib/rutas";
 import { estaEn, secciones } from "../lib/secciones";
@@ -12,7 +12,7 @@ const enlaces = [...secciones, { texto: "Tu avance", destino: ruta("avance/") }]
 const enlace = "rounded-xl px-3.5 py-2 leading-snug font-medium text-white hover:bg-bloque-2 aria-[current=page]:bg-lima aria-[current=page]:font-semibold aria-[current=page]:text-botella";
 ---
 
-<ul class="mt-6 grid gap-0.5">
+<ul class="mt-4 grid gap-0.5">
   {
     enlaces.map((seccion) => (
       <li>

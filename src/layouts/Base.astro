@@ -5,6 +5,8 @@ import "@fontsource-variable/geist-mono";
 import letraTexto from "@fontsource-variable/funnel-sans/files/funnel-sans-latin-wght-normal.woff2?url";
 import letraTitulo from "@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2?url";
 import "../styles/global.css";
+import BarraMovil from "../components/BarraMovil.astro";
+import Buscador from "../components/Buscador.astro";
 import Cabecera from "../components/Cabecera.astro";
 import Lateral from "../components/Lateral.astro";
 import Pie from "../components/Pie.astro";
@@ -32,7 +34,7 @@ const imagen = new URL(ruta("compartir.png"), Astro.site);
 <html lang="es" data-oscura={oscura || undefined}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>{tituloCompleto}</title>
     <meta name="description" content={descripcion} />
     {!indexar && <meta name="robots" content="noindex" />}
@@ -76,6 +78,21 @@ const imagen = new URL(ruta("compartir.png"), Astro.site);
       </main>
       {!estudio && <Pie />}
     </div>
+    <BarraMovil />
+    <Buscador />
+    <script>
+      import { prefetch } from "astro:prefetch";
+
+      // Con el dedo no se pasa por encima de un enlace antes de pulsarlo: se pide la página al apoyarlo.
+      document.addEventListener(
+        "touchstart",
+        (e) => {
+          const enlace = (e.target as HTMLElement).closest("a");
+          if (enlace?.origin === location.origin && !enlace.download && enlace.pathname.startsWith(import.meta.env.BASE_URL)) prefetch(enlace.href);
+        },
+        { passive: true },
+      );
+    </script>
     <script>
       // Para usar la web sin conexión. En desarrollo molestaría: guardaría páginas a medio hacer.
       if (import.meta.env.PROD && "serviceWorker" in navigator) {

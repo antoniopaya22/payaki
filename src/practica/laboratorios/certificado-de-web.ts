@@ -7,9 +7,9 @@ export const certificadoDeWeb: Laboratorio = {
   id: "certificado-de-web",
   titulo: "Emite el certificado de una web",
   remate: "de una web",
-  resumen: "De la solicitud a la cadena que envía el servidor, con el fallo más típico por el camino.",
+  resumen: "Desde la solicitud hasta la cadena que envía el servidor, con el fallo de configuración más habitual.",
   minutos: 15,
-  intro: "`tienda.example` necesita un certificado. Vas a hacer los dos papeles: primero la web, que lo pide, y después la CA, que lo firma.",
+  intro: "`tienda.example` necesita un certificado. Asumirás los dos papeles: primero el de la web, que lo solicita, y después el de la CA, que lo firma.",
   viene: "ca-intermedia",
   deja: ["raiz.pem", "intermedia.key", "intermedia.pem", "web.key", "web.pem"],
   pasos: [
@@ -32,8 +32,8 @@ export const certificadoDeWeb: Laboratorio = {
       titulo: "¿Por qué va firmada la solicitud?",
       texto: "La web firma su solicitud con su propia clave privada antes de enviarla.",
       opciones: [
-        { texto: "Para demostrar que tiene la clave privada de esa clave pública", bien: true, porque: "Si no, cualquiera podría pedir un certificado con la clave pública de otro. Esto se llama prueba de posesión." },
-        { texto: "Para demostrar que es la dueña de tienda.example", porque: "Eso lo tiene que comprobar la CA por otro lado, por ejemplo pidiendo que publique algo en esa web." },
+        { texto: "Para demostrar que tiene la clave privada de esa clave pública", bien: true, porque: "De lo contrario, cualquiera podría solicitar un certificado con la clave pública de otro. Se denomina prueba de posesión." },
+        { texto: "Para demostrar que es la dueña de tienda.example", porque: "Eso debe comprobarlo la CA por otra vía, por ejemplo pidiendo que publique algo en esa web." },
         { texto: "Para que la solicitud viaje cifrada", porque: "Firmar no oculta nada. Una solicitud no lleva ningún secreto." },
       ],
     },
@@ -56,19 +56,19 @@ export const certificadoDeWeb: Laboratorio = {
       },
     },
     {
-      titulo: "Fírmalo con la intermedia",
-      texto: "Que dure 90 días. Guárdalo en `web.pem`.",
+      titulo: "Firma con la intermedia",
+      texto: "Emite el certificado con una validez de 90 días y guárdalo en `web.pem`.",
       orden: "openssl x509 -req -in web.csr -CA intermedia.pem -CAkey intermedia.key -days 90 -extfile web.ext -out web.pem",
       partes: [
         ["-CA intermedia.pem -CAkey intermedia.key", "firma la intermedia, no la raíz"],
-        ["-days 90", "poco tiempo: si se roba la clave, el problema caduca solo"],
+        ["-days 90", "una duración corta limita el tiempo que se puede utilizar una clave robada"],
       ],
       async comprueba(m) {
         const c = await certificado(m, "web.pem");
         if (c === null) return "`web.pem` no es un certificado.";
         if (!c) return;
         if (c.publica !== (await clave(m, "web.key"))?.publica) return "Este certificado no es el de `web.key`.";
-        if (await loFirma(m, "web.pem", "raiz.pem")) return "Lo ha firmado la raíz. Esa clave tiene que quedarse guardada: firma con la intermedia.";
+        if (await loFirma(m, "web.pem", "raiz.pem")) return "Lo ha firmado la raíz. Esa clave debe permanecer custodiada: firma con la intermedia.";
         if (!(await loFirma(m, "web.pem", "intermedia.pem"))) return "No lo firma tu CA intermedia.";
         if (!c.nombres.includes("tienda.example")) return "No lleva los nombres alternativos. Te ha faltado `-extfile web.ext`.";
         if (!c.usos.includes("Web Server")) return "No sirve para identificar webs. Revisa `extendedKeyUsage`.";
@@ -77,7 +77,7 @@ export const certificadoDeWeb: Laboratorio = {
     },
     {
       titulo: "Compruébalo como un navegador",
-      texto: "El navegador solo tiene tu raíz. Comprueba `web.pem` para el nombre `tienda.example`, sin decir nada de la intermedia. Va a fallar: lee el error.",
+      texto: "El navegador solo tiene tu raíz. Comprueba `web.pem` para el nombre `tienda.example`, sin indicar la intermedia. La comprobación fallará: lee el error.",
       orden: `${verifica} web.pem`,
       partes: [
         ["-CAfile raiz.pem", "lo que el navegador ya tenía"],
@@ -86,12 +86,12 @@ export const certificadoDeWeb: Laboratorio = {
       comprueba: async (m) => /error 20 at/.test(m.salida) || undefined,
     },
     {
-      titulo: "Arréglalo",
-      texto: "Error 20: no encuentra a quien firma. Le falta la intermedia, que tiene que enviar la web. Repite la comprobación dándosela con `-untrusted`.",
+      titulo: "Corrige el error",
+      texto: "El error 20 indica que no se encuentra al emisor. Falta la intermedia, que debe enviar la web. Repite la comprobación dándosela con `-untrusted`.",
       orden: `${verifica} -untrusted intermedia.pem web.pem`,
       partes: [["-untrusted intermedia.pem", "un certificado que envía la web. Ayuda a llegar a la raíz, pero no se confía en él por sí mismo"]],
       async comprueba(m) {
-        if (/web\.pem: OK/.test(m.salida)) return (/-untrusted/.test(m.orden) && /verify_hostname/.test(m.orden)) || "Sale bien, pero así no compruebas lo mismo que un navegador: usa `-untrusted` para la intermedia y `-verify_hostname` para el nombre.";
+        if (/web\.pem: OK/.test(m.salida)) return (/-untrusted/.test(m.orden) && /verify_hostname/.test(m.orden)) || "El resultado es correcto, pero no equivale a la comprobación de un navegador: usa `-untrusted` para la intermedia y `-verify_hostname` para el nombre.";
         return;
       },
     },
@@ -105,8 +105,8 @@ export const certificadoDeWeb: Laboratorio = {
         if (cadena === undefined) return;
         const partes: string[] = cadena.match(/-----BEGIN [^-]+-----[^-]+-----END [^-]+-----/g) ?? [];
         const limpio = (n: string) => m.texto(n)?.trim();
-        if (partes.some((p) => p.includes("PRIVATE KEY"))) return "La cadena lleva una clave privada. El servidor se la enviaría a todo el mundo.";
-        if (partes.includes(limpio("raiz.pem")!)) return "La raíz sobra: el navegador ya la tiene, y si no la tuviera no se fiaría de la que envías.";
+        if (partes.some((p) => p.includes("PRIVATE KEY"))) return "La cadena lleva una clave privada. El servidor la enviaría a todos los clientes.";
+        if (partes.includes(limpio("raiz.pem")!)) return "La raíz sobra: el navegador ya la tiene, y si no la tuviera no confiaría en la que envías.";
         if (partes[0] === limpio("intermedia.pem")) return "Están al revés: primero va el certificado de la web.";
         return (partes.length === 2 && partes[0] === limpio("web.pem") && partes[1] === limpio("intermedia.pem")) || "Tiene que llevar dos certificados: el de la web y el de la intermedia.";
       },

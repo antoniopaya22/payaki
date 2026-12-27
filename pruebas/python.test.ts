@@ -27,11 +27,11 @@ const torpezas: Record<string, [[string, string][], RegExp][]> = {
     [[["    return solicitud.sign(", "    solicitud = solicitud.add_extension(x509.SubjectAlternativeName([x509.DNSName(w) for w in WEBS[1:]]), critical=False)\n    return solicitud.sign("]], /falta `club\.example`/],
   ],
   "camiseta-gratis": [
-    [[["sha256(aviso).hexdigest()\n\n\ndef", "sha256(SECRETO + aviso).hexdigest()\n\n\ndef"]], /Casi\./],
-    [[["    return sella(aviso) == sello", "    return False"]], /rechaza los avisos buenos/],
+    [[["sha256(aviso).hexdigest()\n\n\ndef", "sha256(SECRETO + aviso).hexdigest()\n\n\ndef"]], /no es suficiente/],
+    [[["    return sella(aviso) == sello", "    return False"]], /rechaza los avisos auténticos/],
   ],
   "lo-firma-florentino": [
-    [[["    try:", '    if sobre["clave"] == DE_FLORENTINO:\n        return True\n    try:']], /sigue colando/],
+    [[["    try:", '    if sobre["clave"] == DE_FLORENTINO:\n        return True\n    try:']], /se sigue aceptando/],
     [[['    clave = Ed25519PublicKey.from_public_bytes(sobre["clave"])\n    try:', '    return sobre["clave"] == DE_FLORENTINO\n    try:']], /después de firmarlo/],
   ],
   "el-escudo-se-ve": [
@@ -43,7 +43,7 @@ const torpezas: Record<string, [[string, string][], RegExp][]> = {
     [[["import random\n", "import random, secrets\n"], ['    random.seed(int(time.time()))\n    return "".join(random.choice(LETRAS) for _ in range(12))', '    return "".join(secrets.choice(LETRAS) for _ in range(6))']], /doce letras/],
   ],
   "la-misma-contrasena": [
-    [[["def guarda(contrasena):\n    return hashlib.sha256(contrasena.encode()).hexdigest()", 'def guarda(contrasena, sal=None):\n    import os\n    sal = sal or os.urandom(8).hex()\n    return sal + ":" + hashlib.sha256((sal + contrasena).encode()).hexdigest()'], ["    return guarda(contrasena) == guardado", '    return guarda(contrasena, guardado.split(":")[0]) == guardado']], /rapidísimo/],
+    [[["def guarda(contrasena):\n    return hashlib.sha256(contrasena.encode()).hexdigest()", 'def guarda(contrasena, sal=None):\n    import os\n    sal = sal or os.urandom(8).hex()\n    return sal + ":" + hashlib.sha256((sal + contrasena).encode()).hexdigest()'], ["    return guarda(contrasena) == guardado", '    return guarda(contrasena, guardado.split(":")[0]) == guardado']], /demasiado rápido/],
     [[["    return hashlib.sha256(contrasena.encode()).hexdigest()", '    for _ in range(9):\n        contrasena = hashlib.sha256(contrasena.encode()).hexdigest()\n    return contrasena']], /una sal distinta/],
   ],
   "el-nombre-esta-bien": [
@@ -57,7 +57,7 @@ for (const { id, python: { codigo, prueba }, cambios, solucion } of conPython) {
     const antes = corre(codigo, prueba);
     assert.ok(antes.acaba && dicho.trim(), dicho);
     assert.equal(typeof antes.veredicto, "string");
-    assert.doesNotMatch(String(antes.veredicto), /otros datos salta/);
+    assert.doesNotMatch(String(antes.veredicto), /otros datos se produce/);
 
     for (const [viejo] of cambios) assert.ok(codigo.includes(viejo), viejo);
     const despues = corre(cambia(codigo, cambios), prueba);
@@ -89,8 +89,8 @@ test("explica lo que en un navegador no se puede", () => {
     ["input('¿Quién eres? ')", /input\(\)/],
     ["import requests", /biblioteca estándar/],
     ["import hashlib\nhashlib.pbkdf2_hmac('sha256', b'a', b'b', 1)", /primitives\.kdf/],
-    ["import socket\nsocket.create_connection(('example.com', 443), 1)", /salir a la red/],
-    ["import urllib.request\nurllib.request.urlopen('http://example.com')", /salir a la red/],
+    ["import socket\nsocket.create_connection(('example.com', 443), 1)", /conexiones a la red/],
+    ["import urllib.request\nurllib.request.urlopen('http://example.com')", /conexiones a la red/],
     ["from cryptography.hazmat.primitives.asymmetric import mldsa\nmldsa.MLDSA65PrivateKey.generate()", /poscuánticos/],
   ] as const) {
     corre(codigo);
@@ -108,7 +108,7 @@ test("cada vez empieza de cero, y los archivos se quedan", () => {
 test("un programa que no para de escribir se corta", () => {
   corre("for i in range(60000): print('hala madrid')");
   assert.ok(dicho.length < 101_000);
-  assert.match(dicho, /lo corto aquí/);
+  assert.match(dicho, /salida recortada/);
   corre("print('otra vez')");
   assert.equal(dicho, "otra vez\n");
 });

@@ -1,7 +1,7 @@
 ---
-titulo: Entrar en un servidor con SSH
+titulo: Acceso a servidores con SSH
 remate: con SSH
-resumen: Dos archivos que se confunden y una pregunta que casi todo el mundo contesta sin leer.
+resumen: Cómo comprobar la identidad del servidor y gestionar las claves de las personas autorizadas.
 orden: 22
 tema: identidad
 practicas: [entra-por-ssh, tuneles-ssh]
@@ -11,7 +11,7 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Seguro que esto te suena:
+Al conectarse por primera vez a un servidor, SSH muestra este mensaje:
 
 ```text
 The authenticity of host 'servidor.example' can't be established.
@@ -19,76 +19,74 @@ ED25519 key fingerprint is SHA256:Wm3x…
 Are you sure you want to continue connecting (yes/no/[fingerprint])?
 ```
 
-¿Qué haces? Escribir `yes` y seguir. Lo hacemos todos. Pues SSH te estaba preguntando lo más
-importante de toda la conexión.
+Lo habitual es responder `yes` sin comprobar la huella, pero es la decisión más importante de la
+conexión. En una web, la identidad del servidor la acredita una CA. En SSH no suele haber ninguna, y es
+el usuario quien debe confirmar que la clave es la correcta.
 
-En una web, quién es el servidor te lo dice una CA. Aquí no hay CA. SSH te enseña la huella de la
-clave y te pregunta a ti si es la buena. La forma de contestar bien es pedir esa huella por otro
-lado, a quien lleva el servidor, y pegarla ahí mismo en lugar del `yes`. Ya la compara SSH.
+El procedimiento adecuado es obtener la huella por otro canal, a través de quien administra el
+servidor, y pegarla como respuesta en lugar de `yes`. SSH realizará la comparación.
 
-A partir de la primera vez se acuerda, y si un día cambia te avisa a gritos: `REMOTE HOST
-IDENTIFICATION HAS CHANGED`. Puede que hayan reinstalado el servidor. O puede que no. Pregunta antes
-de borrar la línea.
+A partir de ese momento, el cliente recuerda la clave y muestra `REMOTE HOST IDENTIFICATION HAS
+CHANGED` si cambia. Puede deberse a una reinstalación o a un ataque, por lo que hay que confirmarlo con
+el administrador antes de eliminar la entrada anterior.
 
 <Conversacion
-  titulo="Una entrada con clave"
-  quienes={["Tu equipo", "Servidor"]}
+  titulo="Acceso con clave pública"
+  quienes={["Cliente", "Servidor"]}
   mensajes={[
-    { de: 0, a: 1, nombre: "Acuerdo de claves", texto: "Valores públicos en los dos sentidos, como en TLS." },
-    { de: 1, a: 0, nombre: "Clave del servidor y firma", texto: "Demuestra que es quien tiene esa clave. No hay certificado ni CA: solo la clave." },
-    { de: 0, a: 0, nombre: "¿La conozco?", texto: "La busca en `known_hosts`. Si es la primera vez, te pregunta a ti." },
-    { de: 0, a: 1, nombre: "Soy lucia, con esta clave pública", texto: "Y una firma sobre datos de esta sesión, que no sirve para ninguna otra.", cifrado: true },
-    { de: 1, a: 1, nombre: "¿Puede entrar?", texto: "Busca la clave en el `authorized_keys` de esa cuenta y comprueba la firma." },
+    { de: 0, a: 1, nombre: "Acuerdo de claves", texto: "Se intercambian valores públicos en los dos sentidos, como en TLS." },
+    { de: 1, a: 0, nombre: "Clave y firma del servidor", texto: "Demuestra que posee la clave. No interviene ninguna CA." },
+    { de: 0, a: 0, nombre: "Comprobación del servidor", texto: "Busca la clave en `known_hosts`. En la primera conexión, consulta al usuario." },
+    { de: 0, a: 1, nombre: "Usuario y clave pública", texto: "Incluye una firma sobre datos de esta sesión, que no sirve para ninguna otra.", cifrado: true },
+    { de: 1, a: 1, nombre: "Comprobación del usuario", texto: "Busca la clave en el `authorized_keys` de la cuenta y verifica la firma." },
     { de: 0, a: 1, nombre: "Sesión", texto: "Órdenes, archivos y túneles por el mismo canal.", cifrado: true },
   ]}
 />
 
-## Dos archivos, dos preguntas
+## known_hosts y authorized_keys
 
-`known_hosts` está en **tu equipo** y guarda claves de servidores. Contesta a «¿es este mi
-servidor?».
+- **`known_hosts`** está en el **equipo del usuario** y contiene claves públicas de servidores. Permite
+  comprobar que el servidor es el esperado.
+- **`authorized_keys`** está en el **servidor**, en la cuenta de destino, y contiene claves públicas de
+  personas. Determina quién puede acceder.
 
-`authorized_keys` está en **el servidor**, en la cuenta a la que entras, y guarda claves públicas de
-personas. Contesta a «¿puede entrar esta persona?».
+## Retirar el acceso a una persona
 
-Si te lías, piensa en dónde está cada uno y a quién le interesa la respuesta.
+Cuando alguien abandona el equipo, borrar la clave privada de su portátil no es suficiente, porque
+puede conservar una copia. El permiso está en el servidor: hay que eliminar su línea de
+`authorized_keys` en todos los servidores en los que figure.
 
-## Se va alguien del equipo
+Para ello es necesario mantener un inventario de claves y titulares, y evitar las cuentas compartidas,
+que impiden saber a quién corresponde cada acceso.
 
-Mou se marcha y devuelve el portátil. Borras su clave privada del disco. ¿Ya no puede entrar?
-
-Puede tener una copia en casa. El permiso no estaba en el portátil, está en el servidor, en su línea
-de `authorized_keys`. Esa es la que hay que quitar, y en todos los servidores donde esté. Si no
-tienes apuntado dónde están las claves y de quién es cada una, te espera una tarde larga. Y si
-entrabais todos con la misma cuenta, ni eso.
-
-<Aviso titulo="Con muchos servidores hay algo mejor">
-  SSH también tiene certificados, aunque con un formato suyo, no X.509. Una CA firma las claves y
-  dejas de repartir listas. Y caducan: das un acceso de ocho horas y se retira solo.
+<Aviso titulo="Certificados de SSH">
+  SSH admite certificados con un formato propio, distinto de X.509. Una CA firma las claves de los
+  usuarios y ya no hace falta distribuirlas a cada servidor. Además, caducan, lo que permite conceder
+  accesos de unas horas.
 </Aviso>
 
-Tu clave privada, siempre con contraseña. Para no escribirla cincuenta veces al día está el agente,
-que la guarda abierta mientras trabajas. No lo reenvíes a un servidor del que no te fíes, porque
-quien lo administre podría usar tus claves mientras estás conectado.
+La clave privada debe protegerse con contraseña. El agente de SSH la mantiene disponible durante la
+sesión para no tener que escribirla en cada conexión. No conviene reenviar el agente a servidores que
+no sean de confianza, porque su administrador podría utilizar las claves mientras dure la conexión.
 
 ## Túneles
 
-Por ese canal puede ir más de una cosa. Tienes una base de datos a la que solo llega el servidor, y
-quieres verla desde tu casa:
+SSH permite transportar otras conexiones por el mismo canal. Por ejemplo, para acceder a una base de
+datos que solo es visible desde el servidor:
 
 ```bash
 ssh -L 5433:base:5432 servidor
 ```
 
-Abre el puerto 5433 **en tu equipo**, y lo que entre ahí sale por el servidor hacia `base`. Con `-R`
-es al revés: el puerto se abre en el servidor y lleva hasta ti. Y con `-D 1080` el servidor te hace
-de intermediario para ir a cualquier parte.
+La orden abre el puerto 5433 **en el equipo del usuario** y reenvía el tráfico a `base` a través del
+servidor. Con `-R` el puerto se abre en el servidor y dirige el tráfico hacia el equipo del usuario.
+Con `-D 1080`, el servidor actúa como intermediario para cualquier destino.
 
-Ojo, porque el cifrado llega hasta el servidor. De ahí a la base de datos, la conexión va como fuera
-a ir.
+El cifrado de SSH termina en el servidor. El tramo entre el servidor y la base de datos depende de la
+protección que tenga esa conexión.
 
-<Pregunta texto="«He cambiado el puerto 22 por el 2222, así que puedo dejar la entrada con contraseña». ¿Qué ha ganado?">
-  Silencio. Los robots prueban el 22, así que verá menos intentos en el registro. Pero quien mire el
-  servidor encuentra el puerto en segundos y se pone a probar contraseñas igual. Lo que sí cambia
-  las cosas es entrar solo con clave.
+<Pregunta texto="Un administrador cambia el puerto 22 por el 2222 y mantiene el acceso con contraseña. ¿Ha mejorado la seguridad?">
+  Muy poco. Recibirá menos intentos automatizados, pero cualquiera que analice el servidor localizará
+  el puerto en segundos y podrá probar contraseñas. La medida eficaz es permitir únicamente el acceso
+  con clave.
 </Pregunta>

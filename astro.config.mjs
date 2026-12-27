@@ -12,6 +12,8 @@ const repositorio = process.env.GITHUB_REPOSITORY?.split("/")[1];
 export default defineConfig({
   site: "https://antoniopaya22.github.io",
   base: repositorio ? `/${repositorio}/` : "/",
+  // Al pasar por encima de un enlace se va pidiendo la página.
+  prefetch: { prefetchAll: true },
   integrations: [mdx(), python(), sinConexion()],
   markdown: {
     // Los colores del código salen de las variables --astro-code-* de global.css

@@ -1,7 +1,7 @@
 ---
-titulo: Kerberos y sus tickets
-remate: y sus tickets
-resumen: Escribes la contraseña una vez por la mañana y entras en todo. ¿Quién va dando permiso?
+titulo: Autenticación con Kerberos
+remate: con Kerberos
+resumen: Un único inicio de sesión para todos los servicios de una organización, mediante tickets.
 orden: 23
 tema: identidad
 practicas: [haz-de-kerberos]
@@ -11,71 +11,75 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Piensa en un parque de atracciones. Pagas en la entrada y te ponen una pulsera. Con la pulsera vas a
-la taquilla y pides un tique para la montaña rusa. Quien está en la montaña rusa solo mira el tique.
-No llama a la entrada para preguntar si has pagado.
+Kerberos permite introducir la contraseña una sola vez al comenzar la jornada y acceder después a los
+servicios de la organización sin repetirla. Es el sistema que utilizan los dominios de Windows.
 
-Eso es Kerberos, y es lo que hay detrás cuando enciendes el ordenador de la empresa, escribes la
-contraseña y no la vuelves a escribir en todo el día. La entrada y la taquilla son el **KDC**, un
-servidor que conoce a todo el mundo y comparte una clave con cada uno. La pulsera es el **TGT**. El
-tique, el **ticket de servicio**.
+Funciona de forma parecida a un parque de atracciones. En la entrada se comprueba el pago y se entrega
+una pulsera. Con ella se solicita en la taquilla un tique para cada atracción, y en la atracción solo
+se comprueba el tique.
+
+La entrada y la taquilla forman el **KDC**, un servidor que conoce a todos los usuarios y servicios y
+comparte una clave con cada uno. La pulsera es el **TGT** y el tique es el **ticket de servicio**.
 
 <Conversacion
-  titulo="De la contraseña al archivo compartido"
-  quienes={["Tú", "KDC", "Servicio"]}
+  titulo="Del inicio de sesión al servicio de archivos"
+  quienes={["Lucía", "KDC", "Servicio"]}
   mensajes={[
-    { de: 0, a: 1, nombre: "AS-REQ", texto: "Soy Lucía. Va la hora cifrada con una clave que sale de su contraseña. La contraseña no viaja." },
-    { de: 1, a: 0, nombre: "AS-REP", texto: "El ticket general, o TGT, cerrado con una clave que solo tiene el KDC. Y una clave de sesión, que Lucía sí puede abrir." },
-    { de: 0, a: 1, nombre: "TGS-REQ", texto: "Enseña el TGT y pide entrar en `archivos`. Demuestra que tiene la clave de sesión cifrando la hora con ella." },
-    { de: 1, a: 0, nombre: "TGS-REP", texto: "Un ticket para `archivos`, cerrado con la clave de ese servicio, y otra clave de sesión." },
-    { de: 0, a: 2, nombre: "AP-REQ", texto: "El ticket y la hora, cifrada con la nueva clave de sesión." },
-    { de: 2, a: 2, nombre: "Comprueba", texto: "Abre el ticket con su clave, saca la de sesión y mira que la hora sea reciente y no repetida. No pregunta al KDC." },
-    { de: 2, a: 0, nombre: "AP-REP", texto: "Si Lucía lo ha pedido, el servicio devuelve la hora cifrada y demuestra que también es quien dice ser." },
+    { de: 0, a: 1, nombre: "AS-REQ", texto: "Lucía se identifica y envía la hora cifrada con una clave derivada de su contraseña. La contraseña no se transmite." },
+    { de: 1, a: 0, nombre: "AS-REP", texto: "Recibe el TGT, cifrado con una clave que solo tiene el KDC, y una clave de sesión que Lucía sí puede descifrar." },
+    { de: 0, a: 1, nombre: "TGS-REQ", texto: "Presenta el TGT y solicita acceso a `archivos`. Demuestra que tiene la clave de sesión cifrando la hora con ella." },
+    { de: 1, a: 0, nombre: "TGS-REP", texto: "Un ticket para `archivos`, cifrado con la clave de ese servicio, y otra clave de sesión." },
+    { de: 0, a: 2, nombre: "AP-REQ", texto: "El ticket y la hora cifrada con la nueva clave de sesión." },
+    { de: 2, a: 2, nombre: "Comprobación", texto: "Descifra el ticket con su clave, obtiene la de sesión y verifica que la hora es reciente y no se ha repetido. No consulta al KDC." },
+    { de: 2, a: 0, nombre: "AP-REP", texto: "Si Lucía lo ha solicitado, el servicio devuelve la hora cifrada y demuestra también su identidad." },
   ]}
 />
 
-¿Quieres abrir otro servicio? Empiezas en el paso 3. La contraseña ya no hace falta.
+Para acceder a otro servicio se repite el proceso desde el paso 3, sin volver a utilizar la contraseña.
 
-Un detalle que lía mucho: el **TGS** no es un ticket. Es la taquilla, la parte del KDC que los da.
-La otra parte, la que te pone la pulsera, es el **AS**.
+El **TGS** no es un ticket, sino la parte del KDC que los emite. La parte que entrega el TGT se
+denomina **AS**.
 
-## ¿Y si alguien ve pasar mi ticket?
+## Interceptación de un ticket
 
-No le sirve. Con cada ticket va una clave de sesión, que te llega cifrada a ti. Quien copia el
-ticket de la red tiene el tique, pero no puede demostrar que es suyo.
+Un ticket interceptado en la red no es suficiente para acceder. Cada uno va asociado a una clave de
+sesión que el usuario recibe cifrada y que es necesaria para demostrar que le pertenece.
 
-¿Y si graba también lo que mandas tú, con la hora cifrada? Se rechaza en cuanto pasan unos minutos.
-Por eso Kerberos vive pendiente del reloj, y por eso un ordenador con la hora mal puesta no entra en
-ningún sitio. Acuérdate de esto el día que te pase, porque el mensaje de error casi nunca lo dice
-claro.
+Si se intercepta también la hora cifrada, el servicio la rechaza cuando han pasado unos minutos. Por
+este motivo, Kerberos depende de que los relojes estén sincronizados. Un equipo con la hora incorrecta
+no podrá autenticarse, y el mensaje de error no siempre indica la causa.
 
-## ¿Qué pasa si roban…?
+## Consecuencias de cada compromiso
 
-Ve subiendo. Si se llevan **un ticket con su clave de sesión**, entran como esa persona hasta que
-caduque. Si se llevan **la clave de un servicio**, fabrican tickets para ese servicio con el nombre
-que les dé la gana. Y si se llevan la de `krbtgt`, que es la que cierra los TGT, fabrican pulseras.
-Para cualquiera y para todo. Ahí se acaba el dominio.
+- **Un ticket y su clave de sesión:** el atacante suplanta a ese usuario hasta que el ticket caduque.
+- **La clave de un servicio:** puede fabricar tickets de cualquier usuario para ese servicio.
+- **La clave de `krbtgt`**, que protege los TGT: puede fabricar tickets de cualquier usuario para
+  cualquier servicio, lo que compromete todo el dominio.
 
-¿Te recuerda a algo? Es lo mismo que perder la clave de la raíz en una PKI.
+El último caso es equivalente al robo de la clave raíz en una PKI.
 
-<Aviso titulo="Kerberos no da permisos">
-  Dice quién eres. Lo que puedes abrir lo decide cada servicio. En Windows, el ticket lleva además
-  la lista de tus grupos para ponérselo más fácil.
+<Aviso titulo="Kerberos no concede permisos">
+  Kerberos acredita la identidad. Cada servicio decide a qué puede acceder el usuario. En Windows, el
+  ticket incluye además la lista de grupos para facilitar esa decisión.
 </Aviso>
 
-Una cosa más, por si administras uno: la clave de cada persona sale de su contraseña. Con AES se
-calcula despacio y con sal. El método viejo usaba RC4 y el *hash* tal cual, y Windows lo está
-retirando. Si te queda algo con RC4, búscalo ya.
+La clave de cada usuario se deriva de su contraseña. Con AES, la derivación es lenta e incluye una sal.
+El método anterior, basado en RC4, utiliza directamente un *hash* de la contraseña, y Windows lo está
+retirando. Conviene localizar y actualizar los sistemas que todavía lo usen.
 
-## ¿Cuándo uso cada uno?
+## Comparación con TLS y SSH
 
-TLS se fía de las CA de tu almacén, y va bien con webs y servicios de cualquiera. SSH se fía de las
-claves que ya conoces, y es para administrar servidores. Kerberos se fía del KDC, así que solo vale
-dentro de una misma organización. Se pueden mezclar: una web interna puede ir sobre TLS y
-reconocerte con Kerberos.
+| Protocolo | En qué se basa la confianza | Uso habitual |
+| --- | --- | --- |
+| **TLS** | Las CA del almacén de confianza | Webs y servicios de cualquier organización |
+| **SSH** | Las claves ya conocidas | Administración de servidores |
+| **Kerberos** | El KDC | Servicios internos de una misma organización |
 
-<Pregunta texto="Se cae el KDC a media mañana. ¿Se queda todo el mundo fuera?">
-  De golpe, no. Los tickets que ya tienen siguen valiendo, porque el servicio los comprueba solo. Lo
-  que no se puede es pedir uno nuevo ni iniciar sesión, así que la cosa va empeorando según pasa la
-  mañana. Por eso siempre hay más de un KDC.
+Se pueden combinar. Una web interna puede utilizar TLS para proteger la conexión y Kerberos para
+identificar al usuario.
+
+<Pregunta texto="El KDC deja de funcionar a media mañana. ¿Pierden el acceso todos los usuarios?">
+  No de inmediato. Los tickets ya emitidos siguen siendo válidos, porque cada servicio los comprueba
+  por sí mismo. No se podrán solicitar tickets nuevos ni iniciar sesión, así que el impacto aumentará
+  con el tiempo. Por eso se despliega siempre más de un KDC.
 </Pregunta>

@@ -10,7 +10,7 @@ export const auditaUnaCA: Laboratorio = {
   id: "audita-una-ca",
   titulo: "Audita una CA",
   remate: "una CA",
-  resumen: "Cruza lo que se pidió, lo que se apuntó y lo que hay en los servidores.",
+  resumen: "Contrasta las solicitudes, el registro y los certificados instalados en los servidores.",
   minutos: 15,
   intro: "Un observatorio te pide que revises su CA. Tienes las peticiones de la semana, `peticiones.csv`; el registro de lo emitido, `registro.txt`; y los certificados que has encontrado en los servidores, en `encontrados/`.",
   archivos: {
@@ -42,18 +42,18 @@ bash sella.sh peticiones.csv > sello.txt
 rm *.key *.csr ca.cnf registro.txt.old registro.txt.attr`,
   pasos: [
     {
-      titulo: "Busca quien se aprueba a sí mismo",
+      titulo: "Localiza una solicitud aprobada por quien la pidió",
       texto: "En esta CA, una persona pide el certificado y otra lo aprueba. Encuentra en `peticiones.csv` la línea que no lo cumple.",
       orden: "awk -F'[,=]' '$5 == $7' peticiones.csv",
       partes: [
         ["-F'[,=]'", "separa cada línea en trozos por las comas y los iguales"],
-        ["$5 == $7", "enseña las líneas en las que el trozo 5, quien pide, es igual que el 7, quien aprueba"],
+        ["$5 == $7", "muestra las líneas en las que el trozo 5, quien pide, es igual que el 7, quien aprueba"],
       ],
-      comprueba: async (m) => (/pide=ivan,aprueba=ivan/.test(m.salida) && !/pide=nora/.test(m.salida)) || (/^cat /.test(m.orden) && /pide=ivan/.test(m.salida) ? "Ahí está, entre las demás. Ahora saca solo la que incumple, con `awk` o con `grep`." : undefined),
+      comprueba: async (m) => (/pide=ivan,aprueba=ivan/.test(m.salida) && !/pide=nora/.test(m.salida)) || (/^cat /.test(m.orden) && /pide=ivan/.test(m.salida) ? "La línea está entre las demás. Muestra solo la que incumple, con `awk` o con `grep`." : undefined),
     },
     {
-      titulo: "Busca lo que no consta",
-      texto: "Todo certificado emitido tiene que estar en `registro.txt`. Mira el número de serie de cada archivo de `encontrados/` y di cuál falta.",
+      titulo: "Localiza certificados sin registrar",
+      texto: "Todo certificado emitido tiene que estar en `registro.txt`. Mira el número de serie de cada archivo de `encontrados/` e identifica cuál falta.",
       orden: `for c in encontrados/*.pem; do
   serie=$(openssl x509 -in $c -noout -serial | cut -d= -f2)
   grep -q "$serie" registro.txt || echo "$c, serie $serie: no consta"
@@ -65,29 +65,29 @@ done`,
       comprueba: async (m) => (/admin/.test(m.salida) && !/cupula|meteo/.test(m.salida)) || undefined,
     },
     {
-      titulo: "Busca claves repetidas",
+      titulo: "Localiza claves repetidas",
       texto: "Cada servidor tiene que tener su propia clave. Compara las claves públicas de los certificados y encuentra dos iguales.",
       orden: `for c in encontrados/*.pem; do
   echo "$(openssl x509 -in $c -noout -pubkey | openssl dgst -sha256 -r | cut -c1-16) $c"
 done | sort`,
       partes: [
-        ["cut -c1-16", "el principio de la huella basta para comparar a ojo"],
+        ["cut -c1-16", "el principio de la huella es suficiente para comparar"],
         ["sort", "ordena: las iguales quedan juntas"],
       ],
       comprueba: async (m) => /^(\w{8,})\W.*copias.*\n\1\W.*datos/m.test(m.salida) || (/copias/.test(m.salida) && /datos/.test(m.salida) && !/cupula/.test(m.salida)) || undefined,
     },
     {
-      titulo: "¿Qué es lo más grave?",
-      texto: "Tienes tres hallazgos: Iván se aprobó una petición, `admin.pem` no consta en el registro, y dos servidores comparten clave.",
+      titulo: "¿Cuál es el hallazgo más grave?",
+      texto: "Hay tres hallazgos: Iván aprobó su propia petición, `admin.pem` no consta en el registro, y dos servidores comparten clave.",
       opciones: [
-        { texto: "admin.pem: alguien usa la clave de la CA sin dejar rastro", bien: true, porque: "Está firmado por la CA, pero nadie lo pidió ni lo apuntó. Puede haber más. En 2011, con la CA DigiNotar, aparecieron así más de 500 certificados falsos, y la empresa cerró." },
+        { texto: "admin.pem: alguien usa la clave de la CA sin dejar rastro", bien: true, porque: "Está firmado por la CA, pero no hay solicitud ni registro. Puede haber más. En 2011, con la CA DigiNotar, aparecieron así más de 500 certificados falsos, y la empresa cerró." },
         { texto: "Que Iván se aprobara a sí mismo", porque: "Hay que corregirlo, pero dejó rastro: sabes qué se emitió, cuándo y por quién." },
-        { texto: "Que dos servidores compartan clave", porque: "Si roban una, caen los dos servidores. Es serio, pero está acotado." },
+        { texto: "Que dos servidores compartan clave", porque: "Si roban una, caen los dos servidores. Es un riesgo importante, pero limitado." },
       ],
     },
     {
-      titulo: "Intenta tapar el rastro",
-      texto: "Sé Iván: copia `peticiones.csv` en `retocado.csv` cambiando `pide=ivan` por `pide=nora`. Después calcula el sello de los dos con `sella.sh`.",
+      titulo: "Intenta ocultar el cambio",
+      texto: "Actúa como Iván: copia `peticiones.csv` en `retocado.csv` cambiando `pide=ivan` por `pide=nora`. Después calcula el sello de los dos con `sella.sh`.",
       orden: "sed 's/pide=ivan/pide=nora/' peticiones.csv > retocado.csv\nbash sella.sh peticiones.csv\nbash sella.sh retocado.csv\ncat sello.txt",
       partes: [
         ["sella.sh", "encadena las huellas: cada línea depende de todas las anteriores"],
@@ -102,12 +102,12 @@ done | sort`,
       },
     },
     {
-      titulo: "¿Dónde guardarías el sello?",
-      texto: "El sello delata el cambio, siempre que Iván no pueda recalcularlo.",
+      titulo: "¿Dónde debe guardarse el sello?",
+      texto: "El sello permite detectar el cambio, siempre que Iván no pueda recalcularlo.",
       opciones: [
-        { texto: "En otro sistema, donde el operador no pueda escribir", bien: true, porque: "Si quien puede cambiar el registro puede cambiar también el sello, no sirve de nada. Separar funciones consiste en eso." },
+        { texto: "En otro sistema, donde el operador no pueda escribir", bien: true, porque: "Si quien puede cambiar el registro puede cambiar también el sello, no ofrece ninguna garantía. Ese es el objetivo de la separación de funciones." },
         { texto: "Junto al registro, para no perderlo", porque: "Iván cambiaría los dos archivos a la vez y todo cuadraría." },
-        { texto: "En ningún sitio: basta con hacer copias de seguridad", porque: "Una copia ayuda a recuperar, pero no dice cuál de las dos versiones es la buena." },
+        { texto: "En ningún sitio: basta con hacer copias de seguridad", porque: "Una copia permite recuperar los datos, pero no indica cuál de las dos versiones es la auténtica." },
       ],
     },
   ],

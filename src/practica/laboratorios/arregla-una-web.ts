@@ -3,11 +3,11 @@ import { claveEC, EXTENSIONES_WEB, raiz } from "./piezas.ts";
 
 export const arreglaUnaWeb: Laboratorio = {
   id: "arregla-una-web",
-  titulo: "Arregla una web que falla en el móvil",
+  titulo: "Corrige una web que falla en el móvil",
   remate: "en el móvil",
-  resumen: "En un portátil se ve bien y en los móviles da error. Encuentra los tres fallos.",
+  resumen: "Funciona en un portátil y da error en los móviles. Localiza los tres fallos.",
   minutos: 12,
-  intro: "La web de una radio, `directo.radio.example`, se ve bien en el portátil de quien la montó, pero da error en los móviles. `servido.pem` es lo que envía el servidor, y `sitio.conf`, su configuración.",
+  intro: "La web de una radio, `directo.radio.example`, funciona en el portátil de quien la configuró, pero da error en los móviles. `servido.pem` es lo que envía el servidor, y `sitio.conf`, su configuración.",
   archivos: {
     "sitio.conf": `server {
   listen 443 ssl;
@@ -31,15 +31,15 @@ cp directo.pem servido.pem
 rm e.csr d.csr web.ext emisora.ext raiz.key emisora.key`,
   pasos: [
     {
-      titulo: "Sé el móvil",
+      titulo: "Comprueba como el móvil",
       texto: "El móvil solo tiene `raiz.pem` y lo que le envía el servidor. Comprueba `servido.pem` así.",
       orden: "openssl verify -CAfile raiz.pem -untrusted servido.pem servido.pem",
       partes: [["-untrusted servido.pem", "usa como ayuda los certificados que haya enviado el servidor"]],
       comprueba: async (m) => /error 20 at/.test(m.salida) || undefined,
     },
     {
-      titulo: "Sé el portátil",
-      texto: "El portátil guardaba `emisora.pem` de haber visitado otra web. Repite la comprobación con ese certificado a mano.",
+      titulo: "Comprueba como el portátil",
+      texto: "El portátil guardaba `emisora.pem` de haber visitado otra web. Repite la comprobación con ese certificado disponible.",
       orden: "openssl verify -CAfile raiz.pem -untrusted emisora.pem servido.pem",
       comprueba: async (m) => (/emisora\.pem/.test(m.orden) && /servido\.pem: OK/.test(m.salida)) || undefined,
     },
@@ -47,7 +47,7 @@ rm e.csr d.csr web.ext emisora.ext raiz.key emisora.key`,
       titulo: "¿Dónde está el fallo?",
       texto: "El mismo certificado da error en un sitio y en otro no.",
       opciones: [
-        { texto: "En el servidor: no envía el certificado de la emisora", bien: true, porque: "El portátil lo suplía con el suyo. Por eso «en mi equipo funciona» no demuestra nada: hay que probar con un cliente que solo tenga la raíz." },
+        { texto: "En el servidor: no envía el certificado de la emisora", bien: true, porque: "El portátil utilizaba la copia que ya tenía. Por eso la prueba debe hacerse con un cliente que solo tenga la raíz." },
         { texto: "En los móviles: les falta instalar la emisora", porque: "Tendrías que pedírselo a cada oyente. Enviar la cadena completa es trabajo del servidor." },
         { texto: "En el certificado, que está mal firmado", porque: "Si lo estuviera, el portátil también lo rechazaría." },
       ],
@@ -89,8 +89,8 @@ done`,
       },
     },
     {
-      titulo: "Queda una queja",
-      texto: "Un oyente sigue viendo el error. Escribe `www.radio.example`. Comprueba `servido.pem` para ese nombre.",
+      titulo: "Queda una incidencia",
+      texto: "Un oyente sigue recibiendo un error. Accede con la dirección `www.radio.example`. Comprueba `servido.pem` para ese nombre.",
       orden: "openssl verify -CAfile raiz.pem -untrusted servido.pem -verify_hostname www.radio.example servido.pem",
       comprueba: async (m) => /error 62 at/.test(m.salida) || undefined,
     },
@@ -99,7 +99,7 @@ done`,
       texto: "El certificado solo lleva el nombre `directo.radio.example`.",
       opciones: [
         { texto: "Emitiendo otro que lleve también www.radio.example", bien: true, porque: "Los nombres los firma la CA, así que hace falta un certificado nuevo. Redirigir no basta: el navegador comprueba el nombre antes de recibir la redirección." },
-        { texto: "Añadiendo el nombre a mano en directo.pem", porque: "La firma dejaría de valer al cambiar una sola letra." },
+        { texto: "Añadiendo el nombre manualmente en directo.pem", porque: "La firma dejaría de valer al cambiar una sola letra." },
         { texto: "Redirigiendo www.radio.example a directo.radio.example", porque: "Para recibir la redirección hay que conectarse primero a `www.radio.example`, y ahí ya sale el error." },
       ],
     },

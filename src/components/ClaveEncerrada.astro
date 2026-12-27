@@ -3,13 +3,13 @@
 ---
 
 <clave-encerrada class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
-  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">Una clave que se usa y no se ve</p>
+  <p class="letra-figura">Una clave que no se puede copiar</p>
   <p class="mt-1.5 text-suave">Tu navegador acaba de crear una clave y la ha marcado como no exportable.</p>
   <div class="mt-4 flex flex-wrap gap-2.5">
-    <button type="button" data-firma class="boton">Firmar con ella</button>
+    <button type="button" data-firma class="boton boton-figura">Firmar con ella</button>
     <button type="button" data-saca class="boton boton-2 bg-relleno! hover:bg-claro!">Intentar copiarla</button>
   </div>
-  <p data-resultado role="status" class="mt-4 min-h-[6.5em] rounded-2xl bg-bloque px-4 py-3.5 font-mono text-[0.9rem] break-all text-white">Todavía no le has pedido nada.</p>
+  <p data-resultado role="status" class="mt-4 min-h-[6.5em] rounded-2xl bg-bloque px-4 py-3.5 letra-codigo break-all text-white">Elige una operación.</p>
 </clave-encerrada>
 
 <script>
@@ -27,7 +27,7 @@
         try {
           await crypto.subtle.exportKey("pkcs8", (await claves).privateKey);
         } catch (error) {
-          di(`${(error as Error).name}: el navegador se niega a entregarla.`);
+          di(`${(error as Error).name}: el navegador no permite exportar la clave.`);
         }
       });
     }

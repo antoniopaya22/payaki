@@ -12,9 +12,9 @@ const eslabones = [
     {
       eslabones.map(({ nombre, firma, origen }, i) => (
         <li class:list={["relative rounded-2xl p-5 leading-snug", i ? "bg-tarjeta" : "bg-lima text-botella"]}>
-          <p class="font-titulo text-xl font-bold tracking-[-0.02em]">{nombre}</p>
+          <p class="letra-figura">{nombre}</p>
           <p class="mt-2">{firma}</p>
-          <p class:list={["mt-1.5 text-[0.95rem]", i && "text-suave"]}>{origen}</p>
+          <p class:list={["mt-1.5 letra-nota", i && "text-suave"]}>{origen}</p>
           {i < eslabones.length - 1 && (
             <svg
               viewBox="0 0 28 12"
@@ -33,7 +33,7 @@ const eslabones = [
       ))
     }
   </ol>
-  <figcaption class="mt-3 text-[0.95rem] text-suave">
-    Cada flecha es una firma. Tu confianza empieza en la raíz porque ya la tenías.
+  <figcaption class="mt-3 letra-nota text-suave">
+    Cada flecha es una firma. La confianza parte de la raíz, que ya estaba instalada en tu equipo.
   </figcaption>
 </figure>

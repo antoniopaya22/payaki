@@ -48,6 +48,12 @@ export class TerminalPki extends HTMLElement {
     this.entrada.scrollIntoView({ block: "nearest" });
   }
 
+  /** Lleva a la terminal, con su cabecera a la vista. */
+  enfoca() {
+    this.scrollIntoView({ block: "start" });
+    this.entrada.focus({ preventScroll: true });
+  }
+
   pide(peticion: Peticion) {
     this.trabajador?.postMessage(peticion);
   }
@@ -234,11 +240,11 @@ export class TerminalPki extends HTMLElement {
   }
   pintaArchivos() {
     const nombres = Object.keys(this.archivos).sort((a, b) => a.localeCompare(b, "es"));
-    this.avisaDeArchivos(nombres.length ? "" : "Todavía no hay ninguno.");
+    this.avisaDeArchivos(nombres.length ? "" : "No hay archivos.");
     this.querySelector("[data-archivos]")!.replaceChildren(
       ...nombres.map((nombre) => {
         const boton = document.createElement("button");
-        Object.assign(boton, { type: "button", textContent: nombre, className: "rounded-full bg-bloque-2 px-3 py-1 font-mono text-[0.8rem] hover:outline-2 hover:outline-white/35" });
+        Object.assign(boton, { type: "button", textContent: nombre, className: "rounded-full bg-bloque-2 px-3 py-1 letra-codigo pointer-coarse:py-2.5 hover:outline-2 hover:outline-white/35" });
         boton.dataset.nombre = nombre;
         const fila = document.createElement("li");
         fila.append(boton);
@@ -246,7 +252,7 @@ export class TerminalPki extends HTMLElement {
       }),
     );
     const enTexto = Object.fromEntries(Object.entries(this.archivos).map(([n, c]) => [n, btoa(Array.from(c, (b) => String.fromCharCode(b)).join(""))]));
-    if (!guarda(`archivos:${this.laboratorio ?? "libre"}`, enTexto)) this.escribe("Estos archivos no caben en el almacén del navegador: se perderán al cerrar la página.");
+    if (!guarda(`archivos:${this.laboratorio ?? "libre"}`, enTexto)) this.escribe("Los archivos superan el espacio disponible en el navegador y se perderán al cerrar la página.");
   }
 
   abreArchivo(nombre: string) {

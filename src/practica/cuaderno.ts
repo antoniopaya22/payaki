@@ -18,7 +18,7 @@ const colores = HighlightStyle.define([
 ]);
 const aspecto = EditorView.theme(
   {
-    "&": { height: "100%", fontSize: "0.85rem" },
+    "&": { height: "100%", fontSize: "0.875rem" },
     "&.cm-focused": { outline: "none" },
     ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.65" },
     ".cm-content": { padding: "1rem 0", caretColor: "var(--lima)" },
@@ -104,7 +104,7 @@ export class CuadernoPython extends HTMLElement {
     this.corriendo = true;
     this.boton.textContent = "Parar";
     this.salida.replaceChildren();
-    this.dice(lee("python") ? "Ejecutando…" : "Descargando Python. La primera vez son unos 9 MB; las demás, nada.");
+    this.dice(lee("python") ? "Ejecutando…" : "Descargando Python. La primera vez ocupa unos 9 MB; después queda guardado.");
     this.pide({ tipo: "corre", codigo: this.codigo(), prueba: this.codigo().trim() !== this.original.trim() });
   }
   termina(estado: string) {
@@ -125,13 +125,13 @@ export class CuadernoPython extends HTMLElement {
       console.warn(aviso.texto);
       this.trabajador?.terminate();
       this.trabajador = undefined;
-      if (this.corriendo) this.termina("Python no ha podido arrancar en este navegador. Comprueba la conexión y vuelve a probar.");
+      if (this.corriendo) this.termina("Python no ha podido arrancar en este navegador. Comprueba la conexión e inténtalo de nuevo.");
     } else if (aviso.tipo === "sale") {
       if (!this.porPintar) requestAnimationFrame(() => this.pinta());
       this.porPintar += aviso.texto;
     } else {
       if (!lee("python")) guarda("python", true);
-      this.termina(aviso.acaba ? (this.salida.textContent || this.porPintar ? "" : "Ha terminado sin escribir nada.") : "");
+      this.termina(aviso.acaba ? (this.salida.textContent || this.porPintar ? "" : "El programa ha terminado sin mostrar ningún resultado.") : "");
       this.archivos(aviso.archivos);
       if (aviso.veredicto !== undefined) this.dispatchEvent(new CustomEvent("pasos", { detail: aviso.veredicto === true ? { hechos: [0] } : { hechos: [], pega: { texto: aviso.veredicto } } }));
       else this.dispatchEvent(new CustomEvent("pasos", { detail: { hechos: [] } }));
@@ -150,7 +150,7 @@ export class CuadernoPython extends HTMLElement {
   archivos(todos: Map<string, Uint8Array>) {
     this.uno("[data-archivos]").replaceChildren(
       ...[...todos].map(([nombre, bytes]) => {
-        const enlace = crea("a", "block rounded-full bg-bloque-2 px-3 py-1 font-mono text-[0.8rem] hover:outline-2 hover:outline-white/35", nombre);
+        const enlace = crea("a", "block rounded-full bg-bloque-2 px-3 py-1 letra-codigo pointer-coarse:py-2.5 hover:outline-2 hover:outline-white/35", nombre);
         enlace.href = URL.createObjectURL(new Blob([bytes as BlobPart]));
         enlace.download = nombre;
         return crea("li", "", enlace);
@@ -160,7 +160,7 @@ export class CuadernoPython extends HTMLElement {
   }
 
   vacia() {
-    if (!confirm("El programa volverá a estar como al principio. ¿Seguro?")) return;
+    if (!confirm("Se perderán tus cambios y se restaurará el programa original. ¿Quieres continuar?")) return;
     clearTimeout(this.espera);
     borra(this.clave);
     if (this.reto) borra(`laboratorio:reto-${this.reto}`);

@@ -19,24 +19,24 @@ const ficha =
       <span class="flex w-24 gap-2 max-sm:hidden" aria-hidden="true">
         {[1, 2, 3].map(() => <span class="size-2.5 rounded-full bg-tinta/20" />)}
       </span>
-      <p class="min-w-0 rounded-full bg-tarjeta px-5 py-1 text-center text-sm break-words">
+      <p class="min-w-0 rounded-full bg-tarjeta px-5 py-1 text-center letra-nota break-words">
         <span class="sr-only">Visitas&nbsp;</span><span class="text-suave">https://</span><span data-sitio class="font-semibold"></span>
       </p>
-      <p class="shrink-0 text-sm text-suave max-sm:text-center sm:w-24 sm:text-right">
+      <p class="shrink-0 letra-nota text-suave max-sm:text-center sm:w-24 sm:text-right">
         Caso <span data-codigo class="font-mono font-medium text-tinta"></span>
       </p>
     </div>
 
     <div class="grid @3xl:grid-cols-[19rem_1fr]">
       <div class="sobre-bloque bg-bloque p-5 text-white @3xl:p-6">
-        <p class="text-sm text-white/75">Hoy es</p>
-        <p data-hoy class="font-titulo text-xl font-bold tracking-[-0.02em]"></p>
+        <p class="letra-nota text-white/75">Hoy es</p>
+        <p data-hoy class="letra-figura"></p>
         <fieldset class="mt-5">
-          <legend class="text-sm text-white/75">Te envía la web</legend>
+          <legend class="letra-nota text-white/75">Te envía la web</legend>
           <div data-enviados class="mt-2 grid gap-2 @xl:@max-3xl:grid-cols-3"></div>
         </fieldset>
         <fieldset class="mt-5">
-          <legend class="text-sm text-white/75">Ya está en tu equipo</legend>
+          <legend class="letra-nota text-white/75">Ya está en tu equipo</legend>
           <div data-equipo class="mt-2 grid grid-cols-2 gap-2 @xl:@max-3xl:grid-cols-4"></div>
         </fieldset>
       </div>
@@ -46,14 +46,14 @@ const ficha =
 
   <form data-respuesta class="mt-5 rounded-3xl bg-tarjeta p-5 sm:p-8">
     <fieldset data-decision>
-      <legend class="font-titulo text-[1.6rem] leading-tight font-bold tracking-[-0.025em]">¿Aceptas el certificado?</legend>
+      <legend class="letra-tarjeta">¿Aceptas el certificado?</legend>
       <div class="mt-4 flex flex-wrap gap-2">
         <label class={ficha}><input type="radio" name="veredicto" value="si" required class="sr-only" />Sí, es válido</label>
         <label class={ficha}><input type="radio" name="veredicto" value="no" class="sr-only" />No, algo falla</label>
       </div>
     </fieldset>
     <fieldset data-motivos hidden disabled class="mt-7">
-      <legend class="font-titulo text-xl font-bold tracking-[-0.02em]">¿Qué falla?</legend>
+      <legend class="letra-figura">¿Cuál es el problema?</legend>
       <div class="mt-3 flex flex-wrap gap-2">
         {
           Object.entries(motivos).map(([motivo, texto], i) => (
@@ -70,7 +70,7 @@ const ficha =
 
   <section data-resultado aria-labelledby="titulo-resultado" hidden class="mt-5 grid gap-5">
     <div class="rounded-3xl bg-tarjeta p-5 sm:p-8">
-      <h2 id="titulo-resultado" tabindex="-1" class="text-3xl outline-none md:text-4xl"></h2>
+      <h2 id="titulo-resultado" tabindex="-1" class="letra-seccion outline-none md:letra-seccion"></h2>
       <dl data-explicacion class="mt-5 grid max-w-3xl gap-5"></dl>
       <button type="button" data-otro class="boton mt-7">Otro caso</button>
       <details class="group mt-7 border-t border-relleno pt-5">
@@ -80,16 +80,16 @@ const ficha =
     </div>
 
     <div class="sobre-bloque rounded-3xl bg-bloque p-5 text-white sm:p-8">
-      <h2 class="text-2xl">Lo que dice OpenSSL</h2>
+      <h2 class="letra-tarjeta">La respuesta de OpenSSL</h2>
       <p data-openssl-estado role="status" class="mt-2 max-w-3xl text-white/80"></p>
       <div data-openssl hidden>
-        <pre data-consola class="mt-5 rounded-2xl bg-bloque-2 p-5 font-mono text-[0.8rem] leading-relaxed break-words whitespace-pre-wrap sm:text-[0.9rem]"></pre>
+        <pre data-consola class="mt-5 rounded-2xl bg-bloque-2 p-5 letra-codigo break-words whitespace-pre-wrap sm:letra-nota"></pre>
         <p class="mt-5 max-w-3xl text-white/80">
           Puedes repetirlo en tu terminal con estos archivos. <code class="font-mono text-[0.9em]">-attime</code> le dice a
           OpenSSL que hoy es el día del caso.
         </p>
         <ul data-archivos class="mt-3 flex flex-wrap gap-2"></ul>
-        <p class="mt-5 text-sm text-white/75">
+        <p class="mt-5 letra-nota text-white/75">
           OpenSSL 3.5.10, con <a class="rounded-md underline underline-offset-4 hover:text-lima" href={ruta("licencias/openssl.txt")}>licencia Apache 2.0</a>.
         </p>
       </div>
@@ -98,16 +98,16 @@ const ficha =
 
   <div class="mt-5 grid gap-5 lg:grid-cols-[1.7fr_1fr]">
     <section class="rounded-3xl bg-tarjeta p-5 sm:p-8" aria-labelledby="titulo-progreso">
-      <h2 id="titulo-progreso" class="text-2xl">Lo que ya reconoces</h2>
+      <h2 id="titulo-progreso" class="letra-tarjeta">Tu progreso</h2>
       <p class="mt-2 text-suave">
-        Cada punto es un acierto seguido. Lo que peor llevas sale más a menudo. Solo se guarda en este navegador.
+        Cada punto es un acierto consecutivo. Los problemas que más fallas aparecen con mayor frecuencia. El progreso solo se guarda en este navegador.
       </p>
       <ul data-progreso class="mt-5 grid gap-x-8 gap-y-2.5 sm:grid-cols-2"></ul>
       <button type="button" data-borrar class="enlace mt-5 rounded-md">Empezar de cero</button>
     </section>
     <section class="rounded-3xl bg-tarjeta p-5 sm:p-8" aria-labelledby="titulo-codigo">
-      <h2 id="titulo-codigo" class="text-2xl">Comparte este caso</h2>
-      <p class="mt-2 text-suave">Con el mismo código, a cualquiera le sale el mismo caso.</p>
+      <h2 id="titulo-codigo" class="letra-tarjeta">Comparte este caso</h2>
+      <p class="mt-2 text-suave">Con el mismo código se obtiene siempre el mismo caso.</p>
       <button type="button" data-copiar class="boton boton-2 mt-4 w-full bg-relleno! hover:bg-claro!">Copiar el enlace</button>
       <form class="mt-6">
         <label for="codigo" class="font-semibold">Abrir otro código</label>
@@ -223,10 +223,10 @@ const ficha =
         Object.assign(radio, { type: "radio", name: "pieza", value: id, checked: id === "web" });
         return crea(
           "label",
-          "cursor-pointer rounded-xl bg-bloque-2 px-3.5 py-2.5 text-[0.95rem] leading-snug hover:outline-2 hover:outline-white/35 has-checked:bg-lima has-checked:text-botella has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-lima",
+          "cursor-pointer rounded-xl bg-bloque-2 px-3.5 py-2.5 letra-nota leading-snug hover:outline-2 hover:outline-white/35 has-checked:bg-lima has-checked:text-botella has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-lima",
           radio,
           crea("span", "block font-semibold break-words", texto),
-          crea("span", "block text-sm", nota),
+          crea("span", "block letra-nota", nota),
         );
       };
       // Si la web envía también una raíz instalada, es el mismo certificado en dos sitios.
@@ -254,7 +254,7 @@ const ficha =
     }
 
     panel(id: string, titulo: string, ...hijos: Hijo[]) {
-      const panel = crea("div", `[grid-area:1/1] ${id === "web" ? "" : "invisible"}`, crea("h2", "text-[1.6rem] break-words", titulo), ...hijos);
+      const panel = crea("div", `[grid-area:1/1] ${id === "web" ? "" : "invisible"}`, crea("h2", "text-[1.65rem] break-words", titulo), ...hijos);
       panel.dataset.id = id;
       return panel;
     }
@@ -264,20 +264,20 @@ const ficha =
       const quien = `«${nombreDe(this.caso, c.emisor)}»`;
       const propia = c.emisor === c.id;
       const firma = c.hastaOriginal
-        ? `No encaja con la clave de ${quien}`
+        ? `No se corresponde con la clave de ${quien}`
         : propia
-          ? "Encaja con su propia clave"
+          ? "Correcta, con su propia clave"
           : firmante(this.caso, c)
-            ? `Encaja con la clave de ${quien}`
+            ? `Correcta, con la clave de ${quien}`
             : `Sin comprobar: no tienes el certificado de ${quien}`;
-      const codigo = (texto: string) => crea("span", "block font-mono text-[0.95em] break-words", texto);
+      const codigo = (texto: string) => crea("span", "block font-mono text-[0.9em] break-words", texto);
       const filas: [string, string, ...Hijo[]][] = [
         ["Nombre común", "CN", codigo(c.nombre)],
         ...(c.nombres ? [["Nombres alternativos", "subjectAltName", ...c.nombres.map(codigo)] as [string, string, ...Hijo[]]] : []),
-        ["Lo firma", "issuer", propia ? `${quien}, él mismo` : quien],
+        ["Emisor", "issuer", propia ? `${quien}, él mismo` : quien],
         ["Plazo", "notBefore, notAfter", `Del ${fecha(c.desde)} al ${fecha(c.hasta)}`],
-        ...(c.usos ? [["Sirve para", "extendedKeyUsage", lista(c.usos.map((u) => usos[u]))] as [string, string, string]] : []),
-        ["¿Es una CA?", "basicConstraints", c.esCA ? "Sí" : "No"],
+        ...(c.usos ? [["Usos", "extendedKeyUsage", lista(c.usos.map((u) => usos[u]))] as [string, string, string]] : []),
+        ["Es una CA", "basicConstraints", c.esCA ? "Sí" : "No"],
         ["Número de serie", "serialNumber", codigo(c.serie)],
         ["Firma", "signature", firma],
       ];
@@ -291,7 +291,7 @@ const ficha =
             crea(
               "div",
               "grid gap-x-6 py-2.5 leading-snug @xl:grid-cols-[11.5rem_1fr]",
-              crea("dt", "font-semibold", nombre, crea("span", "block font-mono text-[0.8rem] font-normal text-suave", campo)),
+              crea("dt", "font-semibold", nombre, crea("span", "block letra-codigo font-normal text-suave", campo)),
               crea("dd", "min-w-0", ...valor),
             ),
           ),
@@ -302,13 +302,13 @@ const ficha =
     listaDeRevocacion({ emisor, series }: NonNullable<Caso["revocados"]>) {
       return this.panel(
         "lista",
-        "Certificados anulados",
-        crea("p", "mt-2 text-suave", `Lista de revocación (CRL) de «${nombreDe(this.caso, emisor)}». Publica los números de serie que ya no valen.`),
+        "Certificados revocados",
+        crea("p", "mt-2 text-suave", `Lista de revocación (CRL) de «${nombreDe(this.caso, emisor)}». Contiene los números de serie de los certificados revocados.`),
         crea(
           "ul",
           "mt-4 grid divide-y divide-relleno",
           ...series.map((r) =>
-            crea("li", "py-2.5 leading-snug", crea("span", "block font-mono text-[0.95em] break-words", r.serie), crea("span", "text-suave", `Anulado el ${fecha(r.fecha)}`)),
+            crea("li", "py-2.5 leading-snug", crea("span", "block font-mono text-[0.9em] break-words", r.serie), crea("span", "text-suave", `Revocado el ${fecha(r.fecha)}`)),
           ),
         ),
       );
@@ -332,16 +332,16 @@ const ficha =
 
       const texto = respuestas[correcta];
       this.querySelector("#titulo-resultado")!.replaceChildren(
-        acierto ? "Has acertado: " : "No es eso: ",
+        acierto ? "Correcto: " : "Incorrecto: ",
         crea("em", "", `${texto[0].toLowerCase()}${texto.slice(1)}.`),
       );
       const explicacion: HTMLElement[] = [];
       if (!acierto && elegida !== "valido") explicacion.push(this.renglon(comprobaciones[elegida], `«${motivos[elegida]}» no es el problema`, "div"));
       explicacion.push(
         correcta === "valido"
-          ? this.renglon({ tipo: "valido", texto: "Las ocho comprobaciones salen bien. Las tienes más abajo, una a una." }, "No falla nada", "div")
-          : this.renglon(comprobaciones[correcta], "Lo que falla", "div"),
-        crea("div", "pl-9.5 leading-normal", crea("dt", "font-semibold", correcta === "valido" ? "Ojo" : "Qué hay que hacer"), crea("dd", "", remedios[correcta])),
+          ? this.renglon({ tipo: "valido", texto: "Las ocho comprobaciones son correctas. Puedes verlas una a una más abajo." }, "Sin errores", "div")
+          : this.renglon(comprobaciones[correcta], "El problema", "div"),
+        crea("div", "pl-9.5 leading-normal", crea("dt", "font-semibold", correcta === "valido" ? "A tener en cuenta" : "Cómo se resuelve"), crea("dd", "", remedios[correcta])),
       );
       this.pieza("explicacion").replaceChildren(...explicacion);
 
@@ -351,7 +351,7 @@ const ficha =
         raiz: "Raíz de confianza",
         intermedia: "Cadena completa",
         firma: "Firmas",
-        ca: "Quien firma es una CA",
+        ca: "El emisor es una CA",
         uso: "Uso",
         revocado: "Revocación",
       };
@@ -413,17 +413,17 @@ const ficha =
       }
       const { veredicto, coincide } = mensaje;
       estado.textContent = !coincide
-        ? `OpenSSL no coincide con la explicación de arriba. Es un fallo de esta web: avisa del caso ${mensaje.codigo}.`
+        ? `OpenSSL no coincide con la explicación de arriba. Es un error de esta web, que puedes comunicar con el código ${mensaje.codigo}.`
         : veredicto.error === 0
           ? "Ha creado estos certificados en tu navegador, los ha comprobado y los acepta."
           : veredicto.error === 20
-            ? "Ha creado estos certificados en tu navegador y rechaza el de la web. Da el mismo error, el 20, cuando falta una intermedia y cuando no conoce la raíz: solo sabe que no encuentra a quien firma."
+            ? "Ha creado estos certificados en tu navegador y rechaza el de la web. Da el mismo error, el 20, cuando falta una intermedia y cuando no conoce la raíz: solo indica que no encuentra al emisor."
             : `Ha creado estos certificados en tu navegador y rechaza el de la web con el error ${veredicto.error}.`;
       const comando = veredicto.comando.replace(/ (?=-|web\.pem$)/g, " \\\n  ");
       this.pieza("consola").replaceChildren(crea("span", "text-lima", "$ "), comando, "\n\n", crea("span", "text-white/80", veredicto.salida));
       this.pieza("archivos").replaceChildren(
         ...veredicto.archivos.map(({ nombre, contenido }) => {
-          const enlace = crea("a", "block rounded-full bg-bloque-2 px-4 py-2 font-mono text-[0.9rem] hover:outline-2 hover:outline-white/35", nombre);
+          const enlace = crea("a", "block rounded-full bg-bloque-2 px-4 py-2 letra-codigo hover:outline-2 hover:outline-white/35", nombre);
           enlace.href = URL.createObjectURL(new Blob([contenido], { type: "application/x-pem-file" }));
           enlace.download = nombre;
           this.enlaces.push(enlace.href);

@@ -1,7 +1,7 @@
 ---
 titulo: Proteger una autoridad de certificación
 remate: de certificación
-resumen: Qué se cae si roban cada clave, y cómo se evita llegar ahí.
+resumen: Consecuencias de comprometer cada clave y medidas para reducir el riesgo.
 orden: 15
 tema: incidentes
 practicas: [amenaza-o-control, roban-la-clave-de-una-ca, audita-una-ca]
@@ -11,62 +11,63 @@ import Aviso from "../../components/Aviso.astro";
 import Jerarquia from "../../components/Jerarquia.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-En 2011 alguien entró en DigiNotar, una CA holandesa, y se puso a emitir certificados. Cientos. Uno
-de ellos valía para todas las webs de Google, y se usó para espiar a gente en Irán. Los navegadores
-dejaron de confiar en DigiNotar y la empresa quebró en semanas.
+En 2011, un atacante accedió a los sistemas de DigiNotar, una CA neerlandesa, y emitió cientos de
+certificados fraudulentos. Uno de ellos era válido para todos los dominios de Google y se utilizó para
+espiar a usuarios en Irán. Los navegadores retiraron la confianza a DigiNotar y la empresa quebró en
+pocas semanas.
 
-Ese es el tamaño del problema. Quien controla una CA se inventa la identidad que quiere, y todos los
-demás la dan por buena. Pero no todas las claves hacen el mismo daño. Ve robando y mira:
+Quien controla una CA puede acreditar cualquier identidad y los demás la aceptarán. El alcance del daño
+depende de la clave comprometida:
 
 <Jerarquia />
 
-Por eso se separan. La raíz firma cuatro cosas en su vida y puede estar apagada en una caja fuerte.
-Las intermedias trabajan todos los días, y si cae una se anula y se pone otra. Duele, pero tiene
-arreglo.
+Por este motivo se separan las funciones. La CA raíz se utiliza en muy pocas ocasiones y puede
+permanecer desconectada. Las intermedias emiten a diario y, si una se ve comprometida, se revoca y se
+sustituye sin necesidad de reemplazar la raíz.
 
-## Robar no es la única forma
+## Emisión fraudulenta sin robo de la clave
 
-Hay otra más discreta: convencer a la CA para que firme ella. La clave está intacta y el que falla
-es quien comprobaba. El mismo año de DigiNotar, a Comodo le sacaron nueve certificados con la
-contraseña de un colaborador que hacía de autoridad de registro.
+También es posible engañar a la CA para que firme un certificado indebido. Ese mismo año, un atacante
+obtuvo nueve certificados de Comodo con las credenciales de un colaborador que actuaba como autoridad
+de registro.
 
-¿Cuál es peor? La primera. Con la clave en su casa, el atacante fabrica lo que quiere y la CA no se
-entera. En la segunda, al menos, todo ha salido de la CA y está apuntado. Se puede hacer la lista y
-anularlo.
+El robo de la clave es más grave, porque el atacante puede emitir certificados sin que la CA lo sepa.
+En la emisión fraudulenta, los certificados salen de la propia CA y quedan registrados, de modo que se
+pueden identificar y revocar.
 
-## Qué se pone para evitarlo
+## Medidas de protección
 
 | Medida | Qué evita | Qué no evita |
 | --- | --- | --- |
-| Raíz sin conexión | Que un ataque por red llegue a la clave más valiosa | Un fallo de quien la custodia |
-| HSM | Que se copie la clave | Que alguien con permiso pida firmas indebidas |
-| Dos personas para cada operación crítica | El error o la mala fe de una sola | Que se pongan de acuerdo |
-| Quien solicita no aprueba | Emitirse certificados a uno mismo | Una comprobación mal hecha |
-| Registros fuera de la CA | Que un intruso borre su rastro | El ataque en sí: solo permite verlo |
+| Raíz sin conexión | Que un ataque por red alcance la clave más valiosa | Un fallo de quien la custodia |
+| HSM | Que se copie la clave | Que alguien autorizado solicite firmas indebidas |
+| Dos personas para cada operación crítica | El error o la mala fe de una sola | El acuerdo entre ambas |
+| Separación entre quien solicita y quien aprueba | La emisión de certificados para uno mismo | Una comprobación mal realizada |
+| Registros fuera de la CA | Que un intruso elimine su rastro | El ataque: solo permite detectarlo |
 
-La columna de la derecha es la buena. No hay ninguna medida que lo tape todo, y quien te venda una
-te está vendiendo humo. Se ponen varias, para que lo que se le escapa a una lo pare otra.
+Ninguna medida es suficiente por sí sola. Se combinan varias para que cada una compense las
+limitaciones de las demás.
 
-Y luego hay que comprobar que se cumplen. Auditar es cruzar lo que se pidió con lo que se aprobó,
-con lo que se firmó y con lo que hay instalado. Si algo no cuadra, tira del hilo.
+También es necesario comprobar que se aplican. Una auditoría contrasta las solicitudes con las
+aprobaciones, los certificados emitidos y los instalados, e investiga cualquier discrepancia.
 
 <Aviso titulo="Amenaza, vulnerabilidad y control">
-  La amenaza es quien puede hacerte daño. La vulnerabilidad, la puerta que te has dejado abierta. El
-  control, el cerrojo. «No tenemos HSM» no es una amenaza, por mucho que salga así en los informes.
-  Es una vulnerabilidad.
+  La **amenaza** es la causa potencial de un daño. La **vulnerabilidad** es la debilidad que permite
+  que se produzca. El **control** es la medida que reduce el riesgo. Carecer de un HSM, por ejemplo,
+  es una vulnerabilidad y no una amenaza.
 </Aviso>
 
-## ¿Y si cae la raíz?
+## Compromiso de la clave raíz
 
-Lo primero que se le ocurre a uno es anularla. ¿Quién firma esa anulación? La raíz. Y su clave la
-tiene el ladrón, que puede firmar otra lista más nueva donde ponga que todo está bien.
+La revocación no resuelve este caso, porque la lista tendría que firmarla la propia raíz. El atacante,
+que dispone de esa clave, podría firmar otra más reciente que la contradijera.
 
-Así que no hay atajo. Hay que quitarla de todos los equipos, crear otra y volver a emitirlo todo. Es
-para hacerlo con calma y con un papel delante, y ese papel se escribe antes: quién decide, a quién
-se avisa y cómo se reparte la raíz nueva.
+La única solución es retirar la raíz de todos los equipos, crear una nueva y volver a emitir todos los
+certificados. Es un proceso que debe planificarse de antemano: quién toma la decisión, a quién se
+comunica y cómo se distribuye la nueva raíz.
 
-<Pregunta texto="La clave de tu CA está en un HSM. Un atacante entra en el servidor que le manda las peticiones. ¿Estás a salvo?">
-  La clave, sí. No se la puede llevar. Pero mientras esté dentro puede pedirle firmas, y el HSM se
-  las va a dar. Lo bueno es que al echarlo se acaba el problema: repasas qué se firmó en ese rato y
-  lo anulas. Si se hubiera llevado la clave, no podrías.
+<Pregunta texto="La clave de una CA está en un HSM y un atacante accede al servidor que le envía las peticiones. ¿Está protegida la CA?">
+  La clave sí, porque no se puede extraer. Sin embargo, mientras conserve el acceso, el atacante puede
+  solicitar firmas. Al expulsarlo termina el riesgo: se revisa qué se ha firmado en ese periodo y se
+  revoca lo que no corresponda. Si hubiera copiado la clave, no sería posible.
 </Pregunta>

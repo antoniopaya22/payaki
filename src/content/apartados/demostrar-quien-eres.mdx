@@ -1,7 +1,7 @@
 ---
-titulo: Demostrar quién eres
-remate: quién eres
-resumen: Decir un nombre, probarlo y tener permiso son tres cosas distintas.
+titulo: Identificación, autenticación y autorización
+remate: y autorización
+resumen: Declarar una identidad, demostrarla y tener permiso son tres procesos distintos.
 orden: 21
 tema: identidad
 practicas: [identificar-autenticar-autorizar, es-mfa, que-protocolo-es, repite-un-inicio-de-sesion]
@@ -12,79 +12,78 @@ import Conversacion from "../../components/Conversacion.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Llegas a un hotel. Dices tu nombre, enseñas el carné y te dan una tarjeta que abre tu habitación.
-Solo la tuya. Ahí están las tres cosas que se confunden siempre:
+Al registrarse en un hotel, una persona da su nombre, muestra un documento de identidad y recibe una
+tarjeta que abre únicamente su habitación. Son tres procesos que conviene diferenciar:
 
 <Escalones pasos={[
-  ["Identificarse", "Decir quién eres. Un nombre de usuario, por ejemplo."],
-  ["Autenticarse", "Demostrarlo. Con una contraseña, una firma o una tarjeta."],
-  ["Autorizar", "El sistema decide qué puedes hacer, una vez que sabe quién eres."],
+  ["Identificación", "Declarar una identidad, por ejemplo con un nombre de usuario."],
+  ["Autenticación", "Demostrarla con una contraseña, una firma o una tarjeta."],
+  ["Autorización", "El sistema determina qué puede hacer esa persona."],
 ]} />
 
-Cuando salga «acceso denegado», pregúntate en cuál ha sido. Cambiar la contraseña no arregla un
-permiso que falta.
+Ante un mensaje de acceso denegado, el primer paso es averiguar en cuál se ha producido el fallo.
+Cambiar la contraseña no resuelve un problema de permisos.
 
-## Dos pasos no son dos factores
+## Autenticación multifactor
 
-Hay tres maneras de demostrar quién eres: con algo que **sabes**, con algo que **tienes** o con algo
-que **eres**. La autenticación multifactor mezcla al menos dos.
+Los factores de autenticación se agrupan en tres categorías: algo que se **sabe**, algo que se
+**tiene** y algo que se **es**. La autenticación multifactor combina al menos dos categorías distintas.
 
-¿Una contraseña y el nombre de tu primera mascota? Son dos preguntas, pero las dos son cosas que
-sabes. Quien te saque una te saca la otra. ¿Contraseña y un código en el móvil? Eso sí, porque ahora
-hace falta además robarte el teléfono.
+Una contraseña y una pregunta de seguridad pertenecen a la misma categoría, por lo que constituyen un
+solo factor. Una contraseña y un código generado en el móvil son dos factores: el atacante necesitaría
+conocer la contraseña y, además, disponer del dispositivo.
 
-<Aviso titulo="Mira también la puerta de atrás">
-  ¿Qué hay que hacer para recuperar la cuenta? Si basta con un correo, tu seguridad es la de ese
-  correo, aunque en la puerta principal pidas tres cosas.
+<Aviso titulo="La recuperación de la cuenta también cuenta">
+  Si la cuenta se puede recuperar con un simple correo, la seguridad real es la de ese correo, con
+  independencia de los factores que se exijan al iniciar sesión.
 </Aviso>
 
-## La contraseña no se dice, se demuestra
+## Protocolos de reto y respuesta
 
-Lo más simple es mandar la contraseña y que el servidor la mire. El problema es que quien la vea
-pasar ya la tiene.
-
-Hay una forma mejor. El servidor te manda un número que se acaba de inventar y tú le devuelves un
-cálculo hecho con ese número y tu secreto. El secreto no sale de tu lado:
+Enviar la contraseña al servidor permite que quien la intercepte la reutilice. Un protocolo de reto y
+respuesta lo evita: el servidor envía un número aleatorio y el usuario devuelve un cálculo realizado
+con ese número y su secreto, que nunca se transmite.
 
 <Conversacion
   titulo="Reto y respuesta"
-  quienes={["Tú", "Servidor"]}
+  quienes={["Usuaria", "Servidor"]}
   mensajes={[
-    { de: 0, a: 1, nombre: "Soy Lucía", texto: "Todavía no has demostrado nada." },
-    { de: 1, a: 0, nombre: "Reto: 7f3a91…", texto: "Un número nuevo, al azar, que no se repetirá." },
-    { de: 0, a: 1, nombre: "Respuesta", texto: "Un cálculo con el reto y tu secreto, o una firma del reto con tu clave privada." },
-    { de: 1, a: 1, nombre: "Comprueba", texto: "Si alguien graba la respuesta y la envía mañana, no servirá: el reto será otro." },
+    { de: 0, a: 1, nombre: "Soy Lucía", texto: "Es solo una identificación. Todavía no se ha demostrado nada." },
+    { de: 1, a: 0, nombre: "Reto: 7f3a91…", texto: "Un número aleatorio nuevo, que no se repetirá." },
+    { de: 0, a: 1, nombre: "Respuesta", texto: "Un cálculo con el reto y el secreto, o una firma del reto con la clave privada." },
+    { de: 1, a: 1, nombre: "Comprobación", texto: "Una respuesta grabada no servirá en otra ocasión, porque el reto será diferente." },
   ]}
 />
 
-Fíjate en el último paso, porque es la clave de todo. Si el número fuera siempre el mismo, yo grabo
-tu respuesta hoy, la mando mañana y entro. No sé tu contraseña ni me hace falta. Eso es un ataque de
-**repetición**, y contra él da igual que tu contraseña tenga cuarenta letras.
+Si el reto fuera siempre el mismo, un atacante podría grabar la respuesta y enviarla más tarde sin
+conocer el secreto. Es un ataque de **repetición**, y la complejidad de la contraseña no protege frente
+a él.
 
-Esta idea la vas a ver más veces: en TLS, en SSH, en Kerberos y en las passkeys. Siempre hay algo
-nuevo que firmar.
+El mismo principio se aplica en TLS, SSH, Kerberos y las passkeys: en cada sesión hay un valor nuevo
+que debe firmarse o cifrarse.
 
-## Un poco de sopa de letras
+## Protocolos más habituales
 
-| Nombre | Qué hace |
+| Nombre | Función |
 | --- | --- |
-| **PAP** | Envía la contraseña tal cual. Solo vale dentro de un canal ya cifrado |
-| **CHAP** | Reto y respuesta con un secreto compartido. Es antiguo |
-| **EAP** | Un marco en el que caben muchos métodos. EAP-TLS, con certificados, es de los mejores para una wifi de empresa |
-| **OAuth 2.0** | Da a una aplicación permiso para algo tuyo, sin darle tu contraseña |
-| **OpenID Connect** | Añade a OAuth un documento firmado que dice quién ha entrado |
-| **SAML** | Hace algo parecido con XML. Muy usado en empresas |
+| **PAP** | Envía la contraseña sin protección. Solo es aceptable dentro de un canal cifrado |
+| **CHAP** | Reto y respuesta con un secreto compartido. Está en desuso |
+| **EAP** | Marco que admite distintos métodos. EAP-TLS, basado en certificados, es de los más seguros para redes wifi corporativas |
+| **OAuth 2.0** | Autoriza a una aplicación a acceder a un recurso sin facilitarle la contraseña |
+| **OpenID Connect** | Añade a OAuth un documento firmado que identifica al usuario |
+| **SAML** | Función similar basada en XML, muy extendida en empresas |
 
-De aquí quédate con una cosa, que se hace mal muchísimo: OAuth **no** dice quién eres. Un token de
-OAuth es como la tarjeta del hotel. Abre una puerta, y no pone tu nombre. Quien quiera saber quién
-ha entrado necesita OpenID Connect.
+Un error frecuente es utilizar OAuth para autenticar. Un token de acceso funciona como la tarjeta del
+hotel: permite abrir una puerta, pero no indica quién la lleva. Para conocer la identidad del usuario
+se necesita OpenID Connect.
 
-Y ya que estamos con hoteles: si usas la misma cuenta para entrar en todas las aplicaciones de la
-empresa, hay un proveedor que firma «esta persona es Lucía» y las demás se lo creen. Quien robe esa
-clave de firma entra en todas partes con el nombre que quiera. Cuídala como la de una CA.
+En un sistema de inicio de sesión único, un proveedor firma la identidad del usuario y las demás
+aplicaciones la aceptan. Quien obtenga la clave de firma de ese proveedor podrá suplantar a cualquier
+usuario, por lo que requiere la misma protección que la clave de una CA.
 
-<Pregunta texto="Un banco pide la contraseña y un código que llega por SMS. ¿Son dos factores? ¿Y es seguro?">
-  Son dos: algo que sabes y algo que tienes, tu línea de teléfono. Pero es de lo más flojo que hay.
-  Te pueden pedir el código en una web falsa y usarlo al momento, o conseguir un duplicado de tu
-  SIM. Mejor que nada, y peor que casi todo lo demás.
+<Pregunta texto="Un banco solicita la contraseña y un código enviado por SMS. ¿Son dos factores? ¿Es un método seguro?">
+  Son dos factores: algo que se sabe y algo que se tiene, la línea telefónica. Sin embargo, es una de
+  las opciones más débiles. El código se puede capturar en una web falsa y utilizar de inmediato, u
+  obtenerse mediante un duplicado de la SIM. Es preferible a usar solo la contraseña, pero existen
+  alternativas mejores.
 </Pregunta>

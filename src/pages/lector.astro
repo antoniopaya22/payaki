@@ -6,11 +6,11 @@ import { apartadosOrdenados } from "../lib/apartados";
 const apartados = await apartadosOrdenados();
 ---
 
-<Base titulo="Lector de certificados" descripcion="Pega un certificado de verdad y te cuento qué pone en cada campo y en qué hay que fijarse. Se lee en tu navegador.">
+<Base titulo="Lector de certificados" descripcion="Pega un certificado y consulta el significado de cada campo y los puntos que conviene revisar. Se analiza en tu navegador.">
   <div class="mx-auto max-w-6xl px-5 pt-8 pb-28 md:px-8 md:pt-12">
-    <h1 class="text-[clamp(2.4rem,6vw,3.6rem)]">Trae un certificado y <em>lo leemos</em></h1>
-    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
-      El de una web, el de tu empresa o una solicitud antes de firmarla. Se lee en tu navegador y no se envía a ningún sitio.
+    <h1 class="letra-titulo">Lector <em>de certificados</em></h1>
+    <p class="mt-4 mb-8 max-w-3xl letra-entrada text-suave">
+      Analiza el certificado de una web, el de tu empresa o una solicitud antes de firmarla. Todo ocurre en tu navegador: no se envía a ningún servidor.
     </p>
     <Lector apartados={apartados} />
   </div>

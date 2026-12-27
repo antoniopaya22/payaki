@@ -1,7 +1,7 @@
 ---
 titulo: Qué algoritmo elegir
 remate: elegir
-resumen: Qué se usa hoy para firmar, cifrar y acordar claves, y qué hay que ir jubilando.
+resumen: Algoritmos recomendados para cifrar, firmar y acordar claves, y cuáles conviene retirar.
 orden: 9
 tema: algoritmos
 practicas: [compara-cuatro-firmas]
@@ -10,65 +10,67 @@ practicas: [compara-cuatro-firmas]
 import Aviso from "../../components/Aviso.astro";
 import Tamanos from "../../components/Tamanos.astro";
 
-Primera regla: no te inventes nada. Hay una lista corta de algoritmos que mucha gente lleva años
-intentando romper. Eliges de ahí y usas una biblioteca que ya los traiga hechos. Esta es la lista:
+La primera recomendación es no diseñar algoritmos propios. Existe un conjunto reducido de algoritmos
+analizados durante años por la comunidad científica, y bibliotecas que los implementan correctamente:
 
-| Para… | Elige | Huye de |
+| Uso | Recomendados | No recomendados |
 | --- | --- | --- |
 | Cifrar datos | AES-256-GCM, ChaCha20-Poly1305 | DES, 3DES, RC4, el modo ECB |
 | Calcular huellas | SHA-256, SHA-384, SHA-3 | MD5, SHA-1 |
 | Firmar | ECDSA, Ed25519, RSA-PSS | DSA, RSA de menos de 2048 bits |
 | Acordar claves | X25519 con ML-KEM, X25519, P-256 | Transportar la clave con RSA |
-| Guardar contraseñas | Argon2id, scrypt, PBKDF2 | Una huella a secas |
+| Guardar contraseñas | Argon2id, scrypt, PBKDF2 | Una función resumen sin sal ni coste |
 
-## ¿Y con cuál firmo?
+## Algoritmos de firma
 
-Aquí sí hay donde elegir. RSA-PSS lo entiende todo el mundo y se comprueba muy rápido, pero ocupa.
-ECDSA es lo que llevan casi todos los certificados nuevos, y ya sabes su pega: necesita un número al
-azar perfecto en cada firma. Ed25519 se quita ese problema de encima, porque saca el número del
-propio mensaje. A cambio, no lo admiten todos los programas, y las CA públicas no lo usan en los
-certificados de web.
-
-ML-DSA es el nuevo. Aguanta a los ordenadores cuánticos y ya viene en OpenSSL. ¿Por qué no lo usamos
-ya para todo? Mira lo que ocupa:
+- **RSA-PSS** es compatible con la mayoría de los sistemas y su verificación es muy rápida, pero sus
+  claves y firmas ocupan más.
+- **ECDSA** es el más habitual en los certificados nuevos. Requiere un número aleatorio de calidad en
+  cada firma.
+- **Ed25519** evita ese riesgo, porque obtiene el número a partir de la clave y del mensaje. A cambio,
+  no todos los programas lo admiten y las CA públicas no lo utilizan en los certificados de web.
+- **ML-DSA** resiste a los ordenadores cuánticos y ya está disponible en OpenSSL. Su principal
+  inconveniente es el tamaño:
 
 <Tamanos
-  titulo="Lo que ocupa cada una"
+  titulo="Tamaño de claves y firmas"
   medidas={["Clave pública", "Firma"]}
   filas={[["Ed25519", 32, 64], ["ECDSA con P-256", 64, 64], ["RSA-3072", 384, 384], ["ML-DSA-65", 1952, 3309], ["SLH-DSA-128s", 32, 7856]]}
-  nota="Un certificado lleva una clave y una firma, y en cada conexión se envían varios."
+  nota="Un certificado contiene una clave y una firma, y en cada conexión se envían varios."
 />
 
-En un documento suelto, 3 KB dan igual. En una conexión en la que van varios certificados y varias
-firmas, ya no.
+En un documento, 3 KB adicionales son irrelevantes. En una conexión que transmite varios certificados
+y varias firmas, el aumento es apreciable.
 
-DSA, a secas, está jubilado: el NIST lo retiró en 2023 para firmas nuevas. Y a RSA y a las curvas
-también les ha puesto fecha. Desaconsejados después de 2030 y fuera de sus normas después de 2035.
-Si estás montando algo que tiene que durar, como una CA raíz, 2035 está aquí al lado.
+El NIST retiró DSA en 2023 para generar firmas nuevas. En su propuesta de transición, RSA y las curvas
+elípticas quedan desaconsejados después de 2030 y excluidos después de 2035. Conviene tenerlo en
+cuenta en los sistemas de larga duración, como una CA raíz.
 
-<Aviso titulo="HMAC no es una firma">
-  Detecta cambios y va rapidísimo, pero se hace con una clave compartida. Tú sabes que no lo has
-  escrito tú, así que ha sido el otro. ¿Y un juez? Para un juez pudisteis ser cualquiera de los dos.
+<Aviso titulo="HMAC no es una firma digital">
+  HMAC detecta modificaciones y es muy rápido, pero se calcula con una clave compartida. Entre las
+  dos partes es suficiente para conocer el origen de un mensaje. Ante un tercero no lo demuestra,
+  porque cualquiera de las dos pudo generarlo.
 </Aviso>
 
-## Cuando leas que «han roto RSA»
+## Cómo interpretar una noticia sobre un algoritmo roto
 
-Sale cada pocos meses. Antes de asustarte, mira qué es lo que han roto, porque hay tres sitios donde
-puede fallar y se parecen poco.
+Cuando se anuncia que se ha roto RSA u otro algoritmo, conviene distinguir qué ha fallado:
 
-Están **las matemáticas**: que alguien aprenda a factorizar deprisa. Es lo que menos pasa. Está **la
-forma de usarlas**, como RSA sin relleno, donde nadie ha factorizado nada y aun así te leen el
-mensaje. Y está **el programa**: azar malo, un mensaje de error que habla demasiado, una cuenta que
-tarda más cuando el bit es un uno.
+- **El problema matemático.** Alguien ha encontrado una forma eficiente de factorizar. Es el caso
+  menos frecuente.
+- **El modo de uso.** Por ejemplo, RSA sin relleno: el mensaje se descubre sin necesidad de
+  factorizar.
+- **La implementación.** Azar insuficiente, mensajes de error que revelan información u operaciones
+  cuya duración depende de la clave.
 
-Casi todo lo que sale en las noticias es de los dos últimos.
+La mayoría de las noticias corresponden a los dos últimos casos.
 
-## Un caso para que elijas tú
+## Un ejemplo de decisión
 
-Un servicio firma cien mil recibos al día, y cada recibo lo comprueba mucha gente con el móvil.
-¿RSA-PSS o ECDSA?
+Un servicio firma cien mil recibos al día y cada recibo se comprueba desde muchos móviles. Tanto
+RSA-PSS como ECDSA son opciones válidas.
 
-Se pueden defender los dos, y ahí está la gracia. RSA se comprueba más rápido, pero en un móvil no
-vas a notar la diferencia. ECDSA firma mucho más rápido y ocupa seis veces menos, y si guardas cien
-mil recibos al día durante años, eso sí se nota. Yo me iría a ECDSA, y me gastaría el tiempo en
-asegurarme de que el azar es bueno.
+RSA se verifica más rápido, aunque la diferencia es imperceptible en un móvil. ECDSA firma mucho más
+rápido y sus firmas ocupan seis veces menos, lo que supone un ahorro considerable al conservar los
+recibos durante años. En este caso ECDSA resulta más adecuado, siempre que se garantice la calidad
+del generador de números aleatorios.

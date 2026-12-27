@@ -1,7 +1,7 @@
 ---
-titulo: Cifrar sin compartir la clave
-remate: sin compartir la clave
-resumen: Una clave para cerrar y otra para abrir. La primera se la puedes dar a cualquiera.
+titulo: Cifrado de clave pública
+remate: de clave pública
+resumen: Una clave para cifrar, que se puede publicar, y otra para descifrar, que nunca se comparte.
 orden: 4
 tema: mensaje
 practicas: [que-clave-toca, un-archivo-para-dos]
@@ -11,70 +11,69 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Un buzón de los de la calle. Cualquiera puede echar una carta por la ranura, y para sacarla hace
-falta la llave. Pues la criptografía de clave pública es eso. La clave **pública** es la ranura: la
-puedes poner en tu web, en la firma del correo o donde quieras. La **privada** es la llave, y no
-sale de tu casa.
+En la criptografía de clave pública, cada persona tiene dos claves relacionadas entre sí. Funciona
+como un buzón: cualquiera puede introducir una carta por la ranura, pero solo quien tiene la llave
+puede recogerla. La clave **pública** es la ranura y se puede difundir sin restricciones. La clave
+**privada** es la llave y no debe salir del control de su titular.
 
-¿Y qué hemos ganado? Que ya no hay que quedar antes para pasarse un secreto. Si quiero escribirte,
-cojo tu clave pública y listo.
+La ventaja frente al cifrado simétrico es que ya no hace falta acordar un secreto de antemano. Para
+escribir a una persona basta con conocer su clave pública.
 
-## Cuál toca en cada caso
+## Qué clave se utiliza en cada caso
 
-Aquí es donde se lía casi todo el mundo, así que hazte siempre la misma pregunta: esto, ¿quién tiene
-que poder hacerlo?
+Para decidirlo, basta con determinar quién debe poder realizar la operación:
 
-- Que Bruno lea mi mensaje: solo él. Cifro con **la pública de Bruno** y él descifra con su privada.
-- Que se sepa que lo he firmado yo: solo yo. Firmo con **mi privada** y cualquiera lo comprueba con
-  mi pública.
+- **Que solo Bruno pueda leer un mensaje.** Se cifra con la clave pública de Bruno y él lo descifra
+  con su clave privada.
+- **Que se pueda comprobar que lo ha firmado Ana.** Ana firma con su clave privada y cualquiera lo
+  verifica con su clave pública.
 
-Lo que solo puede hacer una persona va con su clave privada. Y tu clave privada la usas tú y nadie
-más. No se la mandas a quien te escribe, ni a la empresa que te hace un certificado, ni al de
-soporte.
+Lo que solo puede hacer una persona requiere su clave privada. Por ese motivo la clave privada no se
+entrega a nadie: ni a quien envía el mensaje, ni a la entidad que emite el certificado, ni al
+servicio de soporte.
 
-<Aviso titulo="Que lo puedas abrir no dice quién lo ha escrito">
-  La clave pública de Bruno la tiene todo el mundo. Si le llega un mensaje cifrado con ella, sabe
-  que era para él y nada más. Si quiere saber de quién viene, tiene que ir firmado.
+<Aviso titulo="Descifrar un mensaje no identifica a su autor">
+  La clave pública de Bruno está al alcance de cualquiera. Un mensaje cifrado con ella demuestra
+  quién es el destinatario, pero no quién lo envió. Para conocer el origen, el mensaje debe ir
+  firmado.
 </Aviso>
 
-## Si es tan buena, ¿por qué no se usa para todo?
+## Cifrado híbrido
 
-Porque es lentísima y solo admite mensajes cortos. Con RSA de 3072 bits, unos pocos cientos de
-bytes. Ahí no cabe ni una foto pequeña.
-
-La solución es repartirse el trabajo. El archivo se cifra con AES, que va volando, y la clave
-pública solo se usa para enviar la clave de AES. Se llama cifrado híbrido y es como funcionan el
-correo cifrado y la mensajería. Avanza paso a paso:
+El cifrado de clave pública es lento y solo admite mensajes muy cortos: con RSA de 3072 bits, unos
+cientos de bytes. Por eso se combina con el simétrico. El contenido se cifra con AES, que es muy
+rápido, y la clave pública se utiliza únicamente para proteger la clave de AES. Así funcionan el
+correo cifrado y muchos servicios de mensajería.
 
 <Conversacion
-  titulo="Un archivo grande para Bruno"
+  titulo="Envío de un archivo grande a Bruno"
   quienes={["Ana", "Bruno"]}
   mensajes={[
-    { de: 1, a: 0, nombre: "Clave pública", texto: "La publica una vez y vale para todos. Ana tiene que comprobar que es de Bruno de verdad." },
-    { de: 0, a: 0, nombre: "Inventa una clave", texto: "Una clave AES al azar, que usará solo para este archivo." },
-    { de: 0, a: 1, nombre: "Archivo cifrado con AES", texto: "Da igual que pese gigas: AES es muy rápido y avisa si alguien lo toca.", cifrado: true },
-    { de: 0, a: 1, nombre: "La clave AES, cifrada", texto: "Son 32 bytes, protegidos con la clave pública de Bruno.", cifrado: true },
-    { de: 1, a: 1, nombre: "Abre en dos pasos", texto: "Con su clave privada saca la clave AES, y con ella abre el archivo." },
+    { de: 1, a: 0, nombre: "Clave pública", texto: "Bruno la publica una sola vez y sirve para todos. Ana debe comprobar que realmente es suya." },
+    { de: 0, a: 0, nombre: "Genera una clave AES", texto: "Es aleatoria y se utilizará solo para este archivo." },
+    { de: 0, a: 1, nombre: "Archivo cifrado con AES", texto: "El tamaño no es un problema: AES es muy rápido y, en modo autenticado, detecta cualquier modificación.", cifrado: true },
+    { de: 0, a: 1, nombre: "Clave AES cifrada", texto: "Son 32 bytes, protegidos con la clave pública de Bruno.", cifrado: true },
+    { de: 1, a: 1, nombre: "Descifra en dos pasos", texto: "Obtiene la clave AES con su clave privada y, con ella, descifra el archivo." },
   ]}
 />
 
-¿Y si el archivo es también para Carla? No hace falta cifrarlo otra vez. Metes una segunda copia de
-la clave AES, cerrada con la pública de Carla, y cada uno abre la suya.
+Si el archivo también va dirigido a Carla, no es necesario cifrarlo de nuevo. Se añade otra copia de
+la clave AES cifrada con la clave pública de Carla, y cada destinatario descifra la suya.
 
-Por cierto, no es que la clave pública sea «más segura». Resuelve otro problema. Para igualar a una
-clave AES de 128 bits te hace falta una RSA de 3072, y la segunda caería con un ordenador cuántico
-grande.
+El cifrado de clave pública no es más seguro que el simétrico: resuelve un problema distinto. Para
+igualar la seguridad de una clave AES de 128 bits se necesita una clave RSA de 3072, que además sería
+vulnerable a un ordenador cuántico a gran escala.
 
-## El agujero
+## La cuestión pendiente
 
-Vuelve al primer paso de la figura. Ana coge la clave pública de Bruno. ¿De dónde? Si un atacante
-consigue colarle la suya, Ana lo hará todo bien: cifrará, los algoritmos funcionarán a la
-perfección… y lo leerá el atacante.
+El primer paso de la figura contiene un riesgo. Si un atacante consigue que Ana utilice una clave
+pública que no es la de Bruno, todos los algoritmos funcionarán correctamente, pero será el atacante
+quien pueda leer el archivo.
 
-Todo lo que viene a partir del tema 3 existe por este agujero.
+La finalidad de una PKI es resolver ese problema: vincular cada clave pública con su titular. Se
+explica a partir del tema 3.
 
-<Pregunta texto="Ana borra por error el archivo original. Le queda la copia que cifró para Bruno. ¿Puede recuperarlo?">
-  No. Ella tiene la clave pública de Bruno, que cierra pero no abre. Tendría que pedírselo a él. Por
-  eso los programas de correo cifrado guardan siempre una copia de la clave también para quien
-  envía.
+<Pregunta texto="Ana borra por error el archivo original y solo conserva la copia que cifró para Bruno. ¿Puede recuperarlo?">
+  No. Tiene la clave pública de Bruno, que permite cifrar pero no descifrar. Por ese motivo, los
+  programas de correo cifrado guardan también una copia de la clave para quien envía el mensaje.
 </Pregunta>

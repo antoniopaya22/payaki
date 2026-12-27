@@ -6,9 +6,9 @@ const voto = async (m: Mesa, nombre: string) => (await m.openssl("pkeyutl", "-de
 
 export const adivinaElVoto: Laboratorio = {
   id: "adivina-el-voto",
-  titulo: "Adivina un voto cifrado",
+  titulo: "Descubre un voto cifrado",
   remate: "cifrado",
-  resumen: "Lee un mensaje cifrado con RSA usando solo la clave pública, y después arréglalo.",
+  resumen: "Averigua el contenido de un mensaje cifrado con RSA usando solo la clave pública y corrige el fallo.",
   minutos: 12,
   intro: "Cinco árboles compiten por un premio: tilo, olmo, sauce, fresno y haya. Los votos llegan cifrados con la clave pública del jurado. Has interceptado uno, `interceptado.enc`, y no tienes la clave privada.",
   archivos: {
@@ -26,8 +26,8 @@ openssl pkeyutl -encrypt -pubin -inkey jurado.pub -pkeyopt rsa_padding_mode:none
 rm p.bin`,
   pasos: [
     {
-      titulo: "Mira la clave pública",
-      texto: "Es lo único que tiene quien vota, y también tú. Enseña qué lleva dentro `jurado.pub`.",
+      titulo: "Examina la clave pública",
+      texto: "Es la única información de la que dispones, igual que cualquier votante. Muestra el contenido de `jurado.pub`.",
       orden: "openssl pkey -pubin -in jurado.pub -noout -text",
       partes: [
         ["Modulus", "el número n, producto de dos primos que solo conoce el jurado"],
@@ -36,8 +36,8 @@ rm p.bin`,
       comprueba: async (m) => (/Modulus/.test(m.salida) && /Exponent/.test(m.salida)) || undefined,
     },
     {
-      titulo: "Adivina el voto",
-      texto: "Solo hay cinco votos posibles. Cifra tú cada uno con la clave pública y compáralo con `interceptado.enc`. `papeleta.sh` escribe papeletas iguales que las del concurso.",
+      titulo: "Descubre el voto",
+      texto: "Solo hay cinco votos posibles. Cifra cada uno con la clave pública y compáralo con `interceptado.enc`. `papeleta.sh` genera papeletas con el mismo formato que las del concurso.",
       orden: `for arbol in tilo olmo sauce fresno haya; do
   bash papeleta.sh $arbol > prueba.bin
   openssl pkeyutl -encrypt -pubin -inkey jurado.pub -pkeyopt rsa_padding_mode:none -in prueba.bin -out prueba.enc
@@ -45,8 +45,8 @@ rm p.bin`,
 done`,
       partes: [
         ["for … do … done", "repite lo mismo con cada árbol"],
-        ["rsa_padding_mode:none", "RSA a secas, sin relleno, como lo usa el concurso"],
-        ["cmp -s", "compara dos archivos sin decir nada"],
+        ["rsa_padding_mode:none", "RSA sin relleno, como lo utiliza el concurso"],
+        ["cmp -s", "compara dos archivos sin mostrar ningún mensaje"],
       ],
       async comprueba(m) {
         const igual = m.nombres.some((n) => n !== "interceptado.enc" && m.texto(n) === m.texto("interceptado.enc"));
@@ -58,8 +58,8 @@ done`,
       texto: "Has leído un voto cifrado con RSA de 2048 bits sin romper RSA.",
       opciones: [
         { texto: "No: el mismo voto seguiría dando siempre el mismo cifrado", bien: true, porque: "No has buscado la clave privada: has probado los cinco mensajes posibles. Con 4096 bits harías lo mismo. Falta azar, no longitud." },
-        { texto: "Sí: con 4096 bits tardarías siglos", porque: "Tardarías lo mismo: cinco intentos." },
-        { texto: "Sí, si además se guarda en secreto la clave pública", porque: "Entonces nadie podría votar. Un sistema que necesita esconder la clave pública está mal hecho." },
+        { texto: "Sí: con 4096 bits se tardarían siglos", porque: "Tardarías lo mismo: cinco intentos." },
+        { texto: "Sí, si además se guarda en secreto la clave pública", porque: "Entonces nadie podría votar. Un sistema que necesita ocultar la clave pública está mal diseñado." },
       ],
     },
     {
@@ -80,7 +80,7 @@ openssl pkeyutl -encrypt -pubin -inkey jurado.pub ${OAEP} -in voto.txt -out b.en
     },
     {
       titulo: "Comprueba que el jurado los lee",
-      texto: "Los dos archivos son distintos. Descifra `a.enc` y `b.enc` con `jurado.key`: tiene que salir el mismo voto.",
+      texto: "Los dos archivos son distintos. Descifra `a.enc` y `b.enc` con `jurado.key` y comprueba que contienen el mismo voto.",
       orden: `openssl pkeyutl -decrypt -inkey jurado.key ${OAEP} -in a.enc; echo\nopenssl pkeyutl -decrypt -inkey jurado.key ${OAEP} -in b.enc; echo`,
       comprueba: async (m) => (/decrypt/.test(m.orden) && m.salida.includes("VOTO: sauce")) || undefined,
     },
@@ -90,7 +90,7 @@ openssl pkeyutl -encrypt -pubin -inkey jurado.pub ${OAEP} -in voto.txt -out b.en
       orden: `echo 'Gana el sauce' > acta.txt\nopenssl dgst -sha256 ${PSS} -sign jurado.key -out acta.sig acta.txt`,
       partes: [
         ["rsa_padding_mode:pss", "el relleno para firmar. También lleva azar"],
-        ["rsa_pss_saltlen:digest", "tanto azar como mide la huella"],
+        ["rsa_pss_saltlen:digest", "una sal de la misma longitud que la huella"],
       ],
       async comprueba(m) {
         if (m.texto("acta.sig") === undefined || m.texto("acta.txt") === undefined) return;
@@ -105,7 +105,7 @@ openssl pkeyutl -encrypt -pubin -inkey jurado.pub ${OAEP} -in voto.txt -out b.en
       opciones: [
         { texto: "OAEP cifra para el jurado y PSS firma como jurado", bien: true, porque: "Cifrar usa la clave pública de quien lee; firmar, la privada de quien firma. Son operaciones distintas y cada una tiene su relleno. En un sistema real, además, se usan claves distintas." },
         { texto: "Son dos nombres de lo mismo", porque: "Un mensaje con OAEP se puede descifrar; una firma PSS solo se puede comprobar." },
-        { texto: "Firmar es cifrar con la clave privada, y PSS lo mejora", porque: "Es la confusión más repetida sobre RSA. Una firma no oculta nada, y la mayoría de los algoritmos de firma ni siquiera saben cifrar." },
+        { texto: "Firmar es cifrar con la clave privada, y PSS lo mejora", porque: "Es una confusión muy extendida sobre RSA. Una firma no oculta nada, y la mayoría de los algoritmos de firma no permiten cifrar." },
       ],
     },
   ],

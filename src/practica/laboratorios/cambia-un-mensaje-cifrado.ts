@@ -7,11 +7,11 @@ const etiqueta = async (m: Mesa, nombre: string) =>
 
 export const cambiaUnMensajeCifrado: Laboratorio = {
   id: "cambia-un-mensaje-cifrado",
-  titulo: "Cambia un mensaje cifrado",
+  titulo: "Modifica un mensaje cifrado",
   remate: "cifrado",
-  resumen: "Altera una orden sin conocer la clave y descubre qué le falta a un mensaje cifrado.",
+  resumen: "Altera una orden sin conocer la clave y añade la protección que falta.",
   minutos: 15,
-  intro: "Una comunidad de regantes envía a sus bombas órdenes cifradas, como la de `orden.txt`. Harás de emisor y también de intruso. El intruso sabe cómo son las órdenes, pero no tiene la clave.",
+  intro: "Una comunidad de regantes envía a sus bombas órdenes cifradas, como la de `orden.txt`. Actuarás como emisor y también como atacante. El atacante conoce el formato de las órdenes, pero no la clave.",
   archivos: {
     "orden.txt": "RIEGO sector=07 minutos=015 bomba=NORTE\n",
     "cambia-letra.sh": `# Cambia una letra de un mensaje cifrado, sin la clave.
@@ -41,7 +41,7 @@ printf '%s' "\${todo:0:$p}$byte\${todo:$((p + 2))}" | xxd -r -p > "$5"
       },
     },
     {
-      titulo: "Sé el intruso: riega 915 minutos",
+      titulo: "Actúa como el atacante: cambia los minutos",
       texto: "No tienes la clave, pero sabes que la letra 24 es el primer 0 de `015`. Cámbiala por un 9 con `cambia-letra.sh`, guárdalo en `falsa.enc` y descífralo como haría la bomba.",
       orden: "bash cambia-letra.sh orden.enc 24 0 9 falsa.enc\nopenssl enc -d -aes-256-ctr -K $(cat clave.hex) -iv $(cat iv.hex) -in falsa.enc",
       partes: [
@@ -59,8 +59,8 @@ printf '%s' "\${todo:0:$p}$byte\${todo:$((p + 2))}" | xxd -r -p > "$5"
       titulo: "¿Qué ha fallado?",
       texto: "La bomba ha descifrado `minutos=915` sin ningún error.",
       opciones: [
-        { texto: "La integridad: el cifrado no avisa si alguien cambia el mensaje", bien: true, porque: "El intruso sigue sin poder leer el mensaje, así que hay confidencialidad. Pero cifrar no sirve para detectar cambios: eso hay que añadirlo." },
-        { texto: "La confidencialidad: el intruso ha descubierto la clave", porque: "No la tiene ni la ha necesitado. Conocía el formato de la orden y con eso le ha bastado." },
+        { texto: "La integridad: el cifrado no avisa si alguien cambia el mensaje", bien: true, porque: "El atacante sigue sin poder leer el mensaje, así que se mantiene la confidencialidad. La detección de cambios requiere un mecanismo adicional." },
+        { texto: "La confidencialidad: el atacante ha descubierto la clave", porque: "No la tiene ni la ha necesitado. Le ha bastado con conocer el formato de la orden." },
         { texto: "AES: hay que usar una clave más larga", porque: "Con cualquier longitud pasaría lo mismo. El problema es usar un modo que solo oculta." },
       ],
     },
@@ -76,13 +76,13 @@ printf '%s' "\${todo:0:$p}$byte\${todo:$((p + 2))}" | xxd -r -p > "$5"
         const mac = m.texto("orden.mac");
         if (mac === undefined) return;
         const huella = /[0-9a-f]{64}/.exec((await m.openssl("dgst", "-sha256", "orden.enc")).texto)?.[0];
-        if (huella && mac.includes(huella)) return "Eso es una huella normal, sin clave. El intruso cambia el mensaje, la recalcula y nadie nota nada.";
+        if (huella && mac.includes(huella)) return "Eso es una huella sin clave. El atacante podría modificar el mensaje y recalcularla sin que se detecte.";
         const buena = await etiqueta(m, "orden.enc");
         return (buena && mac.includes(buena)) || "`orden.mac` no es el HMAC-SHA256 de `orden.enc` con `clave-mac.hex`.";
       },
     },
     {
-      titulo: "Descubre la orden falsa",
+      titulo: "Detecta la orden falsa",
       texto: "Calcula la etiqueta de `falsa.enc` con la misma clave y compárala con la de `orden.mac`.",
       orden: "openssl dgst -sha256 -mac HMAC -macopt hexkey:$(cat clave-mac.hex) falsa.enc\ncat orden.mac",
       async comprueba(m) {
@@ -91,13 +91,13 @@ printf '%s' "\${todo:0:$p}$byte\${todo:$((p + 2))}" | xxd -r -p > "$5"
       },
     },
     {
-      titulo: "Hazlo todo de una vez",
-      texto: "El cifrado autenticado oculta y etiqueta a la vez. `openssl enc` no lo ofrece, pero `openssl cms` sí: cifra `orden.txt` con AES-256-GCM en `orden.cms`.",
+      titulo: "Utiliza cifrado autenticado",
+      texto: "El cifrado autenticado cifra y añade la etiqueta en una sola operación. `openssl enc` no lo ofrece, pero `openssl cms` sí: cifra `orden.txt` con AES-256-GCM en `orden.cms`.",
       orden: "openssl cms -encrypt -aes-256-gcm -secretkey $(cat clave.hex) -secretkeyid 01 -binary -in orden.txt -outform DER -out orden.cms",
       partes: [
         ["-aes-256-gcm", "cifra y añade una etiqueta que detecta cambios"],
         ["-secretkeyid 01", "un nombre para la clave, por si el receptor tiene varias"],
-        ["-binary -outform DER", "guarda los bytes tal cual"],
+        ["-binary -outform DER", "guarda los bytes sin convertirlos"],
       ],
       async comprueba(m) {
         if (m.texto("orden.cms") === undefined) return;
@@ -107,7 +107,7 @@ printf '%s' "\${todo:0:$p}$byte\${todo:$((p + 2))}" | xxd -r -p > "$5"
       },
     },
     {
-      titulo: "Intenta cambiarla otra vez",
+      titulo: "Intenta modificarla otra vez",
       texto: "Altera un byte de `orden.cms`, descífralo en `salida.txt` y mira el código con el que termina OpenSSL. Cero significa que todo ha ido bien.",
       orden: "bash cambia-letra.sh orden.cms $(( $(wc -c < orden.cms) - 30 )) a b tocada.cms\nopenssl cms -decrypt -inform DER -in tocada.cms -secretkey $(cat clave.hex) -secretkeyid 01 -out salida.txt; echo \"código: $?\"\ncat salida.txt",
       partes: [
@@ -120,9 +120,9 @@ printf '%s' "\${todo:0:$p}$byte\${todo:$((p + 2))}" | xxd -r -p > "$5"
       titulo: "¿Qué hace la bomba con salida.txt?",
       texto: "OpenSSL ha avisado del error, pero `salida.txt` existe y se puede leer.",
       opciones: [
-        { texto: "Tirarlo: si la etiqueta no cuadra, nada de lo descifrado vale", bien: true, porque: "OpenSSL va escribiendo antes de llegar a la etiqueta, que está al final. Un programa que no mire el código de salida ejecutaría una orden falsa." },
-        { texto: "Usarlo si tiene buena pinta", porque: "`minutos=915` también tenía buena pinta. Lo que decide es la etiqueta." },
-        { texto: "Usar solo la parte que no ha cambiado", porque: "La etiqueta dice que algo ha cambiado, pero no dónde." },
+        { texto: "Descartarlo: si la etiqueta no coincide, nada de lo descifrado es válido", bien: true, porque: "OpenSSL va escribiendo antes de llegar a la etiqueta, que está al final. Un programa que no mire el código de salida ejecutaría una orden falsa." },
+        { texto: "Utilizarlo si el contenido parece correcto", porque: "`minutos=915` también parecía correcto. Lo que determina la validez es la etiqueta." },
+        { texto: "Usar solo la parte que no ha cambiado", porque: "La etiqueta indica que algo ha cambiado, pero no dónde." },
       ],
     },
   ],

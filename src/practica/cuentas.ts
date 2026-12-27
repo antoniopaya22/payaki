@@ -68,7 +68,7 @@ const rsa: Cuenta = {
   titulo: "RSA con números pequeños",
   remate: "con números pequeños",
   resumen: "Crea una pareja de claves a partir de dos primos, cifra un número y descífralo.",
-  moraleja: "Con el módulo a la vista has llegado a la clave privada porque conocías los dos primos. Con primos de 1536 bits nadie sabe encontrarlos a partir del módulo, y en eso se apoya RSA.",
+  moraleja: "Has calculado la clave privada porque conocías los dos primos. Con primos de 1536 bits no se conoce ningún método viable para obtenerlos a partir del módulo, y en eso se basa la seguridad de RSA.",
   inventa(azar) {
     const p = uno(primos(5, 19), azar);
     const q = uno(primos(7, 23).filter((x) => x !== p), azar);
@@ -95,7 +95,7 @@ const rsa: Cuenta = {
           acepta: (v) => /^\d+$/.test(v) && Number(v) > 1 && (e * Number(v)) % lambda === 1,
         },
         { pregunta: `Cifra el mensaje ${m}`, respuesta: `${c}`, como: `c = ${m}${alto(e)} mod ${n}. ${cuadrados(m, e, n)}` },
-        { pregunta: `Te llega ${c}. ¿Qué sale al descifrarlo?`, respuesta: `${m}`, como: `m = ${c}${alto(d)} mod ${n} = ${m}. Es el mensaje de antes: d deshace lo que hizo e.` },
+        { pregunta: `Descifra el valor ${c}`, respuesta: `${m}`, como: `m = ${c}${alto(d)} mod ${n} = ${m}. Es el mensaje original: d revierte la operación realizada con e.` },
       ],
     };
   },
@@ -107,10 +107,10 @@ const grupos: [p: number, g: number][] = [[23, 5], [29, 2], [31, 3], [37, 2], [4
 const diffieHellman: Cuenta = {
   id: "diffie-hellman",
   tema: "algoritmos",
-  titulo: "Acuerda un secreto a mano",
-  remate: "a mano",
-  resumen: "Haz de las dos partes de un acuerdo Diffie-Hellman y llega al mismo número.",
-  moraleja: "Por el canal solo han pasado p, g y los dos valores públicos. Con números tan pequeños se podría probar cada exponente; con los de verdad, no.",
+  titulo: "Un acuerdo Diffie-Hellman",
+  remate: "Diffie-Hellman",
+  resumen: "Calcula los valores que intercambian las dos partes y comprueba que obtienen el mismo secreto.",
+  moraleja: "Por el canal solo se han transmitido p, g y los dos valores públicos. Con números tan pequeños se podría probar cada exponente; con los tamaños reales no es viable.",
   inventa(azar) {
     const [p, g] = uno(grupos, azar);
     const a = entre(3, p - 3, azar);
@@ -119,12 +119,12 @@ const diffieHellman: Cuenta = {
     const [A, B] = [potencia(g, a, p), potencia(g, b, p)];
     const z = potencia(B, a, p);
     return {
-      planteamiento: `Todo el mundo conoce p = ${p} y g = ${g}. Ana elige en secreto a = ${a} y Bruno, b = ${b}.`,
+      planteamiento: `Los valores públicos son p = ${p} y g = ${g}. Ana elige en secreto a = ${a} y Bruno, b = ${b}.`,
       apartados: [
         { pregunta: "¿Qué número envía Ana?", respuesta: `${A}`, como: `A = ${g}${alto(a)} mod ${p}. ${cuadrados(g, a, p)}` },
         { pregunta: "¿Qué número envía Bruno?", respuesta: `${B}`, como: `B = ${g}${alto(b)} mod ${p}. ${cuadrados(g, b, p)}` },
         { pregunta: `Ana recibe ${B}. ¿Qué secreto calcula?`, respuesta: `${z}`, como: `${B}${alto(a)} mod ${p}. ${cuadrados(B, a, p)}` },
-        { pregunta: `Bruno recibe ${A}. ¿Qué secreto calcula?`, respuesta: `${z}`, como: `${A}${alto(b)} mod ${p} = ${z}. Sale lo mismo porque los dos calculan ${g} elevado a ${a} · ${b}.` },
+        { pregunta: `Bruno recibe ${A}. ¿Qué secreto calcula?`, respuesta: `${z}`, como: `${A}${alto(b)} mod ${p} = ${z}. El resultado coincide porque los dos calculan ${g} elevado a ${a} · ${b}.` },
       ],
     };
   },
@@ -135,8 +135,8 @@ const elgamal: Cuenta = {
   tema: "algoritmos",
   titulo: "Cifra con ElGamal",
   remate: "ElGamal",
-  resumen: "Cifra con la clave pública de otra persona y mira qué pasa si repites el número al azar.",
-  moraleja: "La máscara que oculta el mensaje depende de k. Si k se repite, se repite la máscara, y conocer un mensaje basta para leer el otro.",
+  resumen: "Cifra con la clave pública de otra persona y comprueba el efecto de repetir el número aleatorio.",
+  moraleja: "La máscara que oculta el mensaje depende de k. Si k se repite, también se repite la máscara, y basta con conocer un mensaje para obtener el otro.",
   inventa(azar) {
     const [p, g] = uno(grupos, azar);
     const x = entre(3, p - 3, azar);
@@ -150,15 +150,15 @@ const elgamal: Cuenta = {
     const otro = (m2 * s) % p;
     const inv = inverso(c2, p);
     return {
-      planteamiento: `Se conocen p = ${p} y g = ${g}. La clave privada de Bruno es x = ${x}. Ana quiere enviarle m = ${m} y elige al azar k = ${k}.`,
+      planteamiento: `Se conocen p = ${p} y g = ${g}. La clave privada de Bruno es x = ${x}. Ana quiere enviarle m = ${m} y elige de forma aleatoria k = ${k}.`,
       apartados: [
         { pregunta: "¿Cuál es la clave pública de Bruno?", respuesta: `${y}`, como: `y = ${g}${alto(x)} mod ${p}. ${cuadrados(g, x, p)}` },
         { pregunta: "Primera parte del cifrado, c₁", respuesta: `${c1}`, como: `c₁ = ${g}${alto(k)} mod ${p}. ${cuadrados(g, k, p)}` },
         { pregunta: "Segunda parte del cifrado, c₂", respuesta: `${c2}`, como: `La máscara es y elevado a k: ${y}${alto(k)} mod ${p} = ${s}. Después, c₂ = ${m} · ${s} mod ${p} = ${c2}.` },
         {
-          pregunta: `Ana repite k con otro mensaje y sale c₂ = ${otro}. Sabiendo que el primero era ${m}, ¿cuál es el segundo?`,
+          pregunta: `Ana repite k con otro mensaje y obtiene c₂ = ${otro}. Si el primero era ${m}, ¿cuál es el segundo?`,
           respuesta: `${m2}`,
-          como: `La máscara es la misma, así que se va al dividir. El inverso de ${c2} módulo ${p} es ${inv}, y ${otro} · ${inv} · ${m} deja resto ${m2}. No ha hecho falta ninguna clave.`,
+          como: `La máscara es la misma, así que se elimina al dividir. El inverso de ${c2} módulo ${p} es ${inv}, y ${otro} · ${inv} · ${m} deja resto ${m2}. No se ha necesitado ninguna clave.`,
         },
       ],
     };
@@ -184,8 +184,8 @@ const curva: Cuenta = {
   tema: "algoritmos",
   titulo: "Suma puntos en una curva",
   remate: "en una curva",
-  resumen: "Dobla un punto, súmale otro y averigua una clave privada probando.",
-  moraleja: "Multiplicar un punto es sumarlo muchas veces. Ir hacia delante es rápido incluso con números enormes, y volver atrás obliga a probar.",
+  resumen: "Duplica un punto, súmale otro y busca una clave privada por tanteo.",
+  moraleja: "Multiplicar un punto consiste en sumarlo varias veces. El cálculo directo es rápido incluso con números muy grandes; el inverso obliga a probar.",
   inventa(azar) {
     for (;;) {
       const p = uno([17, 19, 23], azar);
@@ -209,7 +209,7 @@ const curva: Cuenta = {
         planteamiento: `La curva es y² = x³ + ${a > 1 ? a : ""}x + ${b} módulo ${p} y el punto de partida es G = ${escribe(G)}.`,
         apartados: [
           {
-            pregunta: "Pendiente para doblar G",
+            pregunta: "Pendiente para duplicar G",
             respuesta: `${l}`,
             como: `λ = (3x² + a) / (2y) = ${3 * x * x + a} / ${2 * y}. Dividir es multiplicar por el inverso, y el de ${resto(2 * y, p)} módulo ${p} es ${inverso(resto(2 * y, p), p)}. El resto es ${l}.`,
           },
@@ -220,9 +220,9 @@ const curva: Cuenta = {
             como: `Es 2·G + G. Ahora λ = (y₂ − y₁) / (x₂ − x₁), que da ${l2}. Entonces x = λ² − ${dos[0]} − ${x} deja resto ${tres[0]}, e y = λ · (${dos[0]} − ${tres[0]}) − ${dos[1]} deja resto ${tres[1]}.`,
           },
           {
-            pregunta: `La clave pública de alguien es ${escribe(multiplos[d])}. ¿Cuál es su clave privada?`,
+            pregunta: `Una clave pública es ${escribe(multiplos[d])}. ¿Cuál es la clave privada?`,
             respuesta: `${d}`,
-            como: `Hay que seguir sumando G hasta dar con ese punto: ${multiplos.slice(1, d + 1).map((P, i) => `${i ? i + 1 : ""}G = ${escribe(P)}`).join(", ")}.`,
+            como: `Hay que sumar G hasta obtener ese punto: ${multiplos.slice(1, d + 1).map((P, i) => `${i ? i + 1 : ""}G = ${escribe(P)}`).join(", ")}.`,
           },
         ],
       };
@@ -233,10 +233,10 @@ const curva: Cuenta = {
 const numeroRepetido: Cuenta = {
   id: "numero-repetido",
   tema: "algoritmos",
-  titulo: "Saca la clave de dos firmas",
+  titulo: "Obtén la clave a partir de dos firmas",
   remate: "de dos firmas",
-  resumen: "Alguien firmó con ECDSA dos veces y usó el mismo número al azar. Calcula su clave privada.",
-  moraleja: "No se ha roto la curva: ha fallado el azar. Por eso muchos programas ya no sortean k, sino que lo calculan a partir de la clave y del mensaje, y Ed25519 lo hace siempre.",
+  resumen: "Dos firmas ECDSA utilizan el mismo número aleatorio. Calcula la clave privada a partir de ellas.",
+  moraleja: "La curva no se ha roto: ha fallado la generación del número aleatorio. Por eso muchos programas calculan k a partir de la clave y del mensaje, y Ed25519 lo hace siempre.",
   inventa(azar) {
     const n = uno([53, 59, 61, 67, 71, 73, 79], azar);
     for (;;) {
@@ -247,13 +247,13 @@ const numeroRepetido: Cuenta = {
       const arriba = resto(h1 - h2, n);
       const abajo = resto(s1 - s2, n);
       return {
-        planteamiento: `Trabaja módulo n = ${n}. La primera firma es (r, s) = (${r}, ${s1}), de un mensaje cuya huella es ${h1}. La segunda es (${r}, ${s2}), de otro cuya huella es ${h2}. Cada s se calculó como (huella + r · d) / k.`,
+        planteamiento: `Las operaciones se realizan módulo n = ${n}. La primera firma es (r, s) = (${r}, ${s1}), para un mensaje con huella ${h1}. La segunda es (${r}, ${s2}), para otro con huella ${h2}. Cada s se ha calculado como (huella + r · d) / k.`,
         apartados: [
-          { pregunta: "¿Qué valor delata que se repitió k?", respuesta: `${r}`, como: `r sale solo de k. Como r = ${r} aparece en las dos firmas, k es el mismo.` },
+          { pregunta: "¿Qué valor indica que se ha repetido k?", respuesta: `${r}`, como: `r depende únicamente de k. Como r = ${r} aparece en las dos firmas, k es el mismo.` },
           {
             pregunta: "Calcula k",
             respuesta: `${k}`,
-            como: `Al restar las dos firmas desaparece la clave: k = (h₁ − h₂) / (s₁ − s₂) = ${arriba} / ${abajo}. El inverso de ${abajo} es ${inverso(abajo, n)}, y ${arriba} · ${inverso(abajo, n)} deja resto ${k}.`,
+            como: `Al restar las dos firmas se elimina la clave: k = (h₁ − h₂) / (s₁ − s₂) = ${arriba} / ${abajo}. El inverso de ${abajo} es ${inverso(abajo, n)}, y ${arriba} · ${inverso(abajo, n)} deja resto ${k}.`,
           },
           {
             pregunta: "Calcula la clave privada d",
@@ -269,10 +269,10 @@ const numeroRepetido: Cuenta = {
 const primoCompartido: Cuenta = {
   id: "primo-compartido",
   tema: "algoritmos",
-  titulo: "Rompe dos claves a la vez",
-  remate: "a la vez",
-  resumen: "Dos aparatos con mal azar eligieron un primo en común. Encuéntralo sin factorizar.",
-  moraleja: "Factorizar un módulo grande es inviable, pero hallar el divisor común de dos es inmediato. Así se han roto miles de claves RSA de aparatos que arrancaban sin azar suficiente.",
+  titulo: "Dos claves con un primo común",
+  remate: "un primo común",
+  resumen: "Dos dispositivos con poca aleatoriedad eligieron un primo en común. Encuéntralo sin factorizar.",
+  moraleja: "Factorizar un módulo grande es inviable, pero calcular el divisor común de dos es inmediato. Así se han roto miles de claves RSA de dispositivos que las generaban sin aleatoriedad suficiente.",
   inventa(azar) {
     const lista = primos(29, 97).filter((x) => ![49, 77, 91].includes(x));
     const p = uno(lista, azar);
@@ -282,11 +282,11 @@ const primoCompartido: Cuenta = {
     const pasos: string[] = [];
     for (let a = Math.max(n1, n2), b = Math.min(n1, n2); b; [a, b] = [b, a % b]) pasos.push(`${a} entre ${b} deja ${a % b}`);
     return {
-      planteamiento: `Los módulos públicos de dos aparatos son n₁ = ${n1} y n₂ = ${n2}.`,
+      planteamiento: `Los módulos públicos de dos dispositivos son n₁ = ${n1} y n₂ = ${n2}.`,
       apartados: [
         { pregunta: "¿Qué primo comparten?", respuesta: `${p}`, como: `Es su máximo común divisor. Con el algoritmo de Euclides se divide el mayor entre el menor y se sigue con el resto: ${pasos.join("; ")}. El último resto que no es cero es ${p}.` },
-        { pregunta: "¿Cuál es el otro primo del primer aparato?", respuesta: `${q1}`, como: `${n1} / ${p} = ${q1}.` },
-        { pregunta: "¿Y el del segundo?", respuesta: `${q2}`, como: `${n2} / ${p} = ${q2}. Con los dos primos de cada módulo ya se calculan las claves privadas.` },
+        { pregunta: "¿Cuál es el otro primo del primer dispositivo?", respuesta: `${q1}`, como: `${n1} / ${p} = ${q1}.` },
+        { pregunta: "¿Cuál es el otro primo del segundo dispositivo?", respuesta: `${q2}`, como: `${n2} / ${p} = ${q2}. Con los dos primos de cada módulo se pueden calcular las claves privadas.` },
       ],
     };
   },

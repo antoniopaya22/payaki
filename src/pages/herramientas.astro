@@ -1,35 +1,27 @@
 ---
 import Instalar from "../components/Instalar.astro";
 import Base from "../layouts/Base.astro";
+import { herramientas } from "../lib/herramientas";
 import { ruta } from "../lib/rutas";
-
-const herramientas = [
-  { titulo: "Una terminal para ti", texto: "Bash y OpenSSL, sin pasos ni correcciones. Para probar lo que se te ocurra.", destino: "practicar/terminal/", boton: "Abrir la terminal", clase: "bg-bloque text-white sobre-bloque lg:col-span-2", suave: "text-white/80" },
-  { titulo: "Simulacro", texto: "Diez preguntas, media hora y sin apuntes. Al final sale qué tema llevas peor.", destino: "simulacro/", boton: "Ponerme a prueba", clase: "bg-lima text-botella", suave: "" },
-  { titulo: "Python", texto: "Con cryptography ya instalada. El programa se ejecuta en tu navegador.", destino: "practicar/python/", boton: "Abrir el editor", clase: "bg-tarjeta", suave: "text-suave" },
-  { titulo: "Trae un certificado", texto: "Lo pegas y te cuento qué pone en cada campo y en qué me fijaría. Vale el de cualquier web, y no sale de tu navegador.", destino: "lector/", boton: "Leer uno", clase: "bg-claro lg:col-span-2", suave: "" },
-  { titulo: "¿Es válido este certificado?", texto: "Un caso nuevo cada vez. Lo miras, decides si lo aceptas y dices qué falla.", destino: "practicar/certificado/", boton: "Dame un caso", clase: "bg-tarjeta", suave: "text-suave" },
-  { titulo: "Glosario", texto: "CRL, OCSP, SAN, HSM… Las siglas, explicadas en una o dos frases.", destino: "glosario/", boton: "Buscar un término", clase: "bg-tarjeta", suave: "text-suave" },
-  { titulo: "Modo clase", texto: "Las figuras de cada apartado, en grande y de una en una. Para proyectarlas.", destino: "clase/", boton: "Elegir apartado", clase: "bg-tarjeta", suave: "text-suave" },
-];
 ---
 
-<Base titulo="Herramientas" descripcion="Una terminal con OpenSSL, un editor de Python, un simulacro, casos de certificados y un glosario de PKI, todo dentro del navegador.">
+<Base titulo="Herramientas" descripcion="Una terminal con OpenSSL, un editor de Python, un lector de certificados, un simulacro y un glosario de PKI, todo dentro del navegador.">
   <div class="mx-auto max-w-6xl px-5 pt-8 pb-28 md:px-8 md:pt-12">
-    <h1 class="text-[clamp(2.4rem,6vw,3.6rem)]">Para tenerlas <em>a mano</em></h1>
-    <ul class="mt-8 grid gap-4 lg:grid-cols-3">
+    <h1 class="letra-titulo">Herramientas <em>para practicar</em></h1>
+    <ul class="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
       {
-        herramientas.map(({ titulo, texto, destino, boton, clase, suave }) => (
-          <li class:list={["flex min-h-64 flex-col items-start justify-between gap-6 rounded-3xl p-7 sm:p-8", clase]}>
+        herramientas.map(({ titulo, texto, destino, boton, clase, suave }, i) => (
+          <li class:list={["group relative flex flex-col items-start justify-between gap-5 rounded-3xl p-6 sm:min-h-60 sm:p-8", clase, i === 0 && "sm:col-span-2"]}>
             <div>
-              <h2 class="text-3xl">{titulo}</h2>
-              <p class:list={["mt-2.5 max-w-md text-lg leading-snug", suave]}>{texto}</p>
+              <h2 class={i === 0 ? "letra-seccion" : "letra-tarjeta"}>{titulo}</h2>
+              <p class:list={["mt-2 max-w-md leading-snug sm:text-lg sm:leading-snug", suave]}>{texto}</p>
             </div>
-            <a href={ruta(destino)} class:list={["boton", clase.includes("bg-lima") && "boton-botella", clase === "bg-tarjeta" && "boton-2 bg-relleno! hover:bg-claro!"]}>{boton}</a>
+            {/* Se puede pulsar toda la tarjeta */}
+            <a href={ruta(destino)} class:list={["boton after:absolute after:inset-0 after:rounded-3xl", i > 0 && (clase === "bg-tarjeta" ? "boton-2 bg-relleno! group-hover:bg-claro!" : "boton-2")]}>{boton}</a>
           </li>
         ))
       }
-      <li class="lg:col-span-3"><Instalar class="block h-full" /></li>
+      <li class="sm:col-span-2 lg:col-span-3"><Instalar class="block h-full" /></li>
     </ul>
   </div>
 </Base>

@@ -58,23 +58,23 @@ authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical,CA:true
 `;
 
-const AYUDA = `Este terminal vive en tu navegador. Tiene OpenSSL y lo básico de Linux:
+const AYUDA = `Esta terminal funciona en tu navegador e incluye OpenSSL y las órdenes básicas de Linux:
 
-  ls, cat, cp, mv, rm, mkdir, cd     para moverte y ver archivos
+  ls, cat, cp, mv, rm, mkdir, cd     para gestionar archivos y carpetas
   echo, grep, sed, head, diff, wc    para trabajar con texto
   nano ARCHIVO                       para editar un archivo
   xxd ARCHIVO                        para ver sus bytes
-  openssl help                       para ver qué sabe hacer OpenSSL
+  openssl help                       para ver las órdenes de OpenSSL
   clear                              para limpiar la pantalla
 
 Flechas arriba y abajo: órdenes anteriores. Tab: completar un nombre.
-Ctrl+C: cancelar. Lo que hagas se guarda solo en este navegador.
+Ctrl+C: cancelar. Tu trabajo se guarda únicamente en este navegador.
 `;
 
 /** Órdenes que necesitan red, que aquí no hay */
 function avisoDeRed([orden, ...resto]: string[]) {
   const usaRed = ["s_server", "s_client", "s_time"].includes(orden) || (orden === "ocsp" && resto.some((a) => ["-port", "-url", "-host"].includes(a)));
-  return usaRed ? `openssl ${orden}: aquí no hay red, así que no se pueden abrir conexiones. Pruébalo en la terminal de tu equipo.\n` : undefined;
+  return usaRed ? `openssl ${orden}: esta terminal no tiene acceso a la red. Pruébalo en la terminal de tu equipo.\n` : undefined;
 }
 
 /** Bash pasa los datos entre órdenes como texto, con un carácter por byte. */
@@ -126,7 +126,7 @@ export class Consola {
           if (!ruta.endsWith("/")) await fs.writeFile(ruta, contenido);
         }
         const pista = /problems? getting password|empty password/i.test(r.errores)
-          ? "\nAquí OpenSSL no puede pedirte la contraseña. Dísela en la orden con -passout pass:TU_CLAVE al crear\nel archivo, o con -passin pass:TU_CLAVE al leerlo.\n"
+          ? "\nEn esta terminal OpenSSL no puede solicitar la contraseña. Indícala en la orden con -passout pass:TU_CLAVE al crear\nel archivo, o con -passin pass:TU_CLAVE al leerlo.\n"
           : "";
         return { stdout: enLatin1(r.salida), stdoutKind: "bytes", stderr: r.errores + pista, exitCode: r.estado };
       }
@@ -134,7 +134,7 @@ export class Consola {
 
     const nano = (nombre: string) =>
       defineCommand(nombre, async ([archivo], { fs, cwd }) => {
-        if (!archivo) return { stdout: "", stderr: `Di qué archivo quieres editar: ${nombre} ARCHIVO\n`, exitCode: 1 };
+        if (!archivo) return { stdout: "", stderr: `Indica el archivo que quieres editar: ${nombre} ARCHIVO\n`, exitCode: 1 };
         const ruta = fs.resolvePath(cwd, archivo);
         const nuevo = await pantalla.edita(archivo, (await fs.exists(ruta)) ? await fs.readFile(ruta) : "");
         if (nuevo !== null) await fs.writeFile(ruta, nuevo);

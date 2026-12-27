@@ -19,20 +19,20 @@ const apartado = await apartadoDe(laboratorio.id);
 <Base ancha titulo={titulo} descripcion={resumen}>
   <div class="mx-auto max-w-(--ancho) px-5 pt-6 pb-20 md:px-8 md:pt-10">
     <Situacion />
-    <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]"><Titulo titulo={titulo} remate={remate} /></h1>
-    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
+    <h1 class="mt-2 letra-titulo"><Titulo titulo={titulo} remate={remate} /></h1>
+    <p class="mt-4 mb-8 max-w-3xl letra-entrada text-suave">
       <Codigo texto={intro} />{" "}
-      {apartado && <>La teoría está en <a class="enlace" href={ruta(`temas/${apartado.id}/`)}>{apartado.data.titulo}</a>.</>}
+      {apartado && <>La teoría se explica en <a class="enlace" href={ruta(`temas/${apartado.id}/`)}>{apartado.data.titulo}</a>.</>}
     </p>
     <Laboratorio laboratorio={laboratorio}>
       <Fragment slot="final">
-        <p class="mt-2">Los archivos se quedan en tu navegador. También puedes repetir las mismas órdenes en la terminal de tu equipo.</p>
+        <p class="mt-2">Los archivos se conservan en tu navegador. Las mismas órdenes funcionan en la terminal de tu equipo.</p>
         <Siguiente class="mt-5 bg-botella! text-white hover:bg-[#125247]!" />
       </Fragment>
     </Laboratorio>
-    <p class="mt-6 text-sm text-suave">
-      La terminal usa <a class="enlace" href={ruta("licencias/openssl.txt")}>OpenSSL</a> y <a class="enlace" href={ruta("licencias/just-bash.txt")}>just-bash</a>, los dos con licencia Apache 2.0. Son
-      claves para practicar: no pegues aquí ninguna de verdad.
+    <p class="mt-6 letra-nota text-suave">
+      La terminal usa <a class="enlace" href={ruta("licencias/openssl.txt")}>OpenSSL</a> y <a class="enlace" href={ruta("licencias/just-bash.txt")}>just-bash</a>, los dos con licencia Apache 2.0. Las
+      claves son solo para practicar: no uses aquí ninguna real.
     </p>
   </div>
 </Base>

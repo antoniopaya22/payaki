@@ -1,0 +1,121 @@
+---
+// Buscar en toda la web. Se abre con los botones `data-busca`, con «/» o con Control+K.
+import { ruta } from "../lib/rutas";
+---
+
+<buscador-pki data-indice={ruta("buscar.json")}>
+  <dialog aria-label="Buscar" class="mx-auto mt-[max(0.75rem,env(safe-area-inset-top))] mb-auto w-[min(44rem,calc(100vw-1.5rem))] overflow-hidden rounded-3xl bg-tarjeta text-tinta backdrop:bg-botella/60 md:mt-[12vh]">
+    <form method="dialog" class="flex items-center gap-2 p-3 pb-0">
+      <input
+        type="search"
+        role="combobox"
+        aria-label="Buscar en PayaKI"
+        aria-controls="hallazgos"
+        aria-expanded="false"
+        aria-autocomplete="list"
+        placeholder="SAN, revocar, Kerberos…"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        class="h-13 min-w-0 flex-1 rounded-2xl bg-relleno px-5 text-lg outline-none placeholder:text-suave [&::-webkit-search-cancel-button]:hidden"
+      />
+      <button value="cierra" class="min-h-11 rounded-xl px-3 font-medium text-suave hover:text-tinta">Cerrar</button>
+    </form>
+    <p data-dice role="status" class="px-6 pt-4 pb-1 letra-nota text-suave"></p>
+    <div id="hallazgos" role="listbox" aria-label="Resultados" class="grid max-h-[min(30rem,62dvh)] overflow-y-auto overscroll-contain p-3 pt-1"></div>
+  </dialog>
+</buscador-pki>
+
+<script>
+  import { busca, type Hallazgo } from "../practica/busca";
+  import { crea } from "../practica/crea";
+
+  class BuscadorPki extends HTMLElement {
+    ventana = this.querySelector("dialog")!;
+    campo = this.querySelector("input")!;
+    lista = this.querySelector<HTMLElement>("#hallazgos")!;
+    indice?: Promise<Hallazgo[]>;
+    elegido = 0;
+
+    connectedCallback() {
+      for (const boton of document.querySelectorAll("[data-busca]")) boton.addEventListener("click", () => this.abre());
+      addEventListener("keydown", (e) => {
+        if (e.defaultPrevented || document.querySelector("dialog[open]") || document.documentElement.dataset.clase !== undefined) return;
+        const escribiendo = (e.target as HTMLElement).closest("input:not([type=radio], [type=checkbox], [type=range]), textarea, select, [contenteditable=true]");
+        const atajo = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k";
+        if (!atajo && (e.key !== "/" || escribiendo || e.ctrlKey || e.metaKey)) return;
+        e.preventDefault();
+        // Si la página ya tiene dónde buscar, «/» va ahí.
+        const suyo = document.querySelector<HTMLInputElement>("main input[type=search]");
+        if (suyo && !atajo) suyo.focus();
+        else this.abre();
+      });
+      this.campo.addEventListener("input", () => void this.pinta());
+      this.campo.addEventListener("keydown", (e) => this.tecla(e));
+      this.ventana.addEventListener("click", (e) => {
+        // Fuera del cuadro, o en un resultado de esta misma página.
+        if (e.target === this.ventana || (e.target as HTMLElement).closest("[role=option]")) this.ventana.close();
+      });
+    }
+
+    abre() {
+      this.ventana.showModal();
+      this.campo.select();
+      void this.pinta();
+    }
+
+    async pinta() {
+      this.indice ??= fetch(this.dataset.indice!).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+      const pregunta = this.campo.value.trim();
+      const dice = this.querySelector("[data-dice]")!;
+      let todo: Hallazgo[];
+      try {
+        todo = await this.indice;
+      } catch {
+        this.indice = undefined; // que se pueda volver a intentar
+        dice.textContent = "No se ha podido cargar el buscador. Comprueba la conexión.";
+        return;
+      }
+      if (pregunta !== this.campo.value.trim()) return;
+      const hallazgos = pregunta ? busca(todo, pregunta) : todo.filter(({ tipo }) => tipo === "Herramienta");
+      dice.textContent = !pregunta ? "Busca en los temas, los laboratorios, los retos y el glosario." : hallazgos.length ? "" : `No hay resultados para «${pregunta}». Prueba con menos palabras.`;
+      this.lista.replaceChildren(
+        ...hallazgos.map(({ tipo, titulo, texto, destino }, i) => {
+          const opcion = crea(
+            "a",
+            "grid gap-x-4 rounded-2xl px-4 py-3 leading-snug aria-selected:bg-claro sm:grid-cols-[1fr_auto]",
+            crea("span", "font-semibold", titulo),
+            crea("span", "letra-nota text-suave in-aria-selected:text-tinta max-sm:order-first", tipo),
+            crea("span", `sm:col-span-2 ${tipo === "Glosario" ? "" : "line-clamp-1"}`, texto),
+          );
+          Object.assign(opcion, { href: destino, id: `hallazgo-${i}`, role: "option", tabIndex: -1 });
+          opcion.addEventListener("pointermove", () => this.elige(i));
+          return opcion;
+        }),
+      );
+      this.campo.setAttribute("aria-expanded", String(hallazgos.length > 0));
+      this.elige(0);
+    }
+
+    elige(n: number, aLaVista = false) {
+      const opciones = [...this.lista.children] as HTMLElement[];
+      this.elegido = opciones.length ? (n + opciones.length) % opciones.length : 0;
+      opciones.forEach((opcion, i) => opcion.setAttribute("aria-selected", String(i === this.elegido)));
+      const elegida = opciones[this.elegido];
+      if (elegida) this.campo.setAttribute("aria-activedescendant", elegida.id);
+      else this.campo.removeAttribute("aria-activedescendant");
+      if (aLaVista) elegida?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+
+    tecla(e: KeyboardEvent) {
+      if (e.isComposing) return;
+      if (e.key === "ArrowDown") this.elige(this.elegido + 1, true);
+      else if (e.key === "ArrowUp") this.elige(this.elegido - 1, true);
+      else if (e.key === "Enter") (this.lista.children[this.elegido] as HTMLElement | undefined)?.click();
+      else return;
+      e.preventDefault();
+    }
+  }
+  customElements.define("buscador-pki", BuscadorPki);
+</script>

@@ -8,15 +8,15 @@ import { barajas } from "../practica/barajas";
 <Base titulo="Repaso" descripcion="Las fichas que has fallado, todas juntas, hasta que las aciertes.">
   <div class="mx-auto max-w-[61rem] px-5 pt-8 pb-24 md:px-8 md:pt-14">
     <p class="font-medium text-suave"><a class="enlace" href={ruta("avance/")}>Tu avance</a></p>
-    <h1 class="mt-2 text-[clamp(2.4rem,6vw,3.6rem)]">Lo que <em>has fallado</em></h1>
-    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
-      Aquí solo salen las fichas que se te han atragantado. Cuando aciertes una a la primera, se va.
+    <h1 class="mt-2 letra-titulo">Fichas <em>por repasar</em></h1>
+    <p class="mt-4 mb-8 max-w-3xl letra-entrada text-suave">
+      Las fichas que has fallado, de todos los temas. Cada una se retira cuando la aciertas a la primera.
     </p>
     <Baraja barajas={barajas} repaso />
     <div data-limpio hidden class="max-w-3xl rounded-3xl bg-tarjeta p-7 sm:p-9">
-      <h2 class="text-2xl">No tienes nada pendiente</h2>
-      <p class="mt-2 text-lg text-suave">O lo llevas muy bien o todavía no has hecho fichas. Hay {barajas.length} mazos repartidos por los temas.</p>
-      <a class="boton mt-5" href={ruta("temas/")}>Ir a los temas</a>
+      <h2 class="letra-tarjeta">No tienes fichas pendientes</h2>
+      <p class="mt-2 text-lg text-suave">Las fichas que falles en los temas aparecerán aquí. Hay {barajas.length} mazos disponibles.</p>
+      <a class="boton mt-5" href={ruta("temas/")}>Ver los temas</a>
     </div>
   </div>
 </Base>

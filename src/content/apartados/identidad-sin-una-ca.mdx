@@ -1,7 +1,7 @@
 ---
-titulo: Identidad sin una autoridad central
-remate: sin una autoridad central
-resumen: Cadenas de bloques, DID y credenciales. Qué arreglan, qué no y qué preguntar.
+titulo: Identidad descentralizada
+remate: descentralizada
+resumen: Cadenas de bloques, DID y credenciales verificables. Qué resuelven y qué limitaciones tienen.
 orden: 29
 tema: futuro
 practicas: [verdad-o-mito]
@@ -11,75 +11,75 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Todo lo que llevamos visto depende de unas pocas autoridades. Cayó DigiNotar y cayeron todos los que
-confiaban en ella. Es normal que alguien se pregunte: ¿y si las quitamos?
+Una PKI depende de un número reducido de autoridades, y el fallo de una de ellas afecta a todos los que
+confían en ella. Por ese motivo se han propuesto modelos sin una autoridad central.
 
-Se puede intentar, y hay ideas muy buenas. También hay mucho humo. Para distinguirlos, a mí me valen
-tres preguntas. ¿Quién comprueba que esa clave es de quien dice ser? ¿Quién mantiene el sistema, y
-qué pasa si se cansa? ¿Y qué hago si me roban la clave?
+Para evaluar cualquiera de ellos resultan útiles tres preguntas:
 
-Ten las tres a mano y vamos una por una.
+1. ¿Quién comprueba que una clave pertenece a quien dice ser su titular?
+2. ¿Quién mantiene el sistema y qué ocurre si deja de hacerlo?
+3. ¿Cómo se recupera la identidad si se pierde o se roba la clave?
 
 ## Cadenas de bloques
 
-Una cadena de bloques es un historial que comparten muchos y que nadie puede reescribir por su
-cuenta. Para demostrar que algo existía tal día y no ha cambiado, va muy bien.
+Una cadena de bloques es un historial compartido que ningún participante puede modificar por sí solo.
+Resulta adecuada para demostrar que un dato existía en una fecha y no se ha alterado.
 
-Ahora la primera pregunta. Yo apunto en la cadena que esta clave es de Florentino. ¿Es de
-Florentino? La cadena no lo sabe. Lo que sí garantiza es que esa mentira se va a quedar ahí para
-siempre.
+No comprueba, sin embargo, la veracidad de lo que se registra. Si alguien declara que una clave
+pertenece a otra persona, la cadena conservará esa afirmación falsa de forma permanente. Tampoco ofrece
+un procedimiento para recuperar una clave perdida.
 
-Y la tercera: pierdo mi clave. ¿A quién llamo? A nadie.
+Si solo se necesita un historial que no se pueda alterar, un árbol de Merkle como el de Certificate
+Transparency cumple esa función sin una cadena de bloques.
 
-Además, si lo que quieres es un historial que no se pueda retocar, Certificate Transparency ya te lo
-da con un árbol de huellas. Sin cadena de bloques.
+## Identificadores descentralizados
 
-## Un identificador que es tuyo
+La **identidad autónoma** busca que cada persona controle qué información comparte. Uno de sus elementos
+es el **DID**, un identificador gestionado por su titular, como `did:web:lucia.example`, que permite
+obtener un documento con sus claves públicas. Algunos métodos publican ese documento en una cadena de
+bloques y otros en una web convencional.
 
-La **identidad autónoma** busca que cada persona controle qué enseña de sí misma. Una de sus piezas
-es el **DID**, un identificador que manejas tú, como `did:web:lucia.example`. Con él se llega a un
-documento con tus claves públicas. Unos lo publican en una cadena de bloques y otros en una web
-normal y corriente.
+Un DID demuestra que quien se identifica hoy es el mismo que lo hizo anteriormente. No acredita quién es
+esa persona: para ello se necesita que un tercero lo certifique.
 
-¿Y demuestra que eres Lucía? No. Demuestra que hoy habla la misma persona que ayer. Para saber quién
-es esa persona, alguien tiene que decirlo.
+## Credenciales verificables
 
-## Un título en el móvil
-
-Ese alguien firma una **credencial verificable**. Por ejemplo, la universidad firma que tienes el
-título de enfermería. La credencial la guardas tú, y decides a quién se la enseñas:
+Ese tercero emite una **credencial verificable**. Por ejemplo, una universidad firma que una persona ha
+obtenido el título de Enfermería. La titular guarda la credencial y decide a quién la muestra:
 
 <Conversacion
-  titulo="Un título en el móvil"
-  quienes={["Universidad", "Tú", "Hospital"]}
+  titulo="Un título universitario en el móvil"
+  quienes={["Universidad", "Titular", "Hospital"]}
   mensajes={[
-    { de: 0, a: 1, nombre: "Credencial firmada", texto: "Dice qué has estudiado y a qué clave pertenece. La guardas en tu cartera." },
-    { de: 2, a: 1, nombre: "¿Tienes el título?", texto: "Con un reto nuevo, para que no sirva una respuesta grabada." },
-    { de: 1, a: 2, nombre: "Presentación", texto: "La credencial, o solo la parte que hace falta, y una firma con tu clave." },
-    { de: 2, a: 2, nombre: "Comprueba", texto: "La firma de la universidad, la tuya y que no esté anulada. No tiene que llamar a nadie." },
+    { de: 0, a: 1, nombre: "Credencial firmada", texto: "Indica la titulación y la clave de su titular, que la guarda en su cartera digital." },
+    { de: 2, a: 1, nombre: "Solicitud del título", texto: "Incluye un reto nuevo, para que no sirva una respuesta grabada." },
+    { de: 1, a: 2, nombre: "Presentación", texto: "La credencial, completa o parcial, y una firma con la clave de la titular." },
+    { de: 2, a: 2, nombre: "Comprobación", texto: "Verifica las dos firmas y que la credencial no esté revocada, sin contactar con la universidad." },
   ]}
 />
 
-Esto sí me parece un avance. Con un certificado de los de siempre enseñas la ficha entera. Aquí
-puedes enseñar que tienes el título sin contar la nota ni la fecha de nacimiento, si el formato lo
-permite. Y la universidad no se entera de dónde lo usas. La cartera digital europea va por este
-camino.
+La principal ventaja frente a un certificado tradicional es la divulgación selectiva. Si el formato lo
+permite, se puede acreditar la titulación sin mostrar la nota ni la fecha de nacimiento. Además, la
+universidad no sabe dónde se utiliza la credencial. La cartera europea de identidad digital sigue este
+modelo.
 
-<Aviso titulo="¿Y dónde ha ido la autoridad?">
-  Sigue ahí. El hospital tiene que saber qué universidades son de verdad y cuál es la clave de cada
-  una. Alguien lleva esa lista. O sea, que hemos vuelto al principio: ¿de quién es esta clave?
+<Aviso titulo="La autoridad no desaparece">
+  El hospital necesita saber qué universidades están reconocidas y cuál es la clave de cada una. Alguien
+  debe mantener esa lista, de modo que persiste el problema original: acreditar a quién pertenece una
+  clave.
 </Aviso>
 
-## Entonces, ¿con qué me quedo?
+## Qué modelo elegir
 
-Para una web, un servidor o una empresa, con la PKI. Lleva décadas funcionando y está en todas
-partes. Para llevar tus títulos y tus permisos en el bolsillo, las credenciales tienen muy buena
-pinta, y están empezando. Antes de meterte con un DID, mira en ese método concreto qué pasa si te
-roban la clave, porque cada uno lo resuelve a su manera y alguno no lo resuelve.
+- **Webs, servidores y organizaciones:** la PKI es la opción consolidada y universalmente admitida.
+- **Títulos, permisos y otros atributos personales:** las credenciales verificables son una alternativa
+  prometedora, todavía en fase de adopción.
+- **Sistemas basados en DID:** hay que revisar cómo resuelve cada método la pérdida o el robo de la
+  clave, porque algunos no contemplan ninguna solución.
 
-<Pregunta texto="Una empresa quiere meter los certificados de sus empleados en una cadena de bloques «para que sea más seguro». ¿Qué le preguntas?">
-  Qué problema tiene. Si los emite ella y los comprueba ella, no necesita que miles de desconocidos
-  se pongan de acuerdo en nada. Si le preocupa que alguien retoque el historial, con un registro
-  firmado y una copia fuera le vale. Y otra: cuando un empleado pida que borren sus datos, ¿cómo lo
-  va a hacer?
+<Pregunta texto="Una empresa quiere guardar los certificados de sus empleados en una cadena de bloques para aumentar la seguridad. ¿Qué habría que valorar?">
+  Qué problema se pretende resolver. Si la empresa emite y comprueba los certificados, no necesita el
+  consenso de terceros. Si le preocupa la alteración del historial, basta con un registro firmado y una
+  copia externa. Además, tendrá que prever cómo atender las solicitudes de supresión de datos
+  personales.
 </Pregunta>

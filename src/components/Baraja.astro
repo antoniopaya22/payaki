@@ -20,7 +20,7 @@ const fichas = barajas.flatMap(({ id, pregunta, opciones, fichas }) =>
 <baraja-pki data-repaso={repaso || undefined} class="block max-w-3xl">
   <div class="flex items-center gap-4">
     <progress data-barra max={fichas.length} value="0" aria-label="Fichas acertadas" class="barra h-2.5 flex-1"></progress>
-    <p data-cuantas class="text-[0.95rem] text-suave tabular-nums">0 de {fichas.length}</p>
+    <p data-cuantas class="letra-nota text-suave tabular-nums">0 de {fichas.length}</p>
   </div>
 
   <div data-mesa class="mt-5">
@@ -29,8 +29,8 @@ const fichas = barajas.flatMap(({ id, pregunta, opciones, fichas }) =>
         fichas.map(({ id, pregunta, texto, buena, porque, cual }, i) => (
           <li data-ficha={marca(texto)} data-baraja={id} data-buena={cual} hidden={repaso || i > 0} class="grid gap-3">
             <div class="grid min-h-52 content-center rounded-3xl bg-bloque p-6 text-white sm:p-10">
-              <p class="text-[0.95rem] text-white/75">{pregunta}</p>
-              <p class="mt-3 font-titulo text-2xl leading-snug font-bold tracking-[-0.02em] text-balance [&_code]:bg-bloque-2"><Codigo texto={texto} /></p>
+              <p class="letra-nota text-white/75">{pregunta}</p>
+              <p class="mt-3 letra-tarjeta text-balance [&_code]:bg-bloque-2"><Codigo texto={texto} /></p>
             </div>
             <div data-porque hidden class="flex gap-4 rounded-3xl bg-tarjeta p-5 leading-normal sm:p-6">
               <span data-acierto><Estado tipo="valido" class="size-7" /></span>
@@ -55,9 +55,9 @@ const fichas = barajas.flatMap(({ id, pregunta, opciones, fichas }) =>
   </div>
 
   <div data-fin hidden class="mt-5 rounded-3xl bg-lima p-7 text-botella sm:p-10">
-    <h2 tabindex="-1" class="text-3xl outline-none"></h2>
+    <h2 tabindex="-1" class="letra-seccion outline-none"></h2>
     <p data-moraleja class="mt-2 text-lg"></p>
-    <button type="button" data-otra class="boton mt-5 bg-botella! text-white! hover:bg-[#125247]!">Barajar y repetir</button>
+    <button type="button" data-otra class="boton mt-5 bg-botella! text-white! hover:bg-[#125247]!">Repetir las fichas</button>
   </div>
 </baraja-pki>
 
@@ -132,7 +132,7 @@ const fichas = barajas.flatMap(({ id, pregunta, opciones, fichas }) =>
       sigue.hidden = false;
       sigue.focus({ preventScroll: true });
       sigue.scrollIntoView({ block: "nearest" });
-      this.uno("[role=status]").textContent = `${bien ? "Correcto" : `No es ${boton.textContent!.trim()}`}. ${porque.textContent!.replace(/\s+/g, " ").trim()}`;
+      this.uno("[role=status]").textContent = `${bien ? "Correcto" : `Incorrecto: no es ${boton.textContent!.trim()}`}. ${porque.textContent!.replace(/\s+/g, " ").trim()}`;
 
       this.cola.shift();
       // Al acertarla a la primera, deja de estar pendiente. Acertarla justo después de fallarla no cuenta.
@@ -159,12 +159,12 @@ const fichas = barajas.flatMap(({ id, pregunta, opciones, fichas }) =>
       this.uno("[data-mesa]").hidden = true;
       this.uno("[data-fin]").hidden = false;
       const titulo = this.uno("[data-fin] h2");
-      titulo.textContent = aciertos === this.fichas.length ? "Todas a la primera" : `${aciertos} de ${this.fichas.length} a la primera`;
+      titulo.textContent = aciertos === this.fichas.length ? "Todas correctas al primer intento" : `${aciertos} de ${this.fichas.length} al primer intento`;
       this.uno("[data-moraleja]").textContent = this.falladas.size
-        ? "Las que has fallado se quedan apuntadas para otro día. Déjalas reposar y vuelve."
+        ? "Las que has fallado quedan guardadas para repasarlas más adelante."
         : this.repaso
-          ? "Ya no te queda ninguna pendiente."
-          : "Vuelve dentro de unos días, a ver si se te han quedado.";
+          ? "No tienes ninguna pendiente."
+          : "Repítelo dentro de unos días para afianzarlo.";
       this.uno("[data-otra]").hidden = this.repaso && !this.falladas.size;
       titulo.focus();
     }

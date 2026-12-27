@@ -11,7 +11,7 @@ export const exigeUnaPolitica: Laboratorio = {
   id: "exige-una-politica",
   titulo: "Exige una política de certificados",
   remate: "de certificados",
-  resumen: "Lleva una norma escrita al certificado y haz que alguien la exija de verdad.",
+  resumen: "Incluye una política en un certificado y haz que se exija al comprobarlo.",
   minutos: 15,
   intro: "Una cooperativa ha escrito sus normas en `politica.txt`. Cada clase de certificado tiene un número, que se llama OID. Vas a emitir uno de la clase «servidores» y a comprobar que la cumple.",
   archivos: {
@@ -58,7 +58,7 @@ openssl x509 -req -in servidor.csr -CA emisora.pem -CAkey emisora.key -days 90 -
     },
     {
       titulo: "Compruébalo como un cliente normal",
-      texto: "Un navegador no pregunta por estas normas. Verifica `servidor.pem` sin más.",
+      texto: "Un navegador no comprueba estas normas. Verifica `servidor.pem` sin exigir ninguna política.",
       orden: `${verifica} servidor.pem`,
       comprueba: async (m) => (/servidor\.pem: OK/.test(m.salida) && !/-policy/.test(m.orden)) || undefined,
     },
@@ -79,16 +79,16 @@ openssl x509 -req -in servidor.csr -CA emisora.pem -CAkey emisora.key -days 90 -
       comprueba: async (m) => (/emisora/.test(m.orden) && m.salida.includes(PERSONAS)) || undefined,
     },
     {
-      titulo: "¿Qué ha pasado?",
+      titulo: "¿Por qué se rechaza?",
       texto: "La emisora solo declara la clase «personas».",
       opciones: [
-        { texto: "Una emisora no puede dar una clase que ella no tiene", bien: true, porque: "La política tiene que aparecer en toda la cadena. Así la raíz controla para qué clases puede emitir cada intermedia." },
-        { texto: "El número de servidor.pem está mal escrito", porque: "Es el de `politica.txt`. El que no lo tiene es el certificado de arriba." },
-        { texto: "OpenSSL no entiende números inventados", porque: "No necesita entenderlos: solo compara si son iguales en cada certificado." },
+        { texto: "Una emisora no puede asignar una clase que ella no tiene", bien: true, porque: "La política tiene que aparecer en toda la cadena. Así la raíz controla para qué clases puede emitir cada intermedia." },
+        { texto: "El número de servidor.pem está mal escrito", porque: "Es el de `politica.txt`. El certificado que no lo incluye es el de la emisora." },
+        { texto: "OpenSSL no reconoce números propios", porque: "No necesita reconocerlos: solo comprueba que coincidan en cada certificado." },
       ],
     },
     {
-      titulo: "Arregla la emisora",
+      titulo: "Corrige la emisora",
       texto: "Haz que la raíz vuelva a firmar `emisora.csr`, ahora con las dos clases en `emisora.ext`, y exige otra vez la política.",
       orden: `sed -i 's/^certificatePolicies.*/certificatePolicies = ${SERVIDORES}, ${PERSONAS}/' emisora.ext
 openssl x509 -req -in emisora.csr -CA raiz.pem -CAkey raiz.key -days 1800 -extfile emisora.ext -out emisora.pem
@@ -104,17 +104,17 @@ ${exige}`,
       titulo: "¿Había que cambiar servidor.pem?",
       texto: "Has emitido otra vez el certificado de la emisora, con la misma clave.",
       opciones: [
-        { texto: "No: la clave de la emisora es la misma y su firma sigue valiendo", bien: true, porque: "Lo que ata un certificado a quien lo firma es la clave. El certificado de la emisora se puede renovar sin tocar los de abajo." },
+        { texto: "No: la clave de la emisora es la misma y su firma sigue valiendo", bien: true, porque: "Lo que vincula un certificado con su emisor es la clave. El certificado de la emisora se puede renovar sin tocar los de abajo." },
         { texto: "Sí: al cambiar la emisora hay que emitir todos otra vez", porque: "Eso pasaría si cambiara su clave. Lo acabas de comprobar: `servidor.pem` no lo has tocado." },
         { texto: "Sí, porque la política nueva no le llega", porque: "`servidor.pem` ya llevaba su número. Faltaba en la emisora." },
       ],
     },
     {
-      titulo: "¿Quién escribe qué?",
-      texto: "«El operador coteja el documento en el puesto 2 y guarda una copia en el expediente». ¿Dónde va esta frase?",
+      titulo: "¿A qué documento corresponde?",
+      texto: "«El operador coteja el documento en el puesto 2 y guarda una copia en el expediente». ¿En qué documento debe figurar esta frase?",
       opciones: [
         { texto: "En la declaración de prácticas (CPS): cuenta cómo se hace", bien: true, porque: "La política (CP) dice qué se exige: «el titular se identifica con un documento oficial». La CPS explica cómo lo cumple esta CA en concreto." },
-        { texto: "En la política (CP): es una norma", porque: "La política pone la exigencia, sin entrar en puestos ni expedientes. Así, varias CA pueden cumplir la misma, cada una a su manera." },
+        { texto: "En la política (CP): es una norma", porque: "La política establece la exigencia, sin detallar puestos ni expedientes. De este modo, varias CA pueden cumplir la misma con procedimientos distintos." },
         { texto: "En el certificado", porque: "El certificado solo lleva el número de la política y, a veces, la dirección donde leerla." },
       ],
     },

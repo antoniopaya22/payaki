@@ -12,11 +12,11 @@ const REGLAS: Record<string, RegExp> = { rayos: /1|dur|dia|plazo|vig/, nominas: 
 
 export const quienCumpleLasNormas: Laboratorio = {
   id: "quien-cumple-las-normas",
-  titulo: "Comprueba quién cumple las normas",
-  remate: "las normas",
-  resumen: "Cinco certificados válidos y cuatro incumplimientos. Audita una CA con el terminal.",
+  titulo: "Audita el cumplimiento de las normas",
+  remate: "de las normas",
+  resumen: "Cinco certificados válidos y cuatro incumplimientos. Localízalos desde la terminal.",
   minutos: 12,
-  intro: "Una clínica ha publicado cómo emite sus certificados, en `practicas.txt`. Te toca auditarla. Tienes cinco: `citas`, `rayos`, `nominas`, `farmacia` y `archivo`, todos firmados por `emisora.crt`.",
+  intro: "Una clínica ha publicado cómo emite sus certificados, en `practicas.txt`. Tu tarea es auditarla. Hay cinco certificados: `citas`, `rayos`, `nominas`, `farmacia` y `archivo`, todos firmados por `emisora.crt`.",
   archivos: {
     "practicas.txt": `DECLARACIÓN DE PRÁCTICAS (CPS)
 
@@ -42,30 +42,30 @@ rm k.* ca.key`,
       comprueba: async (m) => (m.salida.match(/\.pem: OK/g)?.length ?? 0) >= 5 || undefined,
     },
     {
-      titulo: "¿Está todo en orden?",
-      texto: "Los cinco dan `OK`.",
+      titulo: "¿Son todos conformes?",
+      texto: "El resultado de los cinco es `OK`.",
       opciones: [
-        { texto: "No se sabe: ser válido no es lo mismo que cumplir las normas", bien: true, porque: "`openssl verify` mira firmas, fechas y poco más. No ha leído `practicas.txt`. Eso es lo que hace una auditoría." },
-        { texto: "Sí: si la firma es buena, la CA ha hecho su trabajo", porque: "La firma dice que los emitió la CA, no que los emitiera como prometió." },
-        { texto: "No: si hay que auditar es que alguno es falso", porque: "Los cinco son auténticos. Lo que se comprueba es si la CA hace lo que dice." },
+        { texto: "No se sabe: ser válido no es lo mismo que cumplir las normas", bien: true, porque: "`openssl verify` comprueba firmas, fechas y usos, pero no las normas de `practicas.txt`. Esa es la función de una auditoría." },
+        { texto: "Sí: si la firma es correcta, la CA ha cumplido", porque: "La firma demuestra que los emitió la CA, no que siguiera sus propias normas." },
+        { texto: "No: si hay una auditoría es porque alguno es falso", porque: "Los cinco son auténticos. Lo que se comprueba es si la CA cumple lo que declara." },
       ],
     },
     {
       titulo: "Norma 1: la duración",
-      texto: "Encuentra el que dura más de 90 días.",
+      texto: "Localiza el que dura más de 90 días.",
       orden: 'for c in *.pem; do openssl x509 -in $c -noout -checkend $(( 91 * 86400 )) > /dev/null && echo "$c dura demasiado"; done',
       partes: [["-checkend N", "dice si seguirá en plazo dentro de N segundos. Sirve porque están recién emitidos"]],
       comprueba: async (m) => (/rayos/.test(m.salida) && (!/citas/.test(m.salida) || /notAfter/.test(m.salida))) || undefined,
     },
     {
       titulo: "Norma 2: la clave",
-      texto: "Encuentra el que no tiene una clave de curva P-256.",
+      texto: "Localiza el que no tiene una clave de curva P-256.",
       orden: 'for c in *.pem; do echo "$c $(openssl x509 -in $c -noout -text | grep "Public Key Algorithm")"; done',
       comprueba: async (m) => (/nominas/.test(m.salida) && /rsaEncryption|2048/.test(m.salida)) || undefined,
     },
     {
       titulo: "Normas 3 y 4: nombre y CA",
-      texto: "Uno no lleva su nombre en `subjectAltName`, y otro es una CA. Encuéntralos.",
+      texto: "Uno no lleva su nombre en `subjectAltName`, y otro es una CA. Localízalos.",
       orden: 'for c in *.pem; do echo "--- $c"; openssl x509 -in $c -noout -ext subjectAltName,basicConstraints; done',
       comprueba: async (m) => (/CA:TRUE/.test(m.salida) && /archivo/.test(m.salida) && /farmacia/.test(m.salida)) || undefined,
     },
@@ -78,16 +78,16 @@ rm k.* ca.key`,
         if (!lineas) return;
         if (lineas.some((l) => l.includes("citas"))) return "`citas` cumple las cuatro normas.";
         const mal = Object.entries(REGLAS).filter(([n, r]) => !lineas.some((l) => l.includes(n) && r.test(l.replace(n, ""))));
-        return !mal.length || `Falta o no cuadra: ${mal.map(([n]) => n).join(", ")}.`;
+        return !mal.length || `Falta o no es correcto: ${mal.map(([n]) => n).join(", ")}.`;
       },
     },
     {
-      titulo: "¿Cuál corriges primero?",
-      texto: "Tienes cuatro incumplimientos y poco tiempo.",
+      titulo: "¿Cuál debe corregirse primero?",
+      texto: "Hay cuatro incumplimientos y conviene priorizar.",
       opciones: [
-        { texto: "archivo: con su clave se pueden emitir certificados para cualquiera", bien: true, porque: "Hay que revocarlo ya y mirar si ha firmado alguno. Los otros tres incumplen la norma, pero no permiten hacerse pasar por nadie." },
-        { texto: "rayos: dura 400 días", porque: "Hay que cambiarlo, pero mientras nadie robe su clave no pasa nada grave." },
-        { texto: "farmacia: ningún navegador lo aceptará", porque: "Es una avería y se nota enseguida. El de `archivo` funciona, y por eso es más peligroso." },
+        { texto: "archivo: con su clave se pueden emitir certificados para cualquiera", bien: true, porque: "Hay que revocarlo de inmediato y comprobar si ha firmado alguno. Los otros tres incumplen la norma, pero no permiten suplantar a nadie." },
+        { texto: "rayos: dura 400 días", porque: "Hay que sustituirlo, pero el riesgo solo se materializaría si se robara su clave." },
+        { texto: "farmacia: ningún navegador lo aceptará", porque: "Es un fallo de funcionamiento y se detecta enseguida. El de `archivo` funciona, y por eso es más peligroso." },
       ],
     },
   ],

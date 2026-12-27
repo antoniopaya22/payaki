@@ -1,7 +1,8 @@
 ---
 import { ruta } from "../lib/rutas";
 import Cerradura from "./Cerradura.astro";
-import ListaEnlaces from "./ListaEnlaces.astro";
+import Hoja from "./Hoja.astro";
+import Lupa from "./Lupa.astro";
 import Logo from "./Logo.astro";
 import Tema from "./Tema.astro";
 import { secciones, estaEn } from "../lib/secciones";
@@ -14,9 +15,9 @@ const { class: clase } = Astro.props;
 const aqui = Astro.url.pathname;
 ---
 
-<header data-cabecera class:list={["sticky top-0 z-20 bg-papel/85 backdrop-blur-md", clase]}>
-  <div class="mx-auto grid h-18 max-w-(--ancho) grid-cols-[1fr_auto] items-center gap-2 px-5 md:grid-cols-[1fr_auto_1fr] md:px-8">
-    <a href={ruta()} class="flex justify-self-start rounded-xl py-1.5 text-[1.6rem]"><Logo /></a>
+<header data-cabecera class:list={["sticky top-0 z-20 bg-papel/85 pt-[env(safe-area-inset-top)] backdrop-blur-md", clase]}>
+  <div class="mx-auto grid h-16 max-w-(--ancho) grid-cols-[1fr_auto] items-center gap-2 px-5 md:h-18 md:grid-cols-[1fr_auto_1fr] md:px-8">
+    <a href={ruta()} class="flex justify-self-start rounded-xl py-1.5 text-[1.65rem]"><Logo /></a>
 
     <nav aria-label="Principal" class="max-md:hidden">
       <ul class="flex gap-1.5">
@@ -36,48 +37,16 @@ const aqui = Astro.url.pathname;
       </ul>
     </nav>
 
-    <div class="flex items-center gap-1.5 justify-self-end">
+    <div class="flex items-center justify-self-end md:gap-1">
+      <button type="button" data-busca aria-label="Buscar" title="Buscar" class="grid size-11 place-items-center rounded-xl hover:bg-relleno"><Lupa class="size-5.5" /></button>
       <Tema class="hover:bg-relleno" />
-      <a href={ruta("avance/")} aria-current={aqui === ruta("avance/") ? "page" : undefined} class="group flex items-center gap-2.5 rounded-full font-medium max-md:hidden">
+      <Hoja />
+      <a href={ruta("avance/")} aria-current={aqui === ruta("avance/") ? "page" : undefined} class="group ml-1 flex items-center gap-2.5 rounded-full font-medium max-md:hidden">
         <span class="max-lg:sr-only">Tu avance</span>
         <span class="grid size-10 place-items-end justify-center overflow-hidden rounded-full bg-claro group-hover:bg-lima group-aria-[current]:bg-lima">
           <Cerradura class="h-8.5 text-marca group-hover:text-botella group-aria-[current]:text-botella" />
         </span>
       </a>
-      <button
-        type="button"
-        popovertarget="menu"
-        aria-label="Abrir el menú"
-        class="grid size-11 place-items-center rounded-xl bg-lima text-botella md:hidden"
-      >
-        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-          <path d="M4.5 8.5h15m-15 7h15"></path>
-        </svg>
-      </button>
     </div>
   </div>
 </header>
-
-<div
-  id="menu"
-  popover
-  role="dialog"
-  aria-label="Menú"
-  class="sobre-bloque inset-x-3 top-3 bottom-auto m-0 max-h-[calc(100dvh-1.5rem)] w-auto overflow-y-auto rounded-3xl bg-bloque p-4 pb-6 text-white backdrop:bg-botella/50"
->
-  <div class="flex items-center justify-between pl-1">
-    <a href={ruta()} class="flex rounded-xl text-[1.6rem]"><Logo sobreBloque /></a>
-    <button
-      type="button"
-      popovertarget="menu"
-      popovertargetaction="hide"
-      aria-label="Cerrar el menú"
-      class="grid size-11 place-items-center rounded-xl bg-bloque-2"
-    >
-      <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-        <path d="m6.5 6.5 11 11m0-11-11 11"></path>
-      </svg>
-    </button>
-  </div>
-  <nav aria-label="Menú"><ListaEnlaces /></nav>
-</div>

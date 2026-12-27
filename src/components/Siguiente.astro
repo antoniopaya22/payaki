@@ -7,16 +7,16 @@ interface Props {
 }
 
 const siguiente = (await situa(Astro.url.pathname))?.siguiente;
-const verbos = { Lee: "Ahora toca leer", Terminal: "Ahora, a la terminal", Fichas: "Ahora, unas fichas", Cuentas: "Ahora, unas cuentas", Reto: "Ahora, un reto" };
+const verbos = { Lee: "Siguiente apartado", Terminal: "Siguiente: laboratorio", Fichas: "Siguiente: fichas", Cuentas: "Siguiente: ejercicios", Reto: "Siguiente: reto" };
 ---
 
 {
   siguiente && (
     <a href={siguiente.destino} data-siguiente class:list={["block rounded-3xl bg-lima p-6 text-botella hover:bg-lima/85", Astro.props.class]}>
-      <span class="block text-[0.95rem]">
+      <span class="block letra-nota">
         {verbos[siguiente.tipo]} · {siguiente.minutos} minutos
       </span>
-      <span class="mt-1 block font-titulo text-2xl leading-tight font-bold tracking-[-0.02em]">{siguiente.titulo}</span>
+      <span class="mt-1 block letra-tarjeta">{siguiente.titulo}</span>
     </a>
   )
 }

@@ -8,14 +8,14 @@ const cifrada = (m: Mesa, nombre: string) => /ENCRYPTED/.test(m.texto(nombre) ??
 
 export const adivinaUnaClave: Laboratorio = {
   id: "adivina-una-clave",
-  titulo: "Adivina una clave privada",
-  remate: "privada",
-  resumen: "Una clave de 256 bits cae en un segundo porque alguien la eligió. Encuéntrala y haz una mejor.",
+  titulo: "Recupera una clave privada débil",
+  remate: "débil",
+  resumen: "Una clave de 256 bits se encuentra en un segundo porque se generó a partir de una frase. Localízala y crea una adecuada.",
   minutos: 12,
   intro: "El conductor de un bibliobús creó su clave a partir de una frase, «para no olvidarla», con `clave-de-frase.sh`. Tienes su clave pública, `bibliobus.pub`, y una lista de palabras, `palabras.txt`.",
   archivos: {
     "palabras.txt": `${palabras.replaceAll(" ", "\n")}\n`,
-    "clave-de-frase.sh": `# Convierte una frase en una clave privada Ed25519. No lo hagas nunca con una clave de verdad.
+    "clave-de-frase.sh": `# Convierte una frase en una clave privada Ed25519. No lo hagas nunca con una clave real.
 # Uso: bash clave-de-frase.sh FRASE > ARCHIVO
 huella=$(printf '%s' "$1" | openssl dgst -sha256 -r | cut -c1-64)
 printf '302e020100300506032b657004220420%s' "$huella" | xxd -r -p | openssl pkey -inform DER
@@ -27,14 +27,14 @@ openssl pkcs8 -topk8 -in t.key -passout pass:cuentacuentos -out sede.key
 rm t.key`,
   pasos: [
     {
-      titulo: "Mira la clave pública",
-      texto: "Enseña `bibliobus.pub`. ¿Se nota que es floja?",
+      titulo: "Examina la clave pública",
+      texto: "Muestra `bibliobus.pub`. ¿Hay algún indicio de que sea débil?",
       orden: "openssl pkey -pubin -in bibliobus.pub -noout -text",
       comprueba: async (m) => (/ED25519 Public-Key/.test(m.salida) && /bibliobus/.test(m.orden)) || undefined,
     },
     {
       titulo: "Encuentra la frase",
-      texto: "No se nota nada: 32 bytes como los de cualquier otra. Prueba cada palabra de la lista: crea su clave y compara la pública con `bibliobus.pub`.",
+      texto: "No hay ningún indicio: son 32 bytes, como en cualquier otra clave. Prueba cada palabra de la lista: crea su clave y compara la pública con `bibliobus.pub`.",
       orden: `${prueba}  bash clave-de-frase.sh "$frase" | openssl pkey -pubout > prueba.pub
   cmp -s prueba.pub bibliobus.pub && echo "La frase es: $frase"
 done < palabras.txt`,
@@ -48,7 +48,7 @@ done < palabras.txt`,
       titulo: "¿Qué ha fallado?",
       texto: "Ed25519 no está roto, y la clave tiene 256 bits.",
       opciones: [
-        { texto: "El azar: la clave salió de una frase, y hay pocas frases", bien: true, porque: "Una clave vale lo que cuesta adivinar cómo se hizo. Con una lista de diez palabras hay diez claves posibles, no 2²⁵⁶." },
+        { texto: "El azar: la clave salió de una frase, y hay pocas frases", bien: true, porque: "La seguridad de una clave depende de lo difícil que sea adivinar cómo se generó. Con una lista de diez palabras hay diez claves posibles, no 2²⁵⁶." },
         { texto: "El tamaño: hacen falta más bits", porque: "Con 4096 bits sacados de la misma frase, habrías tardado casi lo mismo." },
         { texto: "SHA-256, que se puede invertir", porque: "No has invertido nada. Has calculado hacia delante con cada palabra hasta que ha coincidido." },
       ],
@@ -65,7 +65,7 @@ done < palabras.txt`,
       comprueba: async (m) => (/cuentacuentos/.test(m.salida) && !/marcapaginas/.test(m.salida)) || undefined,
     },
     {
-      titulo: "Haz una clave como es debido",
+      titulo: "Genera una clave segura",
       texto: "Crea una clave Ed25519 al azar en `nueva.key` y una contraseña también al azar en `secreto.txt`.",
       orden: "openssl genpkey -algorithm ED25519 -out nueva.key\nopenssl rand -base64 24 > secreto.txt",
       partes: [["rand -base64 24", "24 bytes al azar, escritos con letras: 192 bits"]],
@@ -73,7 +73,7 @@ done < palabras.txt`,
         const k = await clave(m, "nueva.key");
         const secreto = m.texto("secreto.txt")?.trim();
         if (!k || secreto === undefined) return;
-        if (secreto.length < 20) return "Esa contraseña es corta. Deja que la elija el azar: `openssl rand -base64 24`.";
+        if (secreto.length < 20) return "Esa contraseña es corta. Genérala de forma aleatoria: `openssl rand -base64 24`.";
         return !palabras.split(" ").includes(secreto) || "Esa contraseña está en la lista.";
       },
     },
@@ -82,7 +82,7 @@ done < palabras.txt`,
       texto: "Cifra `nueva.key` con esa contraseña en `guardada.key`, usando scrypt, y borra la que está sin cifrar.",
       orden: "openssl pkcs8 -topk8 -in nueva.key -scrypt -passout file:secreto.txt -out guardada.key\nrm nueva.key",
       partes: [
-        ["-scrypt", "convierte la contraseña en una clave de forma lenta y gastando memoria: cada intento le sale caro al ladrón"],
+        ["-scrypt", "deriva la clave de forma lenta y con un consumo elevado de memoria, lo que encarece cada intento del atacante"],
         ["-passout file:secreto.txt", "lee la contraseña de un archivo, para no dejarla en el historial"],
       ],
       async comprueba(m) {
@@ -94,11 +94,11 @@ done < palabras.txt`,
       },
     },
     {
-      titulo: "¿Dónde pones secreto.txt?",
+      titulo: "¿Dónde se guarda secreto.txt?",
       texto: "Ahora mismo está en la misma carpeta que `guardada.key`.",
       opciones: [
         { texto: "En otro sitio: un gestor de secretos o un módulo de seguridad", bien: true, porque: "Junto a la clave cifrada no protege nada: quien copie la carpeta se lleva las dos cosas. Lo mejor es que la clave viva en un módulo (HSM) del que no pueda salir en claro." },
-        { texto: "Ahí mismo, porque la clave ya está cifrada", porque: "Es como dejar la llave puesta. Quien robe la carpeta tendrá la clave en un segundo." },
+        { texto: "En la misma carpeta, porque la clave ya está cifrada", porque: "Equivale a dejar la llave en la cerradura. Quien copie la carpeta tendrá la clave de inmediato." },
         { texto: "En el repositorio, para no perderla", porque: "Los repositorios se copian, se comparten y guardan el historial: borrarla después no la quita." },
       ],
     },

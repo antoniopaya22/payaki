@@ -1,0 +1,85 @@
+---
+// El recorrido del tema, en una hoja que sube desde abajo. Solo donde no cabe el menú lateral.
+import { situa } from "../lib/recorrido";
+import ListaParadas from "./ListaParadas.astro";
+
+const aqui = Astro.url.pathname;
+const situacion = await situa(aqui);
+---
+
+{
+  situacion && (
+    <>
+      <button type="button" popovertarget="hoja" aria-label="Contenido del tema" title="Contenido del tema" class="grid size-11 place-items-center rounded-xl hover:bg-relleno lg:hidden">
+        <svg viewBox="0 0 24 24" class="size-5.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+          <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+        </svg>
+      </button>
+      <div id="hoja" popover role="dialog" aria-labelledby="titulo-hoja" class="hoja inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[85dvh] w-full max-w-xl flex-col rounded-t-3xl bg-tarjeta text-tinta backdrop:bg-botella/60 open:flex">
+        <div data-asa class="shrink-0 touch-none px-5 pt-3">
+          <div aria-hidden="true" class="mx-auto h-1.5 w-11 rounded-full bg-claro" />
+          <div class="mt-2 flex items-center justify-between gap-4">
+            <p id="titulo-hoja" class="letra-figura">
+              {situacion.tema.numero}. {situacion.tema.titulo}
+            </p>
+            <button type="button" popovertarget="hoja" popovertargetaction="hide" class="-mr-2 min-h-11 rounded-xl px-3 font-medium text-suave hover:text-tinta">
+              Cerrar
+            </button>
+          </div>
+        </div>
+        <ListaParadas paradas={situacion.tema.paradas} aqui={aqui} class="overflow-y-auto overscroll-contain px-2.5 pt-1.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" />
+      </div>
+    </>
+  )
+}
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .hoja {
+      transition:
+        translate 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
+        display 0.28s allow-discrete,
+        overlay 0.28s allow-discrete;
+      translate: 0 100%;
+    }
+    .hoja:popover-open {
+      translate: 0 var(--baja, 0);
+    }
+    .hoja[data-arrastra] {
+      transition: none;
+    }
+    @starting-style {
+      .hoja:popover-open {
+        translate: 0 100%;
+      }
+    }
+  }
+</style>
+
+<script>
+  const hoja = document.getElementById("hoja");
+  const asa = hoja?.querySelector<HTMLElement>("[data-asa]");
+  if (hoja && asa) {
+    hoja.addEventListener("toggle", (e) => {
+      if ((e as ToggleEvent).newState === "open") hoja.querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
+    });
+    // También se cierra tirando de ella hacia abajo.
+    let desde: number | undefined;
+    const suelta = (y: number) => {
+      if (desde === undefined) return;
+      if (y - desde > 70) hoja.hidePopover();
+      desde = undefined;
+      delete hoja.dataset.arrastra;
+      hoja.style.removeProperty("--baja");
+    };
+    asa.addEventListener("pointerdown", (e) => {
+      if ((e.target as HTMLElement).closest("button")) return;
+      desde = e.clientY;
+      hoja.dataset.arrastra = "";
+      asa.setPointerCapture(e.pointerId);
+    });
+    asa.addEventListener("pointermove", (e) => desde !== undefined && hoja.style.setProperty("--baja", `${Math.max(0, e.clientY - desde)}px`));
+    asa.addEventListener("pointerup", (e) => suelta(e.clientY));
+    asa.addEventListener("pointercancel", () => suelta(-Infinity));
+  }
+</script>

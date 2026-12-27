@@ -1,7 +1,7 @@
 ---
-titulo: Certificados a la vista de todos
-remate: a la vista de todos
-resumen: Un registro público que nadie puede retocar, para cazar los certificados que nadie pidió.
+titulo: Certificate Transparency
+remate: Transparency
+resumen: Un registro público que permite detectar certificados emitidos sin autorización.
 orden: 16
 tema: incidentes
 practicas: [un-certificado-que-no-pediste]
@@ -11,59 +11,59 @@ import Aviso from "../../components/Aviso.astro";
 import Merkle from "../../components/Merkle.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-En tu navegador hay más de cien autoridades instaladas, y cualquiera de ellas puede emitir un
-certificado para tu web. Cualquiera. Si a una la engañan, ¿cómo te enteras tú? Durante muchos años,
-la respuesta era que no te enterabas.
+Los navegadores confían en más de cien autoridades raíz, y en principio cualquiera de ellas puede
+emitir un certificado para cualquier dominio. Durante años, el titular de un dominio no tenía forma de
+saber si alguna había emitido uno indebidamente.
 
-Lo que se hizo después de unos cuantos sustos fue obligar a apuntarlo todo. Se llama **Certificate
-Transparency**: cada certificado de la web pública va a un registro que puede leer cualquiera, y los
-navegadores principales rechazan los que no están. Tú también puedes mirar. Busca tu dominio en
-crt.sh y verás todos los que ha tenido.
+Tras varios incidentes se creó **Certificate Transparency**: los certificados de la web pública se
+inscriben en registros que cualquiera puede consultar, y los principales navegadores rechazan los que
+no figuran en ellos. En crt.sh puedes ver los certificados emitidos para tu dominio.
 
-## ¿Y si alguien borra una línea?
+## Cómo se garantiza que el registro no se altera
 
-Claro, el registro lo lleva una empresa. Si un día borra una entrada que le molesta, volvemos a
-estar como al principio. Tiene que ser imposible quitar algo sin que se note, incluso para quien lo
-lleva.
+El registro lo gestiona una organización, y es necesario que ni siquiera ella pueda eliminar una
+entrada sin que se detecte. Para ello se utiliza un **árbol de Merkle**.
 
-Se hace con huellas, de las del primer tema. Cada certificado tiene la suya. Se juntan de dos en dos
-y se saca la huella de la pareja. Luego la de las parejas, y así hasta que queda una sola arriba.
-Esa la firma el registro. Toca uno de abajo y sigue lo que cambia:
+Se calcula la huella de cada certificado, se agrupan de dos en dos y se obtiene la huella de cada
+pareja. El proceso se repite hasta llegar a una única huella, que el registro firma. Modifica un
+certificado y observa qué valores cambian:
 
 <Merkle />
 
-Cambias uno y cambia lo de arriba. Y hay otra cosa bonita: para demostrarte que tu certificado está
-dentro no hace falta enseñarte los demás. Con ocho bastan 3 huellas. ¿Con mil millones? 30.
+Cualquier modificación altera la huella superior. Además, para demostrar que un certificado está en el
+registro no hace falta mostrar los demás: con ocho certificados bastan 3 huellas, y con mil millones,
+30.
 
-## Cómo llega hasta tu navegador
+## Cómo llega la prueba al navegador
 
-Antes de darte el certificado, la CA lo manda a varios registros. Cada uno contesta con una promesa
-firmada de que lo va a apuntar, el **SCT**. Esas promesas suelen ir metidas en el propio
-certificado, así que la web no tiene que hacer nada. Y el navegador mira que haya suficientes y de
-registros distintos.
+Antes de emitir el certificado, la CA lo envía a varios registros. Cada uno responde con un **SCT**, un
+compromiso firmado de que lo va a inscribir. Los SCT suelen incluirse en el propio certificado, y el
+navegador comprueba que haya suficientes y que procedan de registros distintos.
 
-Falta alguien. ¿Quién mira la lista? El dueño del dominio, o un servicio que le avise. Si no mira
-nadie, está todo apuntado y no sirve para nada.
+El sistema solo es eficaz si alguien consulta los registros. Es responsabilidad del titular del dominio
+revisarlos o contratar un servicio de alertas.
 
-<Aviso titulo="Esto detecta, no impide">
-  El certificado falso se emite igual. La diferencia es que lo ves en unas horas en lugar de no
-  verlo nunca. Si lo que quieres es limitar quién puede emitir para tu dominio, eso se pone en el
-  DNS, con un registro **CAA**.
+<Aviso titulo="Detecta, pero no impide">
+  Un certificado fraudulento puede emitirse igualmente, aunque se detectará en horas. Para limitar qué
+  CA pueden emitir certificados para un dominio se utiliza un registro **CAA** en el DNS.
 </Aviso>
 
-Ojo también con lo que cuentas. Si pides un certificado para `proyecto-secreto.tienda.example`, ya
-no es secreto: el nombre está en una lista pública. Para cosas internas, usa tu propia CA o un
-comodín.
+El registro es público, y eso incluye los nombres. Un certificado para
+`proyecto-confidencial.tienda.example` revela la existencia de ese proyecto. Para los servicios
+internos conviene utilizar una CA propia o un certificado comodín.
 
-## Que el aviso le llegue a alguien
+## Alertas y responsables
 
-Un aviso que no atiende nadie es ruido. Antes de activar uno, ten claro quién lo recibe y qué va a
-hacer con él. En una PKI yo pondría estos cuatro: un certificado que no ha pedido nadie, una lista
-de anulados que no se ha renovado a su hora, un certificado a punto de caducar y un uso de la clave
-de la CA fuera de lo previsto.
+Una alerta solo es útil si alguien la atiende. Antes de activarla hay que definir quién la recibe y
+qué debe hacer. En una PKI conviene supervisar, al menos, estos cuatro casos:
 
-<Pregunta texto="Aparece en el registro un certificado para tu web que no te suena de nada. ¿Te están atacando?">
-  Puede que no. Muchas veces lo ha pedido tu proveedor de alojamiento, o un compañero que no avisó.
-  Mira qué CA lo ha emitido y pregunta en casa. Si no ha sido nadie, entonces sí: pide a esa CA que
-  lo anule y averigua cómo consiguieron demostrar que el dominio era suyo.
+- Un certificado que nadie ha solicitado.
+- Una lista de revocación que no se ha actualizado a tiempo.
+- Un certificado próximo a caducar.
+- Un uso de la clave de la CA fuera de lo previsto.
+
+<Pregunta texto="Aparece en el registro un certificado para tu web que no reconoces. ¿Se trata necesariamente de un ataque?">
+  No. A menudo lo ha solicitado el proveedor de alojamiento u otro departamento. Comprueba qué CA lo
+  ha emitido y consúltalo internamente. Si nadie lo reconoce, solicita su revocación a la CA e
+  investiga cómo se acreditó el control del dominio.
 </Pregunta>

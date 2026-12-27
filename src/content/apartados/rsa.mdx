@@ -1,7 +1,7 @@
 ---
-titulo: RSA por dentro
-remate: por dentro
-resumen: Multiplicar dos primos es fácil. Deshacerlo, no. De ahí salen las dos claves.
+titulo: Cómo funciona RSA
+remate: RSA
+resumen: Multiplicar dos números primos es fácil; factorizar el resultado, no. De esa diferencia salen las dos claves.
 orden: 6
 tema: algoritmos
 practicas: [rsa, primo-compartido, adivina-el-voto]
@@ -12,61 +12,59 @@ import Cuenta from "../../components/Cuenta.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Coge papel y multiplica 53 por 61. Te sale enseguida: 3233. Ahora al revés: ¿qué dos números
-multiplicados dan 4189? Ya no es tan rápido, ¿verdad? Pues RSA vive de esa diferencia, solo que con
-números de más de 600 cifras.
+Multiplicar 53 por 61 es inmediato: 3233. Averiguar qué dos números primos multiplicados dan 4189
+requiere bastante más trabajo. La seguridad de RSA se basa en esa diferencia, con números de más de
+600 cifras.
 
-De matemáticas te hace falta una cosa, los restos. «17 módulo 5» es lo que sobra al dividir 17 entre
-5, o sea, 2. Lo bueno de los restos es que puedes ir recortando por el camino, y así nunca manejas
-números gigantes.
+La única operación matemática necesaria es el resto de una división. «17 módulo 5» es lo que sobra al
+dividir 17 entre 5, es decir, 2. Trabajar con restos permite reducir los resultados intermedios y
+evita manejar números desmesurados.
 
 <Escalones pasos={[
-  ["Elige dos primos", "`p` y `q`, enormes, al azar y secretos."],
-  ["Multiplícalos", "`n = p · q`. Este número se publica."],
-  ["Elige el exponente público", "`e`, casi siempre 65537. No puede compartir factores con `(p − 1) · (q − 1)`, y se comprueba. La clave pública es la pareja `n` y `e`."],
-  ["Calcula el privado", "`d` es el número que deshace a `e`. Para hallarlo hacen falta `p` y `q`."],
+  ["Elegir dos primos", "`p` y `q`, muy grandes, aleatorios y secretos."],
+  ["Multiplicarlos", "`n = p · q`. Este número se publica."],
+  ["Elegir el exponente público", "`e`, casi siempre 65537. No puede compartir factores con `(p − 1) · (q − 1)`. La clave pública es la pareja `n` y `e`."],
+  ["Calcular el exponente privado", "`d` es el número que invierte el efecto de `e`. Para calcularlo se necesitan `p` y `q`."],
 ]} />
 
-Para cifrar elevas el mensaje a *e* y te quedas con el resto de dividir entre *n*. Para descifrar
-haces lo mismo con *d*. Ya está, no hay más. Hazlo una vez a mano y no se te olvida:
+Para cifrar se eleva el mensaje a *e* y se toma el resto de dividir entre *n*. Para descifrar se
+repite la operación con *d*. Puedes comprobarlo con números pequeños:
 
 <Cuenta id="rsa" />
 
-¿Dónde está la seguridad? En que *n* es público pero *p* y *q* no. Quien los encuentre calcula *d*
-igual que lo has calculado tú. Con 2048 bits nadie sabe hacerlo, y para una clave que tenga que
-durar se recomiendan 3072 o más.
+El valor *n* es público, pero *p* y *q* no lo son. Quien consiga factorizar *n* podrá calcular *d* y,
+con él, descifrar los mensajes. Con 2048 bits no se conoce ningún método viable, y para claves de
+larga duración se recomiendan 3072 bits o más.
 
-## El RSA de la pizarra no se puede usar
+## Por qué RSA necesita relleno
 
-Repite la cuenta con el mismo mensaje y te dará el mismo resultado. Siempre. Imagina que cifras así
-un voto, que solo puede ser «sí» o «no». Yo cojo tu clave pública, que para eso es pública, cifro
-los dos y miro cuál coincide. Me he enterado de tu voto y no he roto nada. ¿Y si pones una clave más
-grande? Me da igual, tardo lo mismo.
+La operación anterior produce siempre el mismo resultado para el mismo mensaje. Si se cifrara así un
+voto, que solo puede ser «sí» o «no», bastaría con cifrar las dos opciones con la clave pública y
+comparar los resultados. Aumentar el tamaño de la clave no lo evitaría.
 
-Lo que falta es azar. RSA-OAEP lo añade cuando se cifra y RSA-PSS cuando se firma, y además dejan
-una estructura que se comprueba al otro lado. Son los que hay que usar.
+La solución es incorporar valores aleatorios y una estructura que se verifica al recibir el mensaje.
+RSA-OAEP lo hace al cifrar y RSA-PSS al firmar.
 
-El relleno antiguo se llama PKCS #1 v1.5. En firmas lo vas a seguir viendo en muchísimos
-certificados, y ahí aguanta. Para cifrar, no lo toques: lleva dando disgustos desde 1998.
+El relleno anterior, PKCS #1 v1.5, sigue presente en las firmas de muchos certificados y en ese uso
+se considera aceptable. Para cifrar no debe utilizarse: se conocen ataques desde 1998.
 
-## Cuando falla el azar
+## La importancia del azar
 
-Hay una historia muy buena de 2012. Unos investigadores recogieron millones de claves públicas de
-internet y se pusieron a compararlas. Resulta que había aparatos, sobre todo *routers* y cosas así,
-que creaban su clave nada más encenderse, cuando todavía no tenían azar suficiente. Y a algunos les
-salía el mismo primo.
+En 2012, varios grupos de investigación recopilaron millones de claves públicas de internet y las
+compararon entre sí. Encontraron dispositivos, sobre todo *routers* y equipos similares, que
+generaban su clave nada más encenderse, cuando todavía no disponían de suficiente aleatoriedad.
+Algunos habían generado el mismo primo.
 
-Dos claves con un primo en común están perdidas las dos. No hace falta factorizar nada: el máximo
-común divisor sale al momento, con un método que tiene más de dos mil años. Lo vas a hacer en la
-segunda cuenta.
+Dos claves que comparten un primo quedan expuestas. No es necesario factorizarlas: el máximo común
+divisor de las dos proporciona el primo de forma inmediata. Lo comprobarás en uno de los ejercicios.
 
-<Aviso titulo="Los ejercicios con letras, solo para aprender">
-  Aquí ciframos letra a letra porque los números caben en una calculadora. En la vida real RSA no
-  cifra textos, cifra una clave AES. Una y con relleno.
+<Aviso titulo="Cifrar letra a letra es solo un ejercicio">
+  En los ejemplos se cifran valores pequeños para que quepan en una calculadora. En la práctica, RSA
+  no cifra textos: protege una clave AES, una sola vez y con relleno.
 </Aviso>
 
-<Pregunta texto="Un compañero cifra un texto letra a letra con RSA de 4096 bits y dice que así va más seguro que con 2048. ¿Tiene razón?">
-  No, y con 16 000 bits tampoco la tendría. La «A» da siempre el mismo número, así que cifro el
-  abecedario, me hago una tabla y leo el texto. El tamaño protege contra quien quiera factorizar.
-  Contra usarlo mal no protege nada.
+<Pregunta texto="Un compañero cifra un texto letra a letra con RSA de 4096 bits y sostiene que es más seguro que con 2048. ¿Tiene razón?">
+  No. Cada letra produce siempre el mismo número, de modo que basta con cifrar el abecedario y
+  construir una tabla para leer el texto. El tamaño de la clave protege frente a la factorización,
+  no frente a un uso incorrecto del algoritmo.
 </Pregunta>

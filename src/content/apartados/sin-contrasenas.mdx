@@ -1,7 +1,7 @@
 ---
-titulo: Entrar sin contraseña
+titulo: Autenticación sin contraseña
 remate: sin contraseña
-resumen: Por qué una web falsa te puede sacar un código de seis cifras y no una passkey.
+resumen: Cómo funcionan las passkeys y por qué resisten la suplantación de una web.
 orden: 24
 tema: identidad
 practicas: [una-passkey-por-dentro, un-codigo-de-un-solo-uso]
@@ -12,70 +12,71 @@ import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Umbral from "../../components/Umbral.astro";
 
-Nos pasamos años obligando a la gente a poner una mayúscula, un número y un símbolo, y a cambiarla
-cada tres meses. ¿Qué conseguimos? `Mbappe10!`, y al trimestre siguiente `Mbappe11!`.
+Durante años se exigieron contraseñas con mayúsculas, números y símbolos, renovadas cada tres meses. El
+resultado fueron patrones previsibles: «Primavera2026!» seguida de «Verano2026!».
 
-El NIST ya recomienda lo contrario. Largas, de 15 caracteres como poco si no hay otro factor. Que se
-rechacen las que ya se han filtrado. Y que se cambien cuando haya motivos, no porque toque.
+El NIST recomienda actualmente lo contrario: contraseñas largas, de al menos 15 caracteres si son el
+único factor, comparación con listas de contraseñas filtradas y cambio solo cuando haya indicios de
+que se han visto comprometidas.
 
-Pero hay un problema que no arregla ninguna contraseña, por buena que sea. Si la escribes en una web
-falsa que se parece a la tuya, la entregas entera.
+Aun así, ninguna contraseña protege frente a una web falsa. Si el usuario la introduce en ella, el
+atacante la obtiene completa.
 
-## Una clave para cada web
+## Passkeys
 
-Una **passkey** es una pareja de claves, de las que ya conoces. La crea tu móvil, y crea una
-distinta para cada web. La web guarda la pública. Si le roban la base de datos, se llevan un montón
-de claves públicas, que para eso son públicas.
+Una **passkey** es un par de claves que genera el dispositivo del usuario, distinto para cada web. La
+web almacena únicamente la clave pública, por lo que el robo de su base de datos no permite suplantar a
+los usuarios.
 
 <Conversacion
-  titulo="Entrar con una passkey"
-  quienes={["Tu móvil", "Navegador", "Web"]}
+  titulo="Inicio de sesión con una passkey"
+  quienes={["Móvil", "Navegador", "Web"]}
   mensajes={[
-    { de: 2, a: 1, nombre: "Reto", texto: "Un número nuevo al azar." },
-    { de: 1, a: 0, nombre: "Reto y dominio", texto: "El navegador añade el nombre de la web en la que estás. No lo escribes tú ni lo decide la página." },
-    { de: 0, a: 0, nombre: "Desbloqueas", texto: "Con la huella, la cara o el PIN. Se queda en el móvil: la web nunca lo recibe." },
-    { de: 0, a: 1, nombre: "Firma", texto: "Con la clave de ese dominio. Si no hay ninguna para él, no hay nada que firmar." },
-    { de: 1, a: 2, nombre: "Firma", texto: "La web la comprueba con la clave pública que guardó el primer día." },
+    { de: 2, a: 1, nombre: "Reto", texto: "Un número aleatorio nuevo." },
+    { de: 1, a: 0, nombre: "Reto y dominio", texto: "El navegador añade el dominio en el que se encuentra. No lo determinan ni el usuario ni la página." },
+    { de: 0, a: 0, nombre: "Desbloqueo", texto: "Con la huella, el rostro o el PIN. Ese dato permanece en el dispositivo y la web no lo recibe." },
+    { de: 0, a: 1, nombre: "Firma", texto: "Se realiza con la clave asociada a ese dominio. Si no existe ninguna, no se puede firmar." },
+    { de: 1, a: 2, nombre: "Firma", texto: "La web la comprueba con la clave pública registrada." },
   ]}
 />
 
-Fíjate en el paso 2, que es donde está la gracia. Entras en `tlenda.example`, que es clavada a la
-buena. Tú no te das cuenta. El navegador le dice al móvil «estamos en tlenda», y el móvil no tiene
-ninguna clave para tlenda. No hay nada que robarte, porque no hay nada que dar.
+El segundo paso es el que protege frente a la suplantación. Si el usuario entra por error en
+`tlenda.example`, el navegador comunica ese dominio al dispositivo, que no dispone de ninguna clave
+para él. No hay ningún dato que el atacante pueda capturar.
 
-Por si buscas más, el estándar se llama **WebAuthn**. Junto con CTAP, que es como habla el navegador
-con las llaves USB, forma **FIDO2**.
+El estándar que lo define es **WebAuthn**. Junto con CTAP, que regula la comunicación con dispositivos
+externos como las llaves USB, forma **FIDO2**.
 
-## ¿Y el código de seis cifras?
+## Códigos de un solo uso
 
-Está muy bien, ponlo en todas partes. Pero no es lo mismo. El código sale de un secreto y de la
-hora, y ese secreto lo tenéis los dos, tú y la web. Si se lo roban a ella, sacan tus códigos. Y si
-te lo pide una web falsa, lo escribes, lo mandan a la de verdad en ese momento, y dentro.
+Los códigos de seis cifras son un segundo factor recomendable, pero no ofrecen la misma protección. Se
+calculan a partir de la hora y de un secreto que comparten el usuario y la web. Si la web sufre una
+filtración, el atacante podrá generar los códigos. Además, una web falsa puede solicitar el código y
+utilizarlo de inmediato en la auténtica.
 
-Es un segundo cerrojo. La passkey es otra puerta.
+## Biometría
 
-## Tu huella no es una contraseña
+Una contraseña comprometida se puede cambiar; una huella dactilar, no. Por eso los datos biométricos no
+deben enviarse a ningún servidor: permanecen en el dispositivo y sirven para desbloquear la clave
+almacenada en él.
 
-Una contraseña robada se cambia. ¿Una huella? Tienes diez, y las vas dejando en todos los vasos. Por
-eso la biometría no se manda a ningún sitio: se queda en tu aparato y sirve para desbloquear la
-clave que hay dentro.
-
-Además, el lector nunca dice «sí» o «no». Dice cuánto se parece, y alguien ha tenido que decidir a
-partir de cuánto vale. Muévelo:
+Un lector biométrico no ofrece un resultado exacto, sino un grado de similitud. El fabricante establece
+el umbral a partir del cual se acepta:
 
 <Umbral />
 
-Si te pones estricto, entran menos extraños y tú te quedas fuera más veces. Si te relajas, al revés.
-Los dos a la vez no los puedes bajar sin un lector mejor. Por eso siempre hay un PIN.
+Un umbral estricto reduce los accesos indebidos, pero aumenta los rechazos del usuario legítimo. Un
+umbral permisivo produce el efecto contrario. Para mejorar los dos valores a la vez se necesita un
+lector más preciso. Por eso existe siempre una alternativa, como el PIN.
 
-<Aviso titulo="¿Y si pierdo el móvil?">
-  Las passkeys se pueden copiar entre tus aparatos con tu cuenta de Apple, de Google o de un gestor
-  de contraseñas. Es cómodo, y convierte esa cuenta en lo más valioso que tienes. Para accesos muy
-  serios se usan llaves físicas que no se copian. Dos, por si pierdes una.
+<Aviso titulo="Pérdida del dispositivo">
+  Las passkeys se pueden sincronizar con una cuenta de Apple, de Google o de un gestor de contraseñas.
+  Es cómodo, pero convierte esa cuenta en un elemento crítico. En los accesos de mayor riesgo se
+  utilizan llaves físicas, cuya clave no se puede copiar, y conviene disponer de dos.
 </Aviso>
 
-<Pregunta texto="Una empresa quita las contraseñas y pone passkeys. Para recuperar la cuenta, manda un SMS. ¿Qué te parece?">
-  Que han puesto una puerta blindada y han dejado la ventana abierta. Nadie va a ir a por la passkey
-  pudiendo ir a por el SMS. Recuperar la cuenta tiene que costar lo mismo que entrar: una segunda
-  llave, o volver a comprobar quién eres.
+<Pregunta texto="Una empresa sustituye las contraseñas por passkeys, pero permite recuperar la cuenta con un SMS. ¿Es una solución adecuada?">
+  No. La seguridad del sistema es la de su punto más débil, y un atacante utilizará la recuperación por
+  SMS. El procedimiento de recuperación debe ofrecer garantías equivalentes a las del acceso, como una
+  segunda llave o una nueva comprobación de identidad.
 </Pregunta>

@@ -1,7 +1,7 @@
 ---
-titulo: ¿De quién es esta clave?
-remate: esta clave?
-resumen: Una PKI existe para responder a esta pregunta. Vamos a ver quién hace cada cosa.
+titulo: Qué es una PKI
+remate: una PKI
+resumen: Una PKI acredita a quién pertenece cada clave pública. Estos son sus componentes y funciones.
 orden: 11
 tema: certificados
 practicas: [quien-hace-que, crea-tu-ca]
@@ -11,70 +11,70 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Si te doy una clave pública y te digo que es la de tu banco, ¿por qué ibas a creerme? Piénsalo un
-momento. Si es la mía, vas a cifrar todo perfectamente y lo voy a leer yo. No habrá fallado ningún
-algoritmo.
+Una clave pública no indica a quién pertenece. Si un atacante consigue que aceptes su clave como si
+fuera la de tu banco, la comunicación estará perfectamente cifrada, pero será él quien la lea. En ese
+caso no falla ningún algoritmo: falla la identificación del titular.
 
-Con un amigo lo arreglas llamándole y leyendo la huella por teléfono. Con todas las webs que
-visitas, no. Hace falta alguien de quien ya nos fiemos, que lo compruebe por nosotros y lo deje
-firmado. Ese papel firmado es **el certificado**.
+Entre personas conocidas se puede comparar la huella de la clave por teléfono. En internet no es
+viable, y por eso se recurre a una entidad de confianza que comprueba la identidad del titular y lo
+acredita en un documento firmado: **el certificado**.
 
-## La oficina de certificados
+El conjunto de entidades, procedimientos y sistemas que emiten y gestionan los certificados se
+denomina **infraestructura de clave pública**, o PKI.
 
-Imagina una oficina con varias ventanillas. Tú llegas con tu clave pública y quieres salir con un
-certificado.
+## Componentes de una PKI
 
-En la primera está la **autoridad de registro**, la RA. Mira quién eres y si te corresponde lo que
-pides. No firma nada. En la segunda está la **autoridad de certificación**, la CA. Si la RA le dice
-que adelante, firma. Hay también un tablón, el **repositorio**, donde se cuelgan los certificados y
-la lista de los anulados. Y fuera está **quien se fía**: tu navegador, que no te conoce de nada y va
-a decidir mirando ese papel.
+- **Titular.** La persona, servidor o dispositivo que solicita el certificado.
+- **Autoridad de registro (RA).** Comprueba la identidad del solicitante y si le corresponde lo que
+  pide. No firma certificados.
+- **Autoridad de certificación (CA).** Emite y firma los certificados aprobados.
+- **Repositorio.** Publica los certificados y la lista de los revocados.
+- **Parte que confía.** Quien comprueba el certificado, como el navegador.
 
 <Conversacion
-  titulo="Del nombre al certificado"
+  titulo="Emisión de un certificado"
   quienes={["Titular", "RA", "CA"]}
   mensajes={[
-    { de: 0, a: 0, nombre: "Crea sus claves", texto: "La privada se queda en su servidor para siempre." },
-    { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Lleva la clave pública y los nombres que pide, y va firmada con la clave privada." },
-    { de: 1, a: 1, nombre: "Comprueba", texto: "¿Controla de verdad ese dominio? ¿Pide solo lo que le corresponde?" },
-    { de: 1, a: 2, nombre: "Solicitud aprobada", texto: "Si la RA se equivoca aquí, saldrá un certificado bien firmado y con datos falsos." },
-    { de: 2, a: 2, nombre: "Firma", texto: "No firma tu solicitud: crea un certificado nuevo con lo que aprueba, decide las fechas y los usos, y lo firma con su clave." },
-    { de: 2, a: 0, nombre: "Certificado", texto: "Es público. Se puede enviar por correo o colgar en una web sin peligro." },
+    { de: 0, a: 0, nombre: "Genera sus claves", texto: "La clave privada permanece siempre en su servidor." },
+    { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Contiene la clave pública y los nombres solicitados, y está firmada con la clave privada." },
+    { de: 1, a: 1, nombre: "Comprobación", texto: "Verifica que el solicitante controla el dominio y que solo pide lo que le corresponde." },
+    { de: 1, a: 2, nombre: "Solicitud aprobada", texto: "Un error en este punto daría lugar a un certificado correctamente firmado, pero con datos falsos." },
+    { de: 2, a: 2, nombre: "Firma", texto: "La CA no firma la solicitud recibida: genera un certificado nuevo con los datos aprobados, establece las fechas y los usos, y lo firma con su clave." },
+    { de: 2, a: 0, nombre: "Certificado", texto: "Es público y se puede distribuir sin riesgo." },
   ]}
 />
 
-En la vida real no hay ventanillas. En una web normal, la RA es un programa que comprueba que
-controlas el dominio, y suele ser de la misma empresa que la CA. Pero los papeles son esos, y
-conviene no mezclarlos.
+En los certificados de web, la función de RA la realiza un programa que comprueba el control del
+dominio y que suele pertenecer a la propia CA. Aun así, son dos funciones diferentes: la firma de la
+CA no corrige un error de comprobación de la RA.
 
-Vuelve al paso 4. Si la RA aprueba a quien no debe, ¿lo arregla la firma de la CA? No. Tendrás una
-mentira perfectamente firmada.
+## La solicitud de certificado
 
-## Pedir no es que te lo den
+La solicitud, o CSR, está firmada con la clave privada del solicitante, lo que demuestra que la posee.
+El resto de los datos los ha escrito él mismo y pueden ser incorrectos: puede incluir un dominio ajeno
+o solicitar permisos de CA.
 
-La solicitud, la CSR, va firmada con la clave privada de quien pide. Eso demuestra que tiene la
-clave. Ya está. Lo demás lo ha escrito él, y puede haber puesto lo que quiera: el dominio de otro, o
-que quiere ser una CA.
+Por eso la CA no debe copiar el contenido de la solicitud sin revisarlo. En el laboratorio «Revisa una
+solicitud» comprobarás las consecuencias de no hacerlo.
 
-Así que la CA no copia y pega. Decide qué acepta y qué tira. En el laboratorio de la solicitud
-tramposa vas a ver qué pasa si no lo hace.
-
-<Aviso titulo="Nadie necesita tu clave privada para hacerte un certificado">
-  Si alguien te la pide, o se ofrece a crearla por ti, quédate con que esa persona va a poder
-  hacerse pasar por ti. La única clave privada que guarda una CA es la suya.
+<Aviso titulo="La clave privada no se entrega a la CA">
+  Para emitir un certificado no se necesita la clave privada del titular. Si alguien la solicita, o se
+  ofrece a generarla, podrá suplantarlo. La única clave privada que custodia una CA es la suya.
 </Aviso>
 
-## ¿Hay certificados mejores que otros?
+## Tipos de validación
 
-Verás tres siglas. En los DV solo se comprueba que controlas el dominio. En los OV, además, que la
-empresa existe. En los EV se pide documentación legal. ¿Y qué diferencia ve quien entra en la web?
-Ninguna. Cifran igual y el candado es el mismo.
+Los certificados de web se distinguen por la comprobación realizada antes de emitirlos:
 
-Lo que sí tienen en común es lo que no dicen. Una web falsa puede tener un certificado válido,
-siempre que sea para su propio dominio. Lee bien la dirección: `tubanco-acceso.example` no es
-`tubanco.example`.
+- **DV:** se verifica el control del dominio.
+- **OV:** se verifica, además, la existencia de la organización.
+- **EV:** se exige documentación legal adicional.
 
-## Hazlo en tu terminal
+El cifrado es idéntico en los tres casos y el navegador los muestra de forma muy similar. Ninguno
+garantiza que la web sea honesta: una web fraudulenta puede obtener un certificado válido para su
+propio dominio, como `tubanco-acceso.example`, que no es `tubanco.example`.
+
+## Practícalo en tu terminal
 
 ```bash
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out web.key
@@ -82,11 +82,10 @@ openssl req -new -key web.key -subj "/CN=tienda.example" -addext "subjectAltName
 openssl req -in web.csr -noout -text -verify
 ```
 
-Busca tu clave pública en lo que sale. Ahora busca la privada. No está, ¿verdad? Pues eso es lo que
-envías a la CA.
+La solicitud contiene la clave pública, pero no la privada. Este es el archivo que se envía a la CA.
 
-<Pregunta texto="El certificado de un banco es público. Lo copias y lo pones en tu servidor. ¿Puedes hacerte pasar por él?">
-  No. Cuando alguien se conecte, su navegador te va a pedir una firma hecha con la clave privada que
-  va con ese certificado, y esa no la has copiado. El certificado dice de quién es la clave. La
-  firma demuestra que quien la tiene está ahí en ese momento.
+<Pregunta texto="El certificado de un banco es público. Si lo copias y lo instalas en tu servidor, ¿puedes suplantar al banco?">
+  No. En cada conexión, el navegador exige una firma realizada con la clave privada correspondiente al
+  certificado, y esa clave no se ha copiado. El certificado indica a quién pertenece la clave; la
+  firma demuestra que quien responde la posee en ese momento.
 </Pregunta>

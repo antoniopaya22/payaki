@@ -13,16 +13,16 @@ const deriva = (privada: string, publica: string, salida: string) => `openssl pk
 
 export const alguienEnMedio: Laboratorio = {
   id: "alguien-en-medio",
-  titulo: "Ponte en medio de un acuerdo de claves",
+  titulo: "Intercepta un acuerdo de claves",
   remate: "un acuerdo de claves",
-  resumen: "Dos partes acuerdan un secreto por radio con Diffie-Hellman. Escúchalas y, después, engáñalas.",
+  resumen: "Dos partes acuerdan un secreto por radio con Diffie-Hellman. Comprueba qué puede hacer un intermediario y cómo evitarlo.",
   minutos: 15,
-  intro: "Un faro y un barco quieren hablar cifrado, pero solo tienen la radio y todo el mundo la oye. Con Diffie-Hellman cada uno envía su clave pública y los dos calculan el mismo secreto. El barco ya tiene guardada la clave de identidad del faro, `faro-id.pub`.",
+  intro: "Un faro y un barco necesitan comunicarse de forma cifrada, pero solo disponen de la radio, que cualquiera puede escuchar. Con Diffie-Hellman cada uno envía su clave pública y los dos calculan el mismo secreto. El barco ya tiene guardada la clave de identidad del faro, `faro-id.pub`.",
   antes: "openssl genpkey -algorithm ED25519 -out faro-id.key; openssl pkey -in faro-id.key -pubout -out faro-id.pub",
   pasos: [
     {
       titulo: "Crea las dos parejas",
-      texto: "Haz una pareja X25519 para cada uno: `faro.key` y `faro.pub`, `barco.key` y `barco.pub`. Por la radio solo viajan las públicas.",
+      texto: "Crea una pareja X25519 para cada uno: `faro.key` y `faro.pub`, `barco.key` y `barco.pub`. Por la radio solo viajan las públicas.",
       orden: `${crea("faro")}\n${crea("barco")}`,
       partes: [["-algorithm X25519", "Diffie-Hellman con una curva elíptica. No cifra ni firma: solo acuerda secretos"]],
       async comprueba(m) {
@@ -46,27 +46,27 @@ export const alguienEnMedio: Laboratorio = {
     },
     {
       titulo: "¿Qué sabe quien solo escucha?",
-      texto: "Ha oído las dos claves públicas, enteras.",
+      texto: "Ha capturado completas las dos claves públicas.",
       opciones: [
-        { texto: "Las dos públicas, y con eso no puede calcular el secreto", bien: true, porque: "Hace falta al menos una de las privadas, y sacarla de la pública es el problema que nadie sabe resolver con un ordenador normal." },
+        { texto: "Las dos públicas, y con eso no puede calcular el secreto", bien: true, porque: "Hace falta al menos una de las privadas, y obtenerla a partir de la pública es un problema que ningún ordenador convencional puede resolver en un tiempo razonable." },
         { texto: "El secreto: basta con sumar las dos claves públicas", porque: "Combinar las dos públicas da otro punto de la curva, que no es el secreto." },
-        { texto: "Nada, porque las claves públicas viajan cifradas", porque: "Todavía no hay nada con que cifrarlas. Viajan a la vista, y no importa." },
+        { texto: "Nada, porque las claves públicas viajan cifradas", porque: "Todavía no hay nada con que cifrarlas. Se envían sin cifrar, y eso no supone un riesgo." },
       ],
     },
     {
       titulo: "Convierte el secreto en una clave",
-      texto: "El secreto no se usa tal cual: se pasa por una función que saca claves de él. Con HKDF, saca de `z.faro` una clave de 32 bytes para `faro a barco`.",
+      texto: "El secreto no se utiliza directamente: se procesa con una función de derivación. Con HKDF, obtén de `z.faro` una clave de 32 bytes para `faro a barco`.",
       orden: 'openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt hexkey:$(xxd -p -c 99 z.faro) -kdfopt info:"faro a barco" HKDF',
       partes: [
-        ["-keylen 32", "cuántos bytes quieres"],
+        ["-keylen 32", "longitud de la clave, en bytes"],
         ["hexkey:…", "el secreto acordado"],
         ['info:"faro a barco"', "para qué es. Con otro texto sale otra clave, así que cada sentido tiene la suya"],
       ],
       comprueba: async (m) => (/HKDF/i.test(m.orden) && /([0-9A-F]{2}:){31}[0-9A-F]{2}/.test(m.salida)) || undefined,
     },
     {
-      titulo: "Métete en medio",
-      texto: "Ahora eres la niebla y puedes cambiar lo que viaja. Crea tu pareja, `niebla.key` y `niebla.pub`, y haz creer a cada uno que tu pública es la del otro. Guarda en `z.faro` y `z.barco` los secretos que calculan ahora.",
+      titulo: "Actúa como intermediario",
+      texto: "Ahora eres un atacante, al que llamaremos `niebla`, y puedes modificar los mensajes. Crea tu pareja, `niebla.key` y `niebla.pub`, y sustituye por tu clave pública la que recibe cada parte. Guarda en `z.faro` y `z.barco` los secretos que calculan ahora.",
       orden: `${crea("niebla")}\n${deriva("faro", "niebla", "z.faro")}\n${deriva("barco", "niebla", "z.barco")}\ncmp z.faro z.barco`,
       async comprueba(m) {
         const niebla = await pareja(m, "niebla");
@@ -77,11 +77,11 @@ export const alguienEnMedio: Laboratorio = {
       },
     },
     {
-      titulo: "¿Qué ha conseguido la niebla?",
+      titulo: "¿Qué ha conseguido el atacante?",
       texto: "El faro y el barco han terminado sin ningún error, pero `z.faro` y `z.barco` ya no son iguales.",
       opciones: [
         { texto: "Comparte un secreto con cada uno: puede leer, cambiar y volver a cifrar todo", bien: true, porque: "No ha roto ninguna clave. Diffie-Hellman acuerda un secreto con quien esté al otro lado, y no dice quién es." },
-        { texto: "Nada, porque los secretos son distintos y no se entenderán", porque: "No se dan cuenta: cada uno habla con la niebla, y la niebla traduce." },
+        { texto: "Nada, porque los secretos son distintos y no se entenderán", porque: "No lo detectan: cada uno se comunica con el atacante, que descifra y vuelve a cifrar los mensajes." },
         { texto: "Ha roto X25519; con una curva más grande no pasaría", porque: "Con cualquier tamaño pasaría lo mismo. No ha resuelto ningún problema matemático." },
       ],
     },
@@ -96,17 +96,17 @@ export const alguienEnMedio: Laboratorio = {
     },
     {
       titulo: "Comprueba lo que llega al barco",
-      texto: "La niebla cambia otra vez la clave, pero no puede firmarla. Comprueba, con `faro-id.pub`, si `faro.sig` vale para `niebla.pub`.",
+      texto: "El atacante sustituye de nuevo la clave, pero no puede firmarla. Comprueba, con `faro-id.pub`, si `faro.sig` vale para `niebla.pub`.",
       orden: "openssl pkeyutl -verify -rawin -pubin -inkey faro-id.pub -in niebla.pub -sigfile faro.sig",
       comprueba: async (m) => (/niebla\.pub/.test(m.orden) && /Verification Failure/i.test(m.salida)) || undefined,
     },
     {
       titulo: "¿Y si el barco no tuviera faro-id.pub?",
-      texto: "La firma ha parado a la niebla porque el barco ya conocía la clave de identidad del faro.",
+      texto: "La firma ha impedido el ataque porque el barco ya conocía la clave de identidad del faro.",
       opciones: [
-        { texto: "Haría falta alguien de confianza que diga de quién es esa clave", bien: true, porque: "Es lo que hace un certificado. En una conexión HTTPS pasa esto mismo: el servidor firma el acuerdo de claves con la clave de su certificado." },
-        { texto: "Bastaría con que el faro la enviara también por la radio", porque: "La niebla enviaría la suya. Se repite el mismo problema un paso más arriba." },
-        { texto: "Nada, el secreto ya va cifrado", porque: "Va cifrado, sí, pero con la niebla." },
+        { texto: "Haría falta una entidad de confianza que acredite a quién pertenece esa clave", bien: true, porque: "Es la función de un certificado. En una conexión HTTPS ocurre lo mismo: el servidor firma el acuerdo de claves con la clave de su certificado." },
+        { texto: "Bastaría con que el faro la enviara también por la radio", porque: "El atacante enviaría la suya. El problema se traslada un nivel más arriba." },
+        { texto: "Nada, el secreto ya va cifrado", porque: "Está cifrado, pero con una clave que comparte el atacante." },
       ],
     },
   ],

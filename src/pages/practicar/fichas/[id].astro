@@ -17,10 +17,10 @@ const apartado = await apartadoDe(baraja.id);
 <Base titulo={baraja.titulo} descripcion={baraja.resumen} estudio>
   <div class="mx-auto max-w-[61rem] px-5 pt-8 pb-24 md:pt-14 lg:px-10">
     <Situacion />
-    <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]"><Titulo titulo={baraja.titulo} remate={baraja.remate} /></h1>
-    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
+    <h1 class="mt-2 letra-titulo"><Titulo titulo={baraja.titulo} remate={baraja.remate} /></h1>
+    <p class="mt-4 mb-8 max-w-3xl letra-entrada text-suave">
       {baraja.resumen}{" "}
-      {apartado && <>Si dudas, repasa <a class="enlace" href={ruta(`temas/${apartado.id}/`)}>{apartado.data.titulo}</a>.</>}
+      {apartado && <>Si lo necesitas, repasa <a class="enlace" href={ruta(`temas/${apartado.id}/`)}>{apartado.data.titulo}</a>.</>}
     </p>
     <Baraja barajas={[baraja]} />
     <Siguiente class="mt-8 max-w-3xl" />

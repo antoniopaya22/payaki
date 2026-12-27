@@ -2,7 +2,7 @@
   "id": "/payaki/",
   "name": "PayaKI",
   "short_name": "PayaKI",
-  "description": "Aprende PKI: temas explicados, laboratorios con OpenSSL y ejercicios, también sin conexión.",
+  "description": "Aprende PKI en la práctica: temas explicados, laboratorios con OpenSSL, retos y ejercicios, también sin conexión.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

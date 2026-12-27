@@ -1,7 +1,7 @@
 ---
 titulo: Firmar documentos y programas
 remate: y programas
-resumen: Qué hay que mirar además de la firma, y cómo hacer que valga dentro de diez años.
+resumen: Qué comprobar además de la firma y cómo conservar su validez a largo plazo.
 orden: 20
 tema: uso
 practicas: [cinco-contratos, un-programa-que-durara]
@@ -11,72 +11,73 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Te llega un contrato firmado, lo pasas por el programa y sale en verde. ¿Lo aceptas?
+Cuando un programa indica que la firma de un contrato es correcta, confirma que se corresponde con el
+documento. Antes de aceptarlo hay que comprobar cuatro aspectos más:
 
-Todavía no. Ese verde dice que la firma cuadra con el documento, y nada más. Te quedan cuatro
-preguntas. ¿De quién es el certificado, y es quien esperabas? ¿Quién responde de ese certificado, y
-te fías? ¿Servía para firmar contratos, o es el de una web? ¿Y era bueno el día que se firmó?
+1. **Titular.** El certificado pertenece a la persona esperada.
+2. **Emisor.** Lo ha emitido una CA de confianza.
+3. **Uso.** Es un certificado apto para firmar documentos, no el de una web.
+4. **Vigencia.** Era válido en la fecha de la firma y no estaba revocado.
 
-La primera es matemática y la contesta el programa. Las otras cuatro son las que se olvidan, y son
-las que vas a trabajar en el laboratorio.
+En el laboratorio aplicarás estas comprobaciones a cinco contratos.
 
-<Aviso titulo="El garabato no cuenta">
-  Pegar en un PDF la foto de tu firma no protege nada. Se copia de un documento a otro, y si alguien
-  cambia el precio ahí sigue el garabato, tan contento.
+<Aviso titulo="La imagen de una firma no es una firma digital">
+  Insertar en un PDF la imagen de una firma manuscrita no ofrece protección. Se puede copiar a otro
+  documento y no detecta modificaciones.
 </Aviso>
 
-La firma puede ir metida en el propio documento, como en un PDF. Puede ir en un archivo aparte, que
-es lo normal en los paquetes de programas. O puede envolver al documento. Verás nombres como PAdES o
-CAdES, que son los formatos pensados para que aguanten muchos años.
+La firma puede estar incluida en el documento, como en un PDF; en un archivo independiente, como en
+muchos paquetes de software; o contener el documento en su interior. Formatos como PAdES y CAdES están
+diseñados para conservar la validez a largo plazo.
 
-## ¿Y quién dice qué día era?
+## Sellado de tiempo
 
-La fecha la escribe quien firma. Imagina que a alguien le anulan el certificado en mayo, y en junio
-firma algo y le pone fecha de febrero. ¿Cómo lo pillas?
-
-Hace falta alguien de fuera que diga qué hora era. Se llama autoridad de sellado de tiempo:
+La fecha de una firma la establece quien firma. Alguien cuyo certificado se revocó en mayo podría
+firmar en junio e indicar una fecha de febrero. Para evitarlo interviene una **autoridad de sellado de
+tiempo**, que acredita el momento:
 
 <Conversacion
-  titulo="Un sello de tiempo"
-  quienes={["Quien firma", "Autoridad de tiempo"]}
+  titulo="Obtención de un sello de tiempo"
+  quienes={["Firmante", "Autoridad de tiempo"]}
   mensajes={[
-    { de: 0, a: 0, nombre: "Firma", texto: "Con su clave, como siempre." },
-    { de: 0, a: 1, nombre: "La huella de la firma", texto: "Solo la huella: la autoridad no ve el documento." },
+    { de: 0, a: 0, nombre: "Firma", texto: "Firma el documento con su clave privada." },
+    { de: 0, a: 1, nombre: "Huella de la firma", texto: "Envía únicamente la huella: la autoridad no accede al documento." },
     { de: 1, a: 0, nombre: "Sello", texto: "La huella y la hora, firmadas con la clave de la autoridad." },
-    { de: 0, a: 0, nombre: "Guarda todo junto", texto: "Documento, firma, certificado, sello y la prueba de que no estaba anulado." },
+    { de: 0, a: 0, nombre: "Conservación", texto: "Guarda el documento, la firma, el certificado, el sello y la prueba de que no estaba revocado." },
   ]}
 />
 
-Con el sello, que el certificado caduque después da igual: se firmó cuando valía y se puede
-demostrar. Sin él, lo firmado no se estropea, pero te quedas sin la prueba.
+Con el sello, la firma se puede verificar aunque el certificado caduque después, porque queda
+demostrado que se realizó durante su vigencia.
 
-El sello tampoco es magia. Dice que eso existía a esa hora, no quién lo escribió. Y si tiene que
-aguantar veinte años, se le va poniendo otro encima antes de que se queden viejos los algoritmos del
-anterior.
+El sello acredita que los datos existían en un momento determinado, no quién los creó. Si la firma debe
+conservarse durante décadas, hay que añadir sellos nuevos antes de que los algoritmos del anterior
+queden obsoletos.
 
-## Con los programas, igual
+## Firma de programas
 
-Windows, macOS, Android y los gestores de paquetes miran quién ha firmado lo que instalas. Te dicen
-de quién es y que no lo ha tocado nadie por el camino. ¿Te dicen que sea bueno? No. Hay virus
-firmados con certificados robados, y también con certificados comprados.
+Windows, macOS, Android y los gestores de paquetes comprueban la firma del software antes de
+instalarlo. La firma identifica al autor y garantiza que el programa no se ha modificado, pero no que
+sea seguro: existen programas maliciosos firmados con certificados robados o adquiridos.
 
-Y ahora piensa en esa clave desde el otro lado. Quien la consiga puede mandar una actualización a
-todos tus usuarios, y se la van a instalar. No la tengas en el portátil de nadie. Va en un HSM y se
-usa desde un sistema aparte.
+Para el desarrollador, la clave de firma es un activo crítico. Quien la obtenga podrá distribuir una
+actualización maliciosa a todos los usuarios. Debe custodiarse en un HSM y utilizarse desde un sistema
+dedicado, nunca desde el equipo de un desarrollador.
 
-## Hazlo en tu terminal
+## Practícalo en tu terminal
 
 ```bash
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout ana.key -out ana.pem -subj "/CN=Ana" -days 30
-echo 'Vendo la bici por 200 euros' > trato.txt
+echo 'El precio del equipo es de 200 euros' > contrato.txt
 
-openssl cms -sign -in trato.txt -signer ana.pem -inkey ana.key -outform PEM -out trato.p7s
-openssl cms -verify -content trato.txt -in trato.p7s -inform PEM -CAfile ana.pem -purpose any
+openssl cms -sign -in contrato.txt -signer ana.pem -inkey ana.key -outform PEM -out contrato.p7s
+openssl cms -verify -content contrato.txt -in contrato.p7s -inform PEM -CAfile ana.pem -purpose any
 ```
 
-Cambia los 200 euros por 20 y vuelve a verificar.
+Modifica el importe en `contrato.txt` y repite la verificación.
 
-<Pregunta texto="A Ana le roban la clave en mayo y anula el certificado. ¿Qué pasa con los contratos que firmó en febrero?">
-  Los que tengan un sello de tiempo de febrero, bien. Los demás, a saber: pudo firmarlos ella en
-  febrero o el ladrón en mayo poniendo otra fecha. Tocará mirarlos uno a uno y buscar otras pruebas.
+<Pregunta texto="A Ana le roban la clave en mayo y revoca su certificado. ¿Qué ocurre con los contratos que firmó en febrero?">
+  Los que tienen un sello de tiempo de febrero conservan su validez. En los demás no se puede
+  distinguir si los firmó Ana en febrero o el atacante en mayo con una fecha falsa, por lo que habrá
+  que revisarlos individualmente y aportar otras pruebas.
 </Pregunta>

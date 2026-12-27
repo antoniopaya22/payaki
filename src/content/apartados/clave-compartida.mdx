@@ -1,7 +1,7 @@
 ---
-titulo: Cifrar con una clave compartida
-remate: compartida
-resumen: Es rápido y aguanta lo que le echen. Lo difícil es darle la clave al otro.
+titulo: Cifrado simétrico
+remate: simétrico
+resumen: La misma clave cifra y descifra. Es rápido y seguro; la dificultad está en repartir la clave.
 orden: 2
 tema: mensaje
 practicas: [cambia-un-mensaje-cifrado]
@@ -12,60 +12,62 @@ import Cesar from "../../components/Cesar.astro";
 import Parejas from "../../components/Parejas.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Es la forma de cifrar más antigua: la misma clave cierra y abre. Julio César movía cada letra tres
-puestos en el alfabeto, y quien recibía el mensaje las devolvía a su sitio. Prueba tú:
+El cifrado simétrico es el más antiguo: la misma clave sirve para cifrar y para descifrar. En el
+cifrado de Julio César, cada letra se desplazaba tres posiciones en el alfabeto y el destinatario
+deshacía el desplazamiento.
 
 <Cesar />
 
-Ahora ponte en el lugar de quien intercepta el mensaje. No sabe el número, pero solo hay 25. Los
-prueba todos, y en el que se entienda, ya está. O sea, que el problema de César no era que se
-conociera el método. Era que había muy pocas claves.
+Quien intercepta el mensaje no conoce el desplazamiento, pero solo hay 25 posibilidades y puede
+probarlas todas. La debilidad de este cifrado no es que se conozca el método, sino que tiene muy
+pocas claves.
 
-DES, de 1977, tenía 2⁵⁶. Parece una barbaridad, y hoy se recorren en un día con el equipo adecuado.
-AES-128 tiene 2¹²⁸, y cada bit de más es el doble de trabajo, así que ahí ya no hay nada que hacer.
-Con AES-256 ni siquiera ayudaría un ordenador cuántico. Es lo que usan tu disco, tu móvil y casi
-todas tus conexiones.
+DES, de 1977, tenía 2⁵⁶ claves, que hoy se pueden recorrer en un día con el equipo adecuado. AES-128
+tiene 2¹²⁸. Cada bit adicional duplica el trabajo del atacante, de modo que probar todas las claves
+es inviable. AES-256 mantiene un margen suficiente incluso frente a un ordenador cuántico, y es el
+algoritmo que protege los discos, los móviles y la mayoría de las conexiones actuales.
 
-## Que no se lea no quiere decir que no se cambie
+## Confidencialidad sin integridad
 
-Esto sorprende bastante. Un mensaje cifrado se puede modificar **sin saber la clave**. Quien lo hace
-no puede leerlo, pero con algunos modos sí puede elegir qué trozo cambia. Imagina una orden de pago
-en la que ya sabe dónde está el importe.
+Cifrar un mensaje no impide que alguien lo modifique. Con algunos modos de cifrado, un atacante que
+no conoce la clave puede alterar una parte concreta del contenido. En una orden de pago, si sabe en
+qué posición está el importe, puede cambiarlo sin llegar a leerlo.
 
-Por eso hoy se usa cifrado autenticado, como AES-GCM. Con el mensaje viaja una etiqueta, y si
-alguien ha tocado un solo bit, no cuadra y se tira entero.
+Por eso se utiliza cifrado autenticado, como AES-GCM. El mensaje se acompaña de una etiqueta de
+autenticación, y si se modifica un solo bit la etiqueta no coincide y el mensaje se rechaza.
 
-Ojo, porque AES-GCM tiene una manía. Cada vez que cifras hay que darle un número distinto, el
-*nonce*. Si con la misma clave lo repites, se escapa parte de lo que decían los mensajes y además se
-pueden fabricar otros. No vale «casi nunca se repite». Nunca es nunca.
+AES-GCM exige un valor distinto en cada cifrado, llamado *nonce*. Si se repite con la misma clave, se
+filtra información sobre los mensajes y un atacante puede fabricar otros que parezcan auténticos.
+Esta condición no admite excepciones.
 
-## Una contraseña no es una clave
+## Contraseñas y claves
 
-Una clave son bits al azar. Una contraseña se la ha inventado una persona, y las personas somos muy
-previsibles: «Mbappe10» tiene mayúscula, minúsculas y números, y cae de las primeras.
+Una clave es una secuencia de bits aleatorios. Una contraseña la elige una persona y suele seguir
+patrones previsibles: «Primavera2026!» incluye mayúsculas, minúsculas, números y símbolos, y aun así
+es de las primeras que prueba un programa de ataque.
 
-Si no queda otra que partir de una contraseña, se pasa por una función lenta a propósito, como
-PBKDF2 o Argon2. Repite el cálculo cientos de miles de veces. A ti te cuesta un instante. A quien
-quiere probar millones, años. Y le añade la **sal**, un valor al azar y público que cambia cada vez,
-para que nadie pueda traer el trabajo hecho de casa.
+Cuando una clave debe obtenerse a partir de una contraseña, se utiliza una función de derivación,
+como PBKDF2 o Argon2. Estas funciones son lentas a propósito: el retraso es imperceptible para un
+usuario, pero hace inviable probar millones de contraseñas. También incorporan una **sal**, un valor
+aleatorio y público, distinto en cada caso, que impide reutilizar cálculos hechos de antemano.
 
-## ¿Y cómo le doy la clave?
+## El reparto de la clave
 
-Este es el problema gordo. Si mandas el archivo cifrado por correo y la clave en el correo
-siguiente, no has protegido nada: quien lea uno lee el otro. Y si sois muchos, hace falta una clave
-para cada pareja. Mueve el número y verás lo rápido que se va de las manos:
+El principal inconveniente del cifrado simétrico es entregar la clave de forma segura. Enviar un
+archivo cifrado por correo y la clave en el mensaje siguiente no protege nada, porque quien acceda a
+uno accederá al otro. Además, cada pareja de personas necesita su propia clave:
 
 <Parejas />
 
-Son *n · (n − 1) / 2*. Se divide entre dos porque la clave de Ana con Bruno es la misma que la de
-Bruno con Ana.
+El número de claves es *n · (n − 1) / 2*. Se divide entre dos porque la clave de Ana con Bruno es la
+misma que la de Bruno con Ana.
 
-<Aviso titulo="¿Y si usamos una para todos?">
-  Pues entonces todos leen lo de todos. Y cuando aparezca un mensaje que nadie reconoce, no habrá
-  forma de saber quién lo escribió: podía hacerlo cualquiera.
+<Aviso titulo="Una única clave para todo el grupo">
+  Compartir la misma clave entre todos reduce el número de claves, pero permite que cualquiera lea
+  todos los mensajes y hace imposible saber quién escribió cada uno.
 </Aviso>
 
-## Hazlo en tu terminal
+## Practícalo en tu terminal
 
 ```bash
 echo 'La caja se abre a las nueve' > aviso.txt
@@ -74,10 +76,11 @@ openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in aviso.txt -out aviso.enc
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in aviso.enc -pass pass:cuatro-peras-verdes
 ```
 
-Esto cifra, pero no se entera si alguien lo toca. En el laboratorio de después lo vas a tocar tú.
+Este modo cifra el contenido, pero no detecta modificaciones. En el laboratorio comprobarás las
+consecuencias.
 
-<Pregunta texto="Ana y Bruno comparten una clave. Bruno enseña un mensaje que se abre con ella y dice que lo escribió Ana. ¿Lo demuestra?">
-  No. Bruno tiene la misma clave, así que pudo escribirlo él. Entre ellos dos les vale, porque cada
-  uno sabe lo que ha escrito. A un tercero no le dice nada. Para eso está la firma, y la verás en un
-  rato.
+<Pregunta texto="Ana y Bruno comparten una clave. Bruno muestra un mensaje que se descifra con ella y afirma que lo escribió Ana. ¿Es una prueba válida?">
+  No. Bruno tiene la misma clave, así que pudo escribirlo él. Entre los dos es suficiente, porque
+  cada uno sabe lo que ha enviado, pero no demuestra nada ante un tercero. Para eso se necesita una
+  firma digital.
 </Pregunta>

@@ -3,28 +3,28 @@ import Cuaderno from "../../components/Cuaderno.astro";
 import Base from "../../layouts/Base.astro";
 import { ruta } from "../../lib/rutas";
 
-const codigo = `# Una letra distinta. ¿Cuánto cambia la huella?
+const codigo = `# Una sola letra distinta produce una huella completamente distinta.
 import hashlib
 
-for texto in ("Hala Madrid", "Hala madrid"):
+for texto in ("Factura 1024", "factura 1024"):
     huella = hashlib.sha256(texto.encode()).hexdigest()
     print(texto, huella)
 `;
 ---
 
-<Base ancha titulo="Python" descripcion="Un editor de Python con la biblioteca cryptography dentro del navegador, para probar lo que quieras.">
+<Base ancha titulo="Python" descripcion="Un editor de Python con la biblioteca cryptography dentro del navegador, para hacer tus propias pruebas.">
   <div class="mx-auto max-w-(--ancho) px-5 pt-6 pb-20 md:px-8 md:pt-10">
     <p class="font-medium text-suave"><a class="enlace" href={ruta("herramientas/")}>Herramientas</a></p>
-    <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]">Python, <em>sin instalar nada</em></h1>
-    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
-      Tienes la biblioteca estándar y <a class="enlace" href="https://cryptography.io/en/latest/">cryptography</a>. El programa se guarda en este navegador; los archivos que cree, no, así que descárgalos.
+    <h1 class="mt-2 letra-titulo">Python, <em>sin instalar nada</em></h1>
+    <p class="mt-4 mb-8 max-w-3xl letra-entrada text-suave">
+      Dispones de la biblioteca estándar y de <a class="enlace" href="https://cryptography.io/en/latest/">cryptography</a>. El programa se guarda en este navegador. Los archivos que genere no se conservan: descárgalos si los necesitas.
     </p>
     <Cuaderno codigo={codigo} class="h-[max(34rem,calc(100dvh-20rem))]" />
     <p class="mt-6 max-w-3xl text-suave">
-      ¿No sabes qué hacer con él? En los <a class="enlace" href={ruta("retos/#python")}>retos con Python</a> hay ocho programas que funcionan y están mal.
+      Para practicar, los <a class="enlace" href={ruta("retos/#python")}>retos con Python</a> incluyen ocho programas que funcionan, pero contienen un fallo de seguridad.
     </p>
-    <p class="mt-3 max-w-3xl text-sm text-suave">
-      Es Python de verdad, compilado para el navegador por el proyecto Pyodide. <a class="enlace" href={ruta("licencias/python.txt")}>Licencias</a>
+    <p class="mt-3 max-w-3xl letra-nota text-suave">
+      Python compilado para el navegador por el proyecto Pyodide. <a class="enlace" href={ruta("licencias/python.txt")}>Licencias</a>
     </p>
   </div>
 </Base>

@@ -21,7 +21,7 @@ const huellas = respuesta?.buenas.map((buena) => createHash("sha256").update(nor
     <p class="text-lg leading-relaxed"><Codigo texto={historia} /></p>
 
     <section aria-labelledby="encargo" class="rounded-3xl bg-tarjeta p-6">
-      <h2 id="encargo" class="text-xl">Lo que tienes que hacer</h2>
+      <h2 id="encargo" class="letra-figura">Objetivo</h2>
       <p class="mt-2"><Codigo texto={encargo} /></p>
       {
         respuesta && (
@@ -38,26 +38,26 @@ const huellas = respuesta?.buenas.map((buena) => createHash("sha256").update(nor
     </section>
 
     <section data-final hidden class="rounded-3xl bg-lima p-6 text-botella">
-      <h2 tabindex="-1" class="text-3xl outline-none">Resuelto</h2>
+      <h2 tabindex="-1" class="letra-seccion outline-none">Resuelto</h2>
       <p data-con-pistas class="mt-1 font-medium"></p>
       <div class="mt-4 grid gap-3 [&_code]:bg-botella/12">{final.map((parrafo) => <p><Codigo texto={parrafo} /></p>)}</div>
       <details class="mt-4">
-        <summary class="w-fit rounded-md font-semibold underline underline-offset-4">Una forma de hacerlo</summary>
-        <pre tabindex="0" class="mt-3 rounded-2xl bg-botella p-4 font-mono text-[0.85rem] leading-relaxed whitespace-pre-wrap text-white [overflow-wrap:anywhere]">{solucion}</pre>
+        <summary class="w-fit rounded-md font-semibold underline underline-offset-4">Una solución posible</summary>
+        <pre tabindex="0" class="mt-3 rounded-2xl bg-botella p-4 letra-codigo whitespace-pre-wrap text-white [overflow-wrap:anywhere]">{solucion}</pre>
       </details>
       <Siguiente class="mt-5 bg-botella! text-white hover:bg-[#125247]!" />
     </section>
 
     <section data-pistas aria-labelledby="pistas" class="rounded-3xl bg-tarjeta p-6">
-      <h2 id="pistas" class="text-xl">¿Te has atascado?</h2>
+      <h2 id="pistas" class="letra-figura">Pistas</h2>
       <ol class="mt-3 grid list-decimal gap-3 pl-5 marker:font-semibold marker:text-marca empty:hidden">
         {pistas.map((pista) => <li hidden tabindex="-1" class="outline-none"><Codigo texto={pista} /></li>)}
         <li hidden tabindex="-1" class="outline-none">
-          Pues se hace así:
-          <pre tabindex="0" class="mt-2 rounded-2xl bg-relleno p-4 font-mono text-[0.85rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{solucion}</pre>
+          Solución:
+          <pre tabindex="0" class="mt-2 rounded-2xl bg-relleno p-4 letra-codigo whitespace-pre-wrap [overflow-wrap:anywhere]">{solucion}</pre>
         </li>
       </ol>
-      <button type="button" data-otra class="boton boton-2 mt-4 bg-relleno! hover:bg-claro!">Dame una pista</button>
+      <button type="button" data-otra class="boton boton-2 mt-4 bg-relleno! hover:bg-claro!">Ver una pista</button>
     </section>
   </div>
   {
@@ -106,7 +106,7 @@ const huellas = respuesta?.buenas.map((buena) => createHash("sha256").update(nor
         const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normaliza(campo.value))));
         const huella = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
         if (this.dataset.huellas!.split(" ").includes(huella)) return this.resuelve();
-        this.dice(`«${campo.value.trim()}» no es. Sigue mirando.`);
+        this.dice(`«${campo.value.trim()}» no es la respuesta correcta.`);
         campo.select();
       });
     }
@@ -120,10 +120,10 @@ const huellas = respuesta?.buenas.map((buena) => createHash("sha256").update(nor
       const quedan = this.pistas.length - vistas;
       const otra = this.uno("[data-otra]");
       otra.hidden = !quedan;
-      otra.textContent = quedan === 1 ? "Enséñame cómo se hace" : vistas ? "Dame otra pista" : "Dame una pista";
+      otra.textContent = quedan === 1 ? "Ver la solución" : vistas ? "Ver otra pista" : "Ver una pista";
       this.uno("[data-final]").hidden = !resuelto;
       this.uno("[data-pistas]").hidden = resuelto;
-      this.uno("[data-con-pistas]").textContent = !vistas ? "Y sin pedir ni una pista." : quedan ? `Con ${vistas === 1 ? "una pista" : `${vistas} pistas`}. Prueba otro día sin ninguna.` : "Has mirado cómo se hacía. Vuelve otro día e inténtalo sin mirar.";
+      this.uno("[data-con-pistas]").textContent = !vistas ? "Lo has resuelto sin pistas." : quedan ? `Lo has resuelto con ${vistas === 1 ? "una pista" : `${vistas} pistas`}.` : "Has consultado la solución. Puedes repetirlo más adelante sin ayuda.";
     }
 
     resuelve() {
@@ -138,7 +138,7 @@ const huellas = respuesta?.buenas.map((buena) => createHash("sha256").update(nor
       this.uno("[data-pega]").replaceChildren(
         ...texto
           .split("`")
-          .map((parte, n) => (n % 2 ? Object.assign(document.createElement("code"), { className: "font-mono text-[0.88em] font-medium break-words", textContent: parte }) : parte))
+          .map((parte, n) => (n % 2 ? Object.assign(document.createElement("code"), { className: "font-mono text-[0.9em] font-medium break-words", textContent: parte }) : parte))
           .filter(Boolean),
       );
     }

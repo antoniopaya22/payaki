@@ -12,9 +12,9 @@ export const respondeAUnaClaveFiltrada: Laboratorio = {
   id: "responde-a-una-clave-filtrada",
   titulo: "Responde a una clave filtrada",
   remate: "filtrada",
-  resumen: "Una clave ha acabado en un repositorio público. Renueva, revoca y engaña a quien no esté al día.",
+  resumen: "Una clave se ha publicado en un repositorio. Renueva, revoca y analiza qué ocurre con los clientes desactualizados.",
   minutos: 18,
-  intro: "Alguien ha subido una clave privada a un repositorio público. El cambio está en `cambio.txt`. Tu hostal usa el certificado `reservas.pem`, emitido por su propia CA. ¿Es esa la clave?",
+  intro: "Alguien ha subido una clave privada a un repositorio público. El cambio está en `cambio.txt`. Tu empresa, un hostal, utiliza el certificado `reservas.pem`, emitido por su propia CA. Hay que averiguar si la clave es la suya.",
   archivos: {
     "ca.cnf": `[ca]\ndefault_ca = hostal\n\n${seccion("hostal")}`,
     "registro.txt": "",
@@ -35,18 +35,18 @@ sed 's/^/+/' reservas.key > cambio.txt
 rm estado.csr estado.ext`,
   pasos: [
     {
-      titulo: "¿Es nuestra clave?",
-      texto: "Saca la clave pública de lo que hay en `cambio.txt` y la de `reservas.pem`, y compara sus huellas.",
+      titulo: "Identifica la clave",
+      texto: "Obtén la clave pública de `cambio.txt` y la de `reservas.pem`, y compara sus huellas.",
       orden: "sed 's/^+//' cambio.txt | openssl pkey -pubout | openssl dgst -sha256\nopenssl x509 -in reservas.pem -noout -pubkey | openssl dgst -sha256",
       partes: [
         ["sed 's/^+//'", "quita el signo + con el que un repositorio marca las líneas nuevas"],
-        ["pkey -pubout", "de una clave privada siempre se puede sacar la pública"],
+        ["pkey -pubout", "la clave pública siempre se puede obtener a partir de la privada"],
       ],
       comprueba: async (m) => /([0-9a-f]{64}|[A-Za-z0-9+/]{40,})[\s\S]*\1/.test(m.salida) || undefined,
     },
     {
-      titulo: "Renuévalo como tu compañero",
-      texto: "Es la misma. Un compañero, con prisa, vuelve a firmar la solicitud de siempre, `reservas.csr`. Hazlo tú y guárdalo en `renovado.pem`.",
+      titulo: "Renueva con la misma solicitud",
+      texto: "Es la misma. Una respuesta habitual, aunque incorrecta, es volver a firmar la solicitud anterior, `reservas.csr`. Hazlo y guarda el resultado en `renovado.pem`.",
       orden: firma("reservas", "renovado"),
       async comprueba(m) {
         const c = await certificado(m, "renovado.pem");
@@ -54,11 +54,11 @@ rm estado.csr estado.ext`,
       },
     },
     {
-      titulo: "¿Está resuelto?",
+      titulo: "¿Está resuelto el incidente?",
       texto: "`renovado.pem` es un certificado nuevo, con otras fechas y otro número de serie.",
       opciones: [
-        { texto: "No: certifica la misma clave, y el ladrón la tiene", bien: true, porque: "La solicitud lleva la clave pública de siempre. Con la privada que robó, el ladrón puede usar los dos certificados." },
-        { texto: "Sí: el certificado antiguo deja de valer al emitir otro", porque: "Emitir uno nuevo no anula el anterior. Los dos valen a la vez hasta que caduquen o se revoquen." },
+        { texto: "No: certifica la misma clave, y el atacante la tiene", bien: true, porque: "La solicitud contiene la misma clave pública. Con la clave privada, el atacante puede utilizar los dos certificados." },
+        { texto: "Sí: el certificado antiguo deja de valer al emitir otro", porque: "Emitir uno nuevo no revoca el anterior. Los dos son válidos hasta que caduquen o se revoquen." },
         { texto: "Sí: al renovar se crea una clave nueva", porque: "Solo si la creas tú. Aquí se ha reutilizado la solicitud, y con ella la clave." },
       ],
     },
@@ -76,21 +76,21 @@ rm estado.csr estado.ext`,
     },
     {
       titulo: "Revoca los dos antiguos",
-      texto: "Anula `reservas.pem` y `renovado.pem` por clave comprometida y publica la lista en `hoy.crl`.",
+      texto: "Revoca `reservas.pem` y `renovado.pem` por clave comprometida y publica la lista en `hoy.crl`.",
       orden: "openssl ca -config ca.cnf -revoke reservas.pem -crl_reason keyCompromise\nopenssl ca -config ca.cnf -revoke renovado.pem -crl_reason keyCompromise\nopenssl ca -config ca.cnf -gencrl -out hoy.crl",
       async comprueba(m) {
         const lista = await m.openssl("crl", "-in", "hoy.crl", "-noout", "-text");
         const registro = m.texto("registro.txt") ?? "";
         const [una, otra] = [await serie(m, "reservas.pem"), await serie(m, "renovado.pem")];
         if (![una, otra].some((s) => new RegExp(`^R\\t.*${s}`, "m").test(registro))) return;
-        if (!lista.bien) return "Ya hay alguno anulado en el registro. Cuando estén los dos, publica la lista con `-gencrl -out hoy.crl`.";
-        if (!lista.texto.includes(una) || !lista.texto.includes(otra)) return "En `hoy.crl` falta uno de los dos. Anúlalo y vuelve a crear la lista.";
+        if (!lista.bien) return "Ya hay alguno revocado en el registro. Cuando estén los dos, publica la lista con `-gencrl -out hoy.crl`.";
+        if (!lista.texto.includes(una) || !lista.texto.includes(otra)) return "En `hoy.crl` falta uno de los dos. Revócalo y vuelve a crear la lista.";
         return /Key Compromise/.test(lista.texto) || "La lista no dice el motivo. Es `keyCompromise`.";
       },
     },
     {
       titulo: "Compara dos clientes",
-      texto: "Uno tiene la lista de ayer, `ayer.crl`, que sigue en plazo. Otro, la de hoy. Comprueba `reservas.pem` con las dos.",
+      texto: "Uno tiene la lista de ayer, `ayer.crl`, que sigue en vigor, y otro, la de hoy. Comprueba `reservas.pem` con las dos.",
       orden: "openssl verify -CAfile ca.pem -crl_check -CRLfile ayer.crl reservas.pem\nopenssl verify -CAfile ca.pem -crl_check -CRLfile hoy.crl reservas.pem",
       async comprueba(m) {
         const [bien, mal] = [/reservas\.pem: OK/.test(m.salida), /error 23 at/.test(m.salida)];
@@ -98,30 +98,30 @@ rm estado.csr estado.ext`,
       },
     },
     {
-      titulo: "Contesta con OCSP",
-      texto: "OCSP responde por un solo certificado. La pregunta está en `pregunta.der`. Firma la respuesta en `hoy.der` y léela.",
+      titulo: "Responde con OCSP",
+      texto: "OCSP informa sobre un único certificado. La consulta está en `pregunta.der`. Firma la respuesta en `hoy.der` y léela.",
       orden: `${contesta("hoy.der")}\n${lee("hoy.der")}`,
       partes: [
         ["-index registro.txt", "el estado sale del registro de la CA"],
-        ["-rsigner estado.pem", "firma un certificado que solo sirve para esto"],
+        ["-rsigner estado.pem", "firma un certificado reservado para esta función"],
         ["-ndays 4", "la respuesta vale cuatro días"],
-        ["-no_nonce", "no exige una respuesta hecha al momento. Muchos servidores tampoco la dan"],
+        ["-no_nonce", "no exige una respuesta generada en el momento. Muchos servidores no la ofrecen"],
       ],
       comprueba: async (m) => /reservas\.pem: revoked/.test(m.salida) || undefined,
     },
     {
-      titulo: "Sé el ladrón",
-      texto: "Tú controlas la conexión de la víctima y guardaste la respuesta de ayer, `ayer.der`. Mira qué lee si le das esa.",
+      titulo: "Actúa como el atacante",
+      texto: "Controlas la conexión de la víctima y has guardado la respuesta de ayer, `ayer.der`. Comprueba qué obtiene si recibe esa.",
       orden: lee("ayer.der"),
       comprueba: async (m) => /reservas\.pem: good/.test(m.salida) || undefined,
     },
     {
-      titulo: "¿Hasta cuándo funciona el engaño?",
+      titulo: "¿Hasta cuándo funciona el ataque?",
       texto: "La respuesta de ayer dice `good` y la firma es auténtica.",
       opciones: [
-        { texto: "Hasta la fecha «Next Update» de la respuesta", bien: true, porque: "Mientras esté en plazo, nadie nota que hay otra más nueva. Por eso las respuestas duran pocos días, y por eso cada vez se acorta más la vida de los certificados." },
-        { texto: "No funciona: OCSP siempre dice el estado en ese instante", porque: "Acabas de ver que no. Las respuestas se firman por adelantado y se reutilizan." },
-        { texto: "Hasta que caduque el certificado", porque: "Sería así si el ladrón consiguiera respuestas nuevas, pero esas ya dirían `revoked`." },
+        { texto: "Hasta la fecha «Next Update» de la respuesta", bien: true, porque: "Mientras esté en vigor, no se detecta que existe otra más reciente. Por eso las respuestas duran pocos días y se reduce la duración de los certificados." },
+        { texto: "No funciona: OCSP siempre dice el estado en ese instante", porque: "No es así: las respuestas se firman por adelantado y se reutilizan." },
+        { texto: "Hasta que caduque el certificado", porque: "Sería así si el atacante consiguiera respuestas nuevas, pero esas ya dirían `revoked`." },
       ],
     },
   ],

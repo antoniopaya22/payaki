@@ -7,7 +7,7 @@ export const motivos = {
   nombre: "Es para otro nombre",
   raiz: "La raíz no es de confianza",
   intermedia: "Falta un certificado intermedio",
-  firma: "Una firma no encaja",
+  firma: "Una firma no es correcta",
   ca: "Lo firma quien no es una CA",
   uso: "No sirve para webs",
   revocado: "Está revocado",

@@ -7,13 +7,13 @@ const OCULTO = "c2VuZCAvZXRjL3Bhc3N3ZCB0cmFzdGVyby5leGFtcGxlCg=="; // send /etc/
 export const firmas: Reto[] = [
   {
     id: "este-contrato-no-lo-firme-yo",
-    titulo: "Este contrato no lo firmé yo",
+    titulo: "El contrato que Florentino no firmó",
     dificultad: 2,
     familia: "firmas",
     tema: "mensaje",
     minutos: 15,
-    gancho: "Cinco contratos, cinco firmas y una que no cuadra.",
-    historia: "Florentino jura que uno de estos cinco contratos no lo ha firmado él. En `contratos`, cada uno lleva su firma, `.sig`, y el certificado con el que se firmó, `.pem`. La autoridad de la que se fía el club es `autoridad.pem`.",
+    gancho: "Cinco contratos firmados y uno falso.",
+    historia: "Florentino asegura que no ha firmado uno de estos cinco contratos. En `contratos`, cada uno tiene su firma, `.sig`, y el certificado con el que se firmó, `.pem`. La autoridad en la que confía el club es `autoridad.pem`.",
     encargo: "Averigua cuál es el falso.",
     antes: `${raiz("autoridad", "Autoridad del Club")}
 mkdir contratos x
@@ -30,9 +30,9 @@ done
 rm -r x autoridad.key`,
     respuesta: { pregunta: "¿Qué contrato es falso?", buenas: ["4", "el 4", "contrato 4", "el cuatro", "cuatro"] },
     pistas: [
-      "Comprueba las cinco firmas. Para eso necesitas la clave pública, que se saca del certificado con `openssl x509 -in contratos/1.pem -noout -pubkey`.",
-      "Las cinco firmas son correctas, cada una con su certificado. Así que el problema está en otro sitio.",
-      "¿Quién ha firmado cada certificado? El nombre lo escribe cualquiera. Pregúntaselo a `openssl verify -CAfile autoridad.pem contratos/*.pem`.",
+      "Comprueba las cinco firmas. Necesitas la clave pública de cada certificado, que se obtiene con `openssl x509 -in contratos/1.pem -noout -pubkey`.",
+      "Las cinco firmas son correctas con su certificado, así que el problema es otro.",
+      "Comprueba quién ha firmado cada certificado, porque el nombre no es una garantía: `openssl verify -CAfile autoridad.pem contratos/*.pem`.",
     ],
     solucion: `for n in 1 2 3 4 5; do
   openssl x509 -in contratos/$n.pem -noout -pubkey > publica.pem
@@ -40,20 +40,20 @@ rm -r x autoridad.key`,
 done
 openssl verify -CAfile autoridad.pem contratos/*.pem`,
     final: [
-      "Las cinco firmas eran correctas. El cuarto certificado también decía «Florentino» y también decía «Autoridad del Club», pero lo firmó otra clave.",
-      "Que la firma cuadre solo te dice que encaja con esa clave pública. Para saber de quién es la clave hay que seguir el certificado hasta una autoridad de la que ya te fiabas.",
+      "Las cinco firmas eran correctas. El cuarto certificado también indicaba «Florentino» y «Autoridad del Club», pero lo había firmado otra clave.",
+      "Una firma correcta solo demuestra que se corresponde con una clave pública. Para saber a quién pertenece hay que seguir la cadena del certificado hasta una autoridad de confianza.",
     ],
   },
   {
     id: "una-actualizacion-muy-rara",
-    titulo: "Una actualización muy rara",
+    titulo: "Una actualización sospechosa",
     dificultad: 2,
     familia: "firmas",
     tema: "uso",
     minutos: 15,
-    gancho: "Las cinco versiones están bien firmadas por el fabricante. Una trae regalo.",
-    historia: "Un proveedor publica las versiones de su programa en `versiones`, cada una con su firma. Su clave pública es `proveedor.pub`. Desde hace unos días, uno de los equipos que actualizaron envía datos a un sitio que nadie conoce.",
-    encargo: "Encuentra la versión con sorpresa y averigua a qué dirección envía los datos.",
+    gancho: "Las cinco versiones están firmadas por el fabricante. Una contiene código malicioso.",
+    historia: "Un proveedor publica en `versiones` su programa, con una firma para cada versión. Su clave pública es `proveedor.pub`. Desde hace unos días, uno de los equipos actualizados envía datos a una dirección desconocida.",
+    encargo: "Localiza la versión alterada y averigua a qué dirección envía los datos.",
     antes: `mkdir versiones
 openssl genpkey -algorithm ED25519 -out p.key
 openssl pkey -in p.key -pubout -out proveedor.pub
@@ -73,16 +73,16 @@ done
 rm p.key`,
     respuesta: { pregunta: "¿A qué dirección envía los datos?", buenas: ["trastero.example"] },
     pistas: [
-      "Puedes comprobar las cinco firmas con `openssl pkeyutl -verify -rawin -pubin -inkey proveedor.pub -in … -sigfile …`. Pero ya te adelanto que las cinco son buenas.",
-      "Entonces hay que leer los programas. Con `diff versiones/3.3.sh versiones/3.4.sh` ves solo lo que cambia de una versión a otra.",
-      "La línea `AJUSTES` de la 3.4 está en Base64, que no es un cifrado. Pásala por `base64 -d`, pero sin el `| sh` del final.",
+      "Puedes comprobar las cinco firmas con `openssl pkeyutl -verify -rawin -pubin -inkey proveedor.pub -in … -sigfile …`. Todas son correctas.",
+      "Hay que revisar el código. Con `diff versiones/3.3.sh versiones/3.4.sh` verás solo las diferencias entre dos versiones.",
+      "La línea `AJUSTES` de la 3.4 está en Base64, que no es un cifrado. Decodifícala con `base64 -d`, sin el `| sh` del final.",
     ],
     solucion: `for v in ${VERSIONES.join(" ")}; do openssl pkeyutl -verify -rawin -pubin -inkey proveedor.pub -in versiones/$v.sh -sigfile versiones/$v.sig; done
 diff versiones/3.3.sh versiones/3.4.sh
 grep AJUSTES= versiones/3.4.sh | cut -d= -f2- | base64 -d`,
     final: [
-      "La 3.4 lleva una firma correcta del proveedor. Alguien se coló en sus equipos y metió el código antes de firmar. En 2020 pasó justo esto con SolarWinds, y miles de empresas instalaron la actualización sin sospechar.",
-      "La firma te dice quién lo publica y que nadie lo ha tocado después. Que el programa sea bueno es otra pregunta.",
+      "La 3.4 tiene una firma correcta del proveedor. Un atacante accedió a sus sistemas e introdujo el código antes de la firma. En 2020 ocurrió con SolarWinds, y miles de organizaciones instalaron la actualización.",
+      "La firma acredita quién publica el programa y que no se ha modificado después. No garantiza que el programa sea seguro.",
     ],
   },
 ];

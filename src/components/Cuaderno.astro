@@ -12,20 +12,20 @@ const { codigo, reto, class: clase } = Astro.props;
 
 <cuaderno-python data-reto={reto} class:list={["sobre-bloque flex min-h-[34rem] flex-col overflow-hidden rounded-3xl bg-bloque text-white", clase]}>
   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 bg-bloque-2 py-2 pr-2 pl-5">
-    <h2 class="mr-auto font-mono text-[0.95rem] font-semibold tracking-normal">programa.py</h2>
-    <button type="button" data-vaciar class="rounded-xl px-3 py-1.5 text-[0.95rem] text-white/85 hover:bg-bloque hover:text-white">Empezar de cero</button>
+    <h2 class="mr-auto letra-codigo font-semibold tracking-normal">programa.py</h2>
+    <button type="button" data-vaciar class="rounded-xl px-3 py-1.5 letra-nota text-white/85 hover:bg-bloque hover:text-white">Restaurar</button>
     <button type="button" data-corre disabled class="boton min-h-10! rounded-xl! px-5! py-1.5!">Ejecutar</button>
   </div>
-  <div data-editor class="min-h-64 flex-[1.6] overflow-hidden"><pre class="h-full overflow-auto p-5 font-mono text-[0.85rem] leading-[1.65]" tabindex="0">{codigo}</pre></div>
-  <p id="uso-cuaderno" class="sr-only">Control e Intro ejecuta el programa. El tabulador mete espacios; para salir del editor, pulsa Escape y luego el tabulador.</p>
+  <div data-editor class="min-h-64 flex-[1.6] overflow-hidden"><pre class="h-full overflow-auto p-5 letra-codigo" tabindex="0">{codigo}</pre></div>
+  <p id="uso-cuaderno" class="sr-only">Control e Intro ejecuta el programa. El tabulador inserta espacios; para salir del editor, pulsa Escape y luego el tabulador.</p>
 
   <div class="flex min-h-36 flex-1 flex-col border-t border-bloque-2 px-5 py-3">
-    <h3 id="lo-que-sale" class="font-texto text-sm font-normal tracking-normal text-white/75">Lo que sale</h3>
-    <p data-estado role="status" class="mt-1.5 text-white/90 empty:hidden">Ejecútalo antes de tocar nada.</p>
-    <div data-salida role="log" tabindex="0" aria-labelledby="lo-que-sale" class="mt-1.5 min-h-0 flex-1 overflow-auto overscroll-contain font-mono text-[0.85rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] empty:hidden"></div>
+    <h3 id="lo-que-sale" class="font-texto letra-nota font-normal tracking-normal text-white/75">Resultado</h3>
+    <p data-estado role="status" class="mt-1.5 text-white/90 empty:hidden">Ejecuta el programa para ver su resultado inicial.</p>
+    <div data-salida role="log" tabindex="0" aria-labelledby="lo-que-sale" class="mt-1.5 min-h-0 flex-1 overflow-auto overscroll-contain letra-codigo whitespace-pre-wrap [overflow-wrap:anywhere] empty:hidden"></div>
   </div>
   <div data-carpeta hidden class="border-t border-bloque-2 px-5 py-3">
-    <h3 class="font-texto text-sm font-normal tracking-normal text-white/75">Archivos</h3>
+    <h3 class="font-texto letra-nota font-normal tracking-normal text-white/75">Archivos</h3>
     <ul data-archivos class="mt-1.5 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto"></ul>
   </div>
 </cuaderno-python>

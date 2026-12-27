@@ -13,13 +13,13 @@ const filas = niveles.map((nivel, altura) => ({ nivel, altura })).reverse();
 ---
 
 <arbol-merkle class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
-  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">Elige un certificado y mira su demostración</p>
+  <p class="letra-figura">Elige un certificado para ver su demostración</p>
   <div class="mt-4 grid gap-2.5">
     {
       filas.map(({ nivel, altura }) => (
         <ul class="grid gap-1.5" style={`grid-template-columns: repeat(${nivel.length}, minmax(0, 1fr))`}>
           {nivel.map((h, i) => (
-            <li data-nodo={`${altura}-${i}`} class="truncate rounded-lg bg-relleno py-2 text-center font-mono text-[0.75rem] data-calculado:bg-claro data-necesario:bg-lima data-necesario:text-botella sm:text-[0.85rem]">
+            <li data-nodo={`${altura}-${i}`} class="truncate rounded-lg bg-relleno py-2 text-center font-mono text-xs data-calculado:bg-claro data-necesario:bg-lima data-necesario:text-botella sm:text-sm">
               {h.slice(0, altura ? 6 : 4)}
             </li>
           ))}
@@ -29,15 +29,15 @@ const filas = niveles.map((nivel, altura) => ({ nivel, altura })).reverse();
     <fieldset class="mt-1 flex flex-wrap gap-2">
       <legend class="sr-only">Certificado que se comprueba</legend>
       {nombres.map((nombre, i) => (
-        <label class="cursor-pointer rounded-full bg-relleno px-3.5 py-1.5 font-medium hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
+        <label class="pildora">
           <input type="radio" name="hoja" value={i} checked={i === 1} class="sr-only" />{nombre}
         </label>
       ))}
     </fieldset>
   </div>
   <p class="mt-4">
-    El registro te da las <strong class="rounded-md bg-lima px-1.5 font-semibold text-botella">3 huellas en lima</strong>. Con ellas y la del certificado
-    calculas las <strong class="rounded-md bg-claro px-1.5 font-semibold">verdes</strong> hasta llegar a la de arriba, que el registro ha firmado. Si coincide, está dentro.
+    El registro proporciona las <strong class="rounded-md bg-lima px-1.5 font-semibold text-botella">3 huellas en lima</strong>. Con ellas y la del certificado
+    se calculan las <strong class="rounded-md bg-claro px-1.5 font-semibold">verdes</strong> hasta llegar a la superior, que está firmada por el registro. Si coincide, el certificado está inscrito.
   </p>
 </arbol-merkle>
 

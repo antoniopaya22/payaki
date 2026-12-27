@@ -1,7 +1,7 @@
 ---
-titulo: Anular un certificado
-remate: certificado
-resumen: Declararlo es fácil. Lo difícil es que se entere todo el mundo.
+titulo: Revocar un certificado
+remate: un certificado
+resumen: Cómo se retira un certificado antes de que caduque y cómo lo comprueban los demás.
 orden: 14
 tema: incidentes
 practicas: [crl-u-ocsp, revoca-un-certificado, responde-a-una-clave-filtrada]
@@ -12,79 +12,76 @@ import Conversacion from "../../components/Conversacion.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Te roban la cartera con el carné dentro. Le quedan cuatro años de validez, y el ladrón no te lo va a
-devolver. Lo que haces es avisar para que ese carné deje de valer. Con un certificado es igual:
-tiene su fecha, pero a veces hay que retirarlo antes.
+Cuando a alguien le roban el DNI, debe comunicarlo para que el documento deje de ser válido, aunque no
+haya caducado. Con un certificado ocurre lo mismo: tiene una fecha de fin, pero a veces hay que
+retirarlo antes.
 
-Antes de seguir, tres palabras que se confunden siempre. **Caducar** es que llega la fecha y deja de
-valer solo. **Renovar** es sacar otro nuevo, y ojo, porque el viejo sigue valiendo hasta su fecha.
-**Anular**, o revocar, es que la CA dice que de ese ya no hay que fiarse, aunque la fecha esté bien.
+Conviene distinguir tres conceptos:
 
-O sea, que si te roban la clave y solo renuevas, no has hecho nada.
+- **Caducar.** El certificado deja de ser válido al llegar su fecha de fin.
+- **Renovar.** Se obtiene un certificado nuevo. El anterior sigue siendo válido hasta su fecha.
+- **Revocar.** La CA declara que el certificado ya no es de confianza, aunque no haya caducado.
 
-## ¿Y cómo se entera la gente?
+Por tanto, si la clave privada ha sido robada, no basta con renovar.
 
-La CA no puede ir por ahí recogiendo copias. Lo único que puede hacer es publicarlo.
+## Cómo se comprueba la revocación
 
-Una forma es la **CRL**: una lista firmada con los números de serie de los anulados. Te la descargas
-y la miras cuando quieras, también sin conexión. El inconveniente es que la de ayer no sabe lo que
-ha pasado hoy.
+La CA no puede retirar las copias de un certificado, así que publica cuáles ha revocado. Hay dos
+mecanismos principales:
 
-La otra es **OCSP**: en vez de bajarte la lista entera, preguntas por uno. Te contestan `good`,
-`revoked` o `unknown`, y va firmado. Es más ligero. ¿Qué pega tiene? Que le vas contando a la CA
-todas las webs que visitas.
+- **CRL.** Es una lista firmada con los números de serie de los certificados revocados. Se puede
+  consultar sin conexión, pero solo refleja la situación en el momento en que se publicó.
+- **OCSP.** Permite consultar un único certificado. La respuesta, firmada, es `good`, `revoked` o
+  `unknown`. Es más ligero, pero revela a la CA qué webs visita cada usuario.
 
-Para eso se inventó el *stapling*, que viene de «grapar». Pregunta la propia web, y te da la
-respuesta grapada a su certificado:
+El *stapling* evita ese inconveniente: es la propia web la que solicita la respuesta y la entrega
+junto con su certificado.
 
 <Conversacion
-  titulo="Con la respuesta grapada"
+  titulo="OCSP stapling"
   quienes={["Navegador", "Web", "CA"]}
   mensajes={[
-    { de: 1, a: 2, nombre: "¿Sigue siendo bueno el mío?", texto: "La web lo pregunta cada pocas horas, no en cada visita." },
-    { de: 2, a: 1, nombre: "good, firmado", texto: "La respuesta lleva fecha de caducidad y la firma de la CA." },
-    { de: 0, a: 1, nombre: "Hola", texto: "Empieza la conexión." },
-    { de: 1, a: 0, nombre: "Certificado y respuesta", texto: "El navegador comprueba las dos firmas sin preguntar a nadie más.", cifrado: true },
+    { de: 1, a: 2, nombre: "Consulta de estado", texto: "La web pregunta por su propio certificado cada pocas horas, no en cada visita." },
+    { de: 2, a: 1, nombre: "good, firmado", texto: "La respuesta incluye una fecha de caducidad y la firma de la CA." },
+    { de: 0, a: 1, nombre: "Inicio de la conexión", texto: "El navegador se conecta a la web." },
+    { de: 1, a: 0, nombre: "Certificado y respuesta", texto: "El navegador comprueba las dos firmas sin consultar a nadie más.", cifrado: true },
   ]}
 />
 
-¿Y no puede la web mentir y decir que está bien? No, porque la respuesta la firma la CA. La web solo
-la lleva.
+La web no puede falsificar el resultado, porque la respuesta está firmada por la CA.
 
-## ¿Y si no contesta nadie?
+## Qué ocurre si no hay respuesta
 
-Aquí está el problema de verdad. Tu navegador pregunta, y no hay respuesta. ¿Entra o no entra? Si no
-entra, un día se cae el servidor de la CA y se cae medio internet. Si entra, a quien se ponga en
-medio le basta con cortar la pregunta.
+Si el servicio de la CA no responde, hay dos opciones. Rechazar la conexión es lo más seguro, pero una
+avería de la CA dejaría sin servicio a miles de webs. Aceptarla evita ese problema, aunque permite que
+un atacante eluda la comprobación con solo bloquear la consulta.
 
-Muchos programas entran. Se llama fallo permisivo, y convierte la comprobación en un adorno justo
-cuando más falta hacía.
+Muchos programas eligen la segunda opción, conocida como fallo permisivo (*soft fail*). Por eso la web
+pública ha adoptado otras medidas: los navegadores reciben un resumen de los certificados revocados,
+Let's Encrypt retiró su servicio OCSP en 2025 y la duración máxima de los certificados se reduce de
+forma progresiva. En una red corporativa sí es posible exigir una lista actualizada para permitir el
+acceso.
 
-Por eso la web pública está cambiando de idea. Los navegadores reciben ya hecho un resumen de los
-anulados. Let's Encrypt apagó OCSP. Y los certificados duran cada vez menos, así que si algo falla,
-falla poco tiempo. En la red de tu empresa puedes ponerte más serio: sin lista al día, no se entra.
-
-<Aviso titulo="Cuidado con `openssl verify`">
-  Te dice `OK` con un certificado anulado y se queda tan tranquilo. Mira la cadena, las fechas y los
-  usos. Para que mire también la lista hay que dársela y pedírselo con `-crl_check`.
+<Aviso titulo="`openssl verify` no comprueba la revocación por defecto">
+  La orden responde `OK` con un certificado revocado, porque solo revisa la cadena, las fechas y los
+  usos. Para incluir la lista de revocación hay que proporcionarla y añadir la opción `-crl_check`.
 </Aviso>
 
-## Se ha filtrado una clave
+## Respuesta ante la filtración de una clave
 
-Son las tres de la mañana y te avisan de que una clave privada está en un repositorio público. ¿Por
-dónde empiezas?
+Si una clave privada aparece publicada en un repositorio, el procedimiento es el siguiente:
 
 <Escalones pasos={[
-  ["Confirma y contén", "Comprueba que la clave es la de ese certificado. Dala por robada aunque borres el archivo."],
-  ["Clave nueva", "Pide otro certificado con ella e instálalo."],
-  ["Anula el viejo", "Con el motivo `keyCompromise`, y publica la lista."],
-  ["Busca la causa", "Mira quién la usó, qué más había en el mismo sitio y cómo evitar que se repita."],
+  ["Confirmar y contener", "Verificar que la clave corresponde al certificado. Se considera comprometida aunque se elimine el archivo."],
+  ["Generar una clave nueva", "Solicitar otro certificado con ella e instalarlo."],
+  ["Revocar el certificado anterior", "Indicar el motivo `keyCompromise` y publicar la lista."],
+  ["Analizar la causa", "Revisar quién ha utilizado la clave, qué más se ha expuesto y cómo evitar que se repita."],
 ]} />
 
-Los dos del medio pueden cambiar de orden. Si sabes que alguien la está usando, anula ya, aunque la
-web se quede un rato parada. Y no te saltes el último. Si no averiguas por qué pasó, vuelve a pasar.
+El segundo y el tercer paso pueden invertirse. Si hay indicios de que la clave se está utilizando,
+conviene revocar de inmediato aunque el servicio se interrumpa temporalmente.
 
-<Pregunta texto="Una máquina de una fábrica no tiene conexión a internet. ¿Cómo sabe si un certificado está anulado?">
-  Con una CRL que alguien le vaya cargando cada cierto tiempo. OCSP necesita preguntar en el
-  momento, así que ahí solo valdría si el otro lado trae la respuesta ya grapada.
+<Pregunta texto="Una máquina industrial no tiene conexión a internet. ¿Cómo puede saber si un certificado está revocado?">
+  Mediante una CRL que se le cargue de forma periódica. OCSP requiere una consulta en el momento, así
+  que solo sería viable si la otra parte aporta la respuesta mediante stapling.
 </Pregunta>

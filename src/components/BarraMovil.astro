@@ -1,0 +1,38 @@
+---
+// En el móvil, las secciones van abajo, donde llega el pulgar.
+import { ruta } from "../lib/rutas";
+import { estaEn, secciones } from "../lib/secciones";
+import Cerradura from "./Cerradura.astro";
+
+const aqui = Astro.url.pathname;
+const dibujos: Record<string, string> = {
+  Inicio: "M12 2.6 2.8 10.4c-.5.4-.2 1.3.5 1.3h1.5v7.4c0 1 .8 1.9 1.9 1.9h3v-5.4a2.3 2.3 0 0 1 4.6 0V21h3c1 0 1.9-.8 1.9-1.9v-7.4h1.5c.7 0 1-.9.5-1.3Z",
+  Temas: "M3 5.2C5.6 3.9 8.6 3.9 11.2 5.3V20.2C8.6 18.9 5.6 18.9 3 20.1ZM12.8 5.3C15.4 3.9 18.4 3.9 21 5.2V20.1C18.4 18.9 15.4 18.9 12.8 20.2Z",
+  Herramientas: "M5 3.5h14A2.5 2.5 0 0 1 21.5 6v12a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 18V6A2.5 2.5 0 0 1 5 3.5ZM6.3 8.7 9.6 12l-3.3 3.3 1.7 1.7 5-5-5-5ZM13 14.6V17h5v-2.4Z",
+  Avance: "M4 13h3.5v7.5H4ZM10.250 8.5h3.5v12h-3.5ZM16.5 3.5H20v17h-3.5Z",
+};
+const pestanas = [...secciones, { texto: "Avance", destino: ruta("avance/"), incluye: [ruta("repaso/")] }];
+---
+
+<nav data-barra-movil aria-label="Secciones" class="fixed inset-x-0 bottom-0 z-20 bg-tarjeta pb-[env(safe-area-inset-bottom)] md:hidden">
+  <ul class="mx-auto grid h-17 max-w-lg grid-cols-5 px-1.5">
+    {
+      pestanas.map((pestana) => (
+        <li>
+          <a href={pestana.destino} aria-current={estaEn(pestana, aqui)} class="group flex h-full flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-suave aria-[current]:text-tinta">
+            <span class="grid h-8 w-13 place-items-center rounded-full group-aria-[current]:bg-lima group-aria-[current]:text-botella">
+              {pestana.texto === "Retos" ? (
+                <Cerradura class="h-5.5" />
+              ) : (
+                <svg viewBox="0 0 24 24" class="size-5.5" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+                  <path d={dibujos[pestana.texto]} />
+                </svg>
+              )}
+            </span>
+            {pestana.texto}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

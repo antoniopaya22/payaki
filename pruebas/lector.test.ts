@@ -26,7 +26,7 @@ test("el ejemplo se lee entero y su cadena encaja", async () => {
   assert.deepEqual([web.clave.tipo, web.clave.bits, web.clave.curva, web.esCA, media.limite], ["EC", 256, "P-256", false, 0]);
   assert.deepEqual([web.ocsp, web.listas, web.deQuienFirma], [["http://ocsp.ca.example"], ["http://ca.example/intermedia.crl"], ["http://ca.example/intermedia.cer"]]);
   assert.deepEqual(lectura.cadena.map(({ firma, encaja }) => [firma, encaja]), [[1, true], [undefined, undefined]]);
-  assert.match(cuentaCadena(lectura)[1].texto, /«Raíz de Ejemplo», que no está aquí/);
+  assert.match(cuentaCadena(lectura)[1].texto, /«Raíz de Ejemplo», que no está en la lista/);
   assert.ok(!titulos(lectura).some((t) => t.startsWith("invalido")));
   assert.doesNotMatch(JSON.stringify([campos(web), campos(media)]), /undefined|NaN|Invalid/);
 });
@@ -37,7 +37,7 @@ test("los nombres se miran como en un navegador", async () => {
   assert.equal(await vale(ejecuta, leidos[0], "a.b.tienda.example"), false);
   const sinSan = await lee(ejecuta, (await nuevo("/CN=tienda.example", ["extendedKeyUsage=serverAuth", "basicConstraints=CA:FALSE"], "-x509")).pem);
   assert.equal(await vale(ejecuta, sinSan.leidos[0], "tienda.example"), false);
-  assert.ok(titulos(sinSan).includes("invalido: No lleva nombres en el SAN"));
+  assert.ok(titulos(sinSan).includes("invalido: No incluye nombres en el SAN"));
   assert.ok(titulos(sinSan).includes("invalido: Se firma a sí mismo"));
   const conIp = await lee(ejecuta, (await nuevo("/CN=x", ["subjectAltName=IP:10.0.0.1,email:ana@tienda.example"], "-x509")).pem);
   assert.deepEqual(conIp.leidos[0].nombres, ["IP 10.0.0.1", "ana@tienda.example"]);
@@ -49,12 +49,12 @@ test("avisa de lo que está fuera de plazo, es débil o dura demasiado", async (
   const { pem } = await nuevo("/CN=w.example", web, "-x509", "-sha1", "-newkey", "rsa:1024", "-not_before", "20260401000000Z", "-not_after", "20270401000000Z");
   const lectura = await lee(ejecuta, pem);
   const en = (dia: string) => titulos(lectura, 0, new Date(dia));
-  for (const esperado of ["Dura demasiado", "Está firmado con SHA-1", "La clave es de 1024 bits"]) assert.ok(en("2026-05-01").includes(`invalido: ${esperado}`), esperado);
-  assert.ok(en("2026-05-01").includes("valido: Está en fecha"));
-  assert.ok(en("2027-02-01").includes("duda: Toca renovarlo"));
+  for (const esperado of ["Supera la duración máxima", "Está firmado con SHA-1", "La clave es de 1024 bits"]) assert.ok(en("2026-05-01").includes(`invalido: ${esperado}`), esperado);
+  assert.ok(en("2026-05-01").includes("valido: Está en plazo"));
+  assert.ok(en("2027-02-01").includes("duda: Conviene renovarlo"));
   assert.ok(en("2027-05-01").includes("invalido: Está caducado"));
-  assert.ok(en("2026-03-01").includes("invalido: Todavía no vale"));
-  assert.ok(en("2026-05-01").includes("duda: No dice dónde preguntar si está anulado") === false, "se firma a sí mismo: no hay a quién preguntar");
+  assert.ok(en("2026-03-01").includes("invalido: Todavía no es válido"));
+  assert.ok(en("2026-05-01").includes("duda: No indica dónde consultar su revocación") === false, "se firma a sí mismo: no hay a quién preguntar");
 });
 
 test("en una raíz, SHA-1 no es un problema", async () => {
@@ -77,13 +77,13 @@ test("reconoce un certificado cambiado después de firmarlo y a quien firma sin 
   const cambiado = `-----BEGIN CERTIFICATE-----\n${btoa(datos)}\n-----END CERTIFICATE-----\n`;
   const falso = await lee(ejecuta, cambiado + media.pem);
   assert.equal(nombreDe(falso.leidos[0]), "tlenda.example");
-  assert.match(cuentaCadena(falso)[0].texto, /La firma no encaja/);
+  assert.match(cuentaCadena(falso)[0].texto, /La firma no se corresponde/);
 });
 
 test("de una solicitud dice lo que pide", async () => {
   const lectura = await lee(ejecuta, (await nuevo("/CN=lista.example", ["basicConstraints=CA:TRUE"])).pem);
   assert.equal(queEs(lectura.leidos[0]), "Solicitud de certificado");
-  assert.deepEqual(titulos(lectura), ["invalido: Pide ser una CA", "duda: No pide ningún nombre en el SAN", "valido: Su firma encaja"]);
+  assert.deepEqual(titulos(lectura), ["invalido: Solicita ser una CA", "duda: No solicita ningún nombre en el SAN", "valido: La firma es correcta"]);
   assert.deepEqual(cuentaCadena(lectura), []);
   assert.doesNotMatch(JSON.stringify(campos(lectura.leidos[0])), /undefined|NaN|Invalid/);
 });
@@ -116,10 +116,10 @@ test("si no hay nada que leer, dice por qué", async () => {
   const { archivos, pem } = await nuevo("/CN=x", [], "-x509");
   await ejecuta(["x509", "-in", "p", "-noout", "-pubkey", "-out", "pub"], archivos);
   const pega = async (entrada: string | Uint8Array) => (await lee(ejecuta, entrada)).pega;
-  assert.match((await pega("hola"))!, /no veo ningún certificado/);
-  assert.match((await pega(new Uint8Array([0x30, 1, 2])))!, /no veo ningún certificado/);
-  assert.match((await pega(pem.slice(0, 200)))!, /Está cortado/);
-  assert.match((await pega(pem.replace(/\n[^\n]+\n[^\n]+\n-----END/, "\n-----END")))!, /no lo entiende/);
-  assert.match((await pega(texto(archivos, "pub")))!, /clave pública suelta/);
-  assert.match((await pega(pem.repeat(12)))!, /Hay 12\. Te enseño los 10 primeros/);
+  assert.match((await pega("hola"))!, /No se ha encontrado ningún certificado/);
+  assert.match((await pega(new Uint8Array([0x30, 1, 2])))!, /No se ha encontrado ningún certificado/);
+  assert.match((await pega(pem.slice(0, 200)))!, /está incompleto/);
+  assert.match((await pega(pem.replace(/\n[^\n]+\n[^\n]+\n-----END/, "\n-----END")))!, /no puede leerlo/);
+  assert.match((await pega(texto(archivos, "pub")))!, /solo una clave pública/);
+  assert.match((await pega(pem.repeat(12)))!, /Hay 12 certificados\. Se muestran los 10 primeros/);
 });

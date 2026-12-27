@@ -6,14 +6,14 @@ import { ruta } from "../../lib/rutas";
 
 <Base
   titulo="¿Es válido este certificado?"
-  descripcion="Practica con casos nuevos cada vez: mira los certificados, decide si los aceptas y di qué falla. OpenSSL lo comprueba en tu navegador."
+  descripcion="Practica con casos distintos cada vez: examina los certificados, decide si los aceptas e indica qué falla. OpenSSL lo comprueba en tu navegador."
   estudio
 >
   <div class="mx-auto max-w-[68rem] px-5 pt-8 pb-24 md:pt-14 lg:px-10">
-    <h1 class="text-[clamp(2.4rem,6vw,3.75rem)]">¿Es válido <em>este certificado?</em></h1>
-    <p class="mt-4 mb-9 max-w-2xl text-[1.3rem] leading-normal text-suave">
-      En cada caso falla una sola cosa, o ninguna. Mira los certificados, decide y di por qué. Si te
-      atascas, repasa <a class="enlace" href={ruta("temas/cadena-de-confianza/")}>la cadena de confianza</a>.
+    <h1 class="letra-titulo">¿Es válido <em>este certificado?</em></h1>
+    <p class="mt-4 mb-9 max-w-2xl letra-entrada text-suave">
+      En cada caso hay un único fallo, o ninguno. Examina los certificados, decide si los aceptas e indica el
+      motivo. Si lo necesitas, repasa <a class="enlace" href={ruta("temas/cadena-de-confianza/")}>la cadena de confianza</a>.
     </p>
     <CasoCertificado />
   </div>

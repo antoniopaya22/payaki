@@ -6,26 +6,26 @@ const algoritmos: [nombre: string, uso: string, despues: Tipo, nota: string][] =
   ["RSA-3072", "Firmar y cifrar claves", "invalido", "Shor lo rompe"],
   ["ECDSA y X25519", "Firmar y acordar claves", "invalido", "Shor los rompe"],
   ["AES-256", "Cifrar datos", "valido", "Grover no basta"],
-  ["SHA-384", "Calcular huellas", "valido", "Aguanta"],
-  ["ML-KEM", "Acordar claves", "valido", "Hecho para resistir"],
-  ["ML-DSA", "Firmar", "valido", "Hecho para resistir"],
+  ["SHA-384", "Calcular huellas", "valido", "Resiste"],
+  ["ML-KEM", "Acordar claves", "valido", "Diseñado para resistir"],
+  ["ML-DSA", "Firmar", "valido", "Diseñado para resistir"],
 ];
 const ficha =
-  "cursor-pointer rounded-full bg-relleno px-4 py-2 font-medium hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca";
+  "pildora";
 ---
 
 <div class="figura group/cu rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
   <fieldset class="flex flex-wrap gap-2">
-    <legend class="mb-3 font-titulo text-xl font-bold tracking-[-0.02em]">¿Quién ataca?</legend>
-    <label class={ficha}><input type="radio" name="atacante" value="hoy" checked class="sr-only" />Los ordenadores de hoy</label>
-    <label class={ficha}><input type="radio" name="atacante" value="cuantico" class="sr-only" />Un ordenador cuántico grande</label>
+    <legend class="mb-3 letra-figura">Capacidad del atacante</legend>
+    <label class={ficha}><input type="radio" name="atacante" value="hoy" checked class="sr-only" />Ordenadores actuales</label>
+    <label class={ficha}><input type="radio" name="atacante" value="cuantico" class="sr-only" />Ordenador cuántico a gran escala</label>
   </fieldset>
   <ul class="mt-4 grid gap-2">
     {
       algoritmos.map(([nombre, uso, despues, nota]) => (
         <li class="grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-2xl bg-relleno px-4 py-3">
           <p class="leading-snug"><strong class="font-semibold">{nombre}</strong><br /><span class="text-suave">{uso}</span></p>
-          <p class="flex items-center gap-2.5 text-right leading-snug group-has-[[value=cuantico]:checked]/cu:hidden">Aguanta <Estado tipo="valido" /></p>
+          <p class="flex items-center gap-2.5 text-right leading-snug group-has-[[value=cuantico]:checked]/cu:hidden">Resiste <Estado tipo="valido" /></p>
           <p class="hidden items-center gap-2.5 text-right leading-snug group-has-[[value=cuantico]:checked]/cu:flex">{nota} <Estado tipo={despues} /></p>
         </li>
       ))

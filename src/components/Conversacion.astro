@@ -1,5 +1,6 @@
 ---
 // Un protocolo contado mensaje a mensaje. Lo cifrado va en oscuro y con candado.
+import ComoSeLee from "./ComoSeLee.astro";
 import Cerradura from "./Cerradura.astro";
 import Codigo from "./Codigo.astro";
 
@@ -11,10 +12,12 @@ interface Props {
 }
 
 const { titulo, quienes, mensajes } = Astro.props;
+const hayCifrados = mensajes.some(({ cifrado }) => cifrado);
+const haySolos = mensajes.some(({ de, a }) => de === a);
 ---
 
 <conversacion-pki class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
-  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">{titulo}</p>
+  <p class="letra-figura">{titulo}</p>
   <div data-quienes aria-hidden="true" class="mt-4 grid gap-3 text-center font-semibold max-sm:hidden" style={`grid-template-columns: repeat(${quienes.length}, 1fr)`}>
     {quienes.map((quien) => <p class="rounded-xl bg-lima px-3 py-2 text-botella">{quien}</p>)}
   </div>
@@ -32,7 +35,7 @@ const { titulo, quienes, mensajes } = Astro.props;
                 </div>
               )}
               <div class:list={["relative rounded-2xl px-4 py-3.5", cifrado ? "sobre-bloque bg-bloque text-white [&_code]:bg-bloque-2" : de === a ? "bg-claro" : "bg-relleno"]}>
-                <p class:list={["text-[0.95rem]", cifrado ? "text-white/75" : "text-suave", de === a && "text-tinta!"]}>
+                <p class:list={["letra-nota", cifrado ? "text-white/75" : "text-suave", de === a && "text-tinta!"]}>
                   {de === a ? quienes[de] : `${quienes[de]} → ${quienes[a]}`}
                 </p>
                 <p class="mt-0.5 flex items-center gap-2 text-lg font-semibold">
@@ -48,10 +51,15 @@ const { titulo, quienes, mensajes } = Astro.props;
     }
   </ol>
   <div data-mandos class="mt-5 flex flex-wrap items-center gap-2.5">
-    <button type="button" data-sigue class="boton">Siguiente</button>
+    <button type="button" data-sigue class="boton boton-figura">Siguiente</button>
     <button type="button" data-todos class="boton boton-2 bg-relleno! hover:bg-claro!">Ver todos</button>
-    <p data-cuenta role="status" class="ml-auto text-[0.95rem] text-suave tabular-nums">1 de {mensajes.length}</p>
+    <p data-cuenta role="status" class="ml-auto letra-nota text-suave tabular-nums">1 de {mensajes.length}</p>
   </div>
+  <ComoSeLee>
+    Los mensajes van de arriba abajo, en el orden en que se producen. Encima de cada uno figura quién lo envía y a quién.
+    {haySolos && " Los que llevan un solo nombre no se envían: son operaciones que esa parte hace en su equipo."}
+    {hayCifrados && " Los de fondo oscuro, con la cerradura, van cifrados: quien observe la red verá que existen, pero no su contenido."}
+  </ComoSeLee>
   <noscript><style is:inline>[data-mensaje][hidden] { display: block } [data-mandos] { display: none }</style></noscript>
 </conversacion-pki>
 

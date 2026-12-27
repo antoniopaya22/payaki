@@ -7,18 +7,18 @@ import { temas } from "../practica/laboratorios/todos";
 const apartados = await apartadosOrdenados();
 ---
 
-<Base titulo="Modo clase" descripcion="Las figuras de cada apartado, en grande y de una en una, para proyectarlas en clase.">
+<Base titulo="Modo clase" descripcion="Las figuras de cada apartado, a pantalla completa y una a una, para proyectarlas en clase.">
   <div class="mx-auto max-w-6xl px-5 pt-8 pb-28 md:px-8 md:pt-12">
     <p class="font-medium text-suave"><a class="enlace" href={ruta("herramientas/")}>Herramientas</a></p>
-    <h1 class="mt-2 text-[clamp(2.4rem,6vw,3.6rem)]">Para dar <em>clase</em></h1>
-    <p class="mt-4 max-w-3xl text-[1.2rem] leading-normal text-suave">
-      De cada apartado, solo las figuras y las preguntas, tan grandes como quepan. Se pasa con las flechas o con el mando de las diapositivas, y en los protocolos cada pulsación saca el mensaje siguiente. Con Escape sales, y con F11 te quitas de en medio el navegador.
+    <h1 class="mt-2 letra-titulo">Modo <em>clase</em></h1>
+    <p class="mt-4 max-w-3xl letra-entrada text-suave">
+      Las figuras y las preguntas de cada apartado, a pantalla completa. Avanza con las flechas o con el mando de las presentaciones; en los protocolos, cada pulsación muestra el mensaje siguiente. Pulsa F11 para ocultar el navegador y Escape para salir.
     </p>
     <ul class="mt-9 grid gap-4 md:grid-cols-2">
       {
         temas.map(({ id, titulo }) => (
           <li class="rounded-3xl bg-tarjeta p-4 pt-6 sm:p-5 sm:pt-7">
-            <h2 class="px-3 text-2xl">{titulo}</h2>
+            <h2 class="px-3 letra-tarjeta">{titulo}</h2>
             <ul class="mt-3">
               {apartados
                 .filter(({ data }) => data.tema === id)

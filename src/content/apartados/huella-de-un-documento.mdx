@@ -1,7 +1,7 @@
 ---
 titulo: La huella de un documento
 remate: de un documento
-resumen: Cambias una letra y cambia todo. Así se nota que alguien ha metido mano.
+resumen: Una función resumen permite detectar cualquier modificación, por pequeña que sea.
 orden: 3
 tema: mensaje
 practicas: [una-descarga-de-fiar]
@@ -10,50 +10,46 @@ practicas: [una-descarga-de-fiar]
 import Aviso from "../../components/Aviso.astro";
 import Huella from "../../components/Huella.astro";
 
-Escribe algo aquí. Lo que quieras. Luego cambia una sola letra, y antes de mirar piensa cuántas
-cifras van a cambiar.
+Una función resumen, o *hash*, recibe un contenido de cualquier tamaño y devuelve un valor de
+longitud fija al que llamaremos huella. Con SHA-256, la huella tiene siempre 64 cifras hexadecimales,
+tanto si el contenido es una palabra como si es una película.
 
 <Huella />
 
-Cambia más o menos todo, aunque hayas tocado una coma. Eso es una función resumen, o *hash*: le das
-cualquier cosa, una palabra o una película, y te devuelve una ristra de longitud fija. Con SHA-256
-son siempre 64 cifras hexadecimales. A esa ristra la llamamos huella.
+Al modificar una sola letra cambia aproximadamente la totalidad de la huella. Además, el mismo
+contenido produce siempre el mismo resultado, en cualquier equipo.
 
-Y funciona igual que una huella de las de verdad. El mismo archivo da siempre la misma, en tu
-ordenador y en el mío. Dos archivos distintos dan huellas distintas. Bueno, en realidad tiene que
-haber parejas que coincidan, porque hay infinitos archivos y las huellas son finitas, pero con
-SHA-256 nadie ha encontrado ninguna.
+En teoría existen contenidos distintos con la misma huella, porque hay infinitos contenidos posibles
+y un número finito de huellas. A esa coincidencia se la llama colisión, y con SHA-256 no se conoce
+ninguna.
 
-## ¿Se puede ir hacia atrás?
+## No es reversible, pero se puede adivinar
 
-De la huella no sale el documento, igual que de una huella dactilar no sale la persona. Pero ojo,
-porque sí se puede hacer otra cosa: probar. Si sé que lo que has escrito es una palabra corta,
-calculo la huella de todo el diccionario y busco cuál coincide. Tardo menos que tú en leer esta
-frase.
+A partir de la huella no se puede reconstruir el contenido. Sin embargo, si el contenido es
+previsible, un atacante puede calcular la huella de muchos candidatos y compararlas. Una palabra del
+diccionario se encuentra de este modo en una fracción de segundo.
 
-Quédate con esto para cuando hablemos de contraseñas.
+Esta limitación explica por qué las contraseñas no deben guardarse con una función resumen simple.
 
-## Lo que no te dice
+## Qué demuestra y qué no
 
-Te bajas un programa. En la misma web, al lado, pone su huella SHA-256. La calculas, coincide. ¿Te
-fías?
+Muchas webs publican la huella SHA-256 junto a cada programa que ofrecen. Si la huella calculada
+coincide, el archivo descargado es idéntico al que se midió.
 
-Pues depende de quién haya escrito esa huella. Si alguien ha entrado en la web y ha cambiado el
-programa, habrá cambiado también la huella, que está a un clic de distancia. Todo encaja y te acabas
-de instalar lo que él quería.
+Eso no garantiza que el archivo sea legítimo. Un atacante que haya modificado el programa en la web
+también habrá podido modificar la huella publicada al lado. En ese caso la comprobación sería
+correcta y el programa, malicioso.
 
-<Aviso titulo="La huella hay que traerla de otro sitio">
-  Coincidir solo dice que tu copia es igual que la que alguien midió. Para que sirva contra un
-  atacante, esa huella tiene que llegarte por un camino que él no controle. O venir firmada, que es
-  lo que viene ahora.
+<Aviso titulo="La huella debe llegar por un canal fiable">
+  Para que la comprobación sirva frente a un atacante, la huella de referencia tiene que obtenerse
+  por un canal que él no controle o estar protegida con una firma digital.
 </Aviso>
 
-## Hazlo en tu terminal
+## Practícalo en tu terminal
 
 ```bash
 printf 'Hola, PKI' | openssl dgst -sha256
 ```
 
-Pon el mismo texto en la pieza de arriba y te saldrá lo mismo. Si usas `echo` en lugar de `printf`
-no te saldrá, y no es que esté roto: `echo` añade un salto de línea al final, y ese salto también
-cuenta.
+El resultado coincide con el de la figura si escribes el mismo texto. Con `echo` en lugar de `printf`
+la huella es distinta, porque `echo` añade un salto de línea que también forma parte del contenido.

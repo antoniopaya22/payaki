@@ -1,7 +1,7 @@
 ---
-titulo: Certificados que se renuevan solos
-remate: solos
-resumen: Cada vez duran menos. Renovarlos a mano se ha acabado.
+titulo: Renovación automática de certificados
+remate: de certificados
+resumen: La duración máxima se reduce cada año, y la gestión manual deja de ser viable.
 orden: 27
 tema: futuro
 practicas: [renueva-a-tiempo, demuestra-que-es-tuyo]
@@ -12,79 +12,77 @@ import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Renovaciones from "../../components/Renovaciones.astro";
 
-Hasta 2015, un certificado de web podía durar cinco años. Lo ponías, te olvidabas, y cuando caducaba
-ya no trabajaba ahí quien lo había puesto. En 2026 el máximo bajó a 200 días. En 2027 serán 100, y
-en 2029, 47.
-
-Echa la cuenta con los tuyos:
+Hasta 2015, un certificado de web podía durar cinco años. En marzo de 2026, el máximo se redujo a 200
+días; en 2027 será de 100, y en 2029, de 47. Calcula cuántas renovaciones supone para tu organización:
 
 <Renovaciones />
 
-¿Y por qué los acortan? Porque anular funciona regular, ya lo has visto. Si el certificado dura
-poco, una clave robada también sirve poco tiempo, se entere la gente o no.
+El motivo es que la revocación no siempre es eficaz. Cuanto menor es la duración, menos tiempo puede
+utilizarse una clave robada, aunque la revocación no llegue a todos los equipos.
 
-A mano no se puede. Hay que automatizarlo, y casi todo el mundo usa **ACME**, el protocolo que hizo
-famoso Let's Encrypt:
+Con estos plazos es necesario automatizar el proceso. El protocolo más extendido es **ACME**, que
+popularizó Let's Encrypt:
 
 <Conversacion
-  titulo="Un certificado sin que nadie toque nada"
-  quienes={["Tu servidor", "CA"]}
+  titulo="Emisión automática con ACME"
+  quienes={["Servidor", "CA"]}
   mensajes={[
-    { de: 0, a: 1, nombre: "Quiero uno para tienda.example", texto: "La petición va firmada con la clave de tu cuenta en la CA." },
-    { de: 1, a: 0, nombre: "Demuéstralo", texto: "Un código que hay que publicar en una dirección de esa web o en su DNS." },
-    { de: 0, a: 0, nombre: "Publica el código", texto: "Solo puede hacerlo quien controla el dominio. Lleva la huella de la clave de tu cuenta, para que no valga el de otro." },
-    { de: 1, a: 0, nombre: "Va a mirarlo", texto: "Desde varios puntos del mundo, para que no baste con engañar a uno." },
-    { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Con la clave pública nueva." },
-    { de: 1, a: 0, nombre: "Certificado", texto: "El programa lo instala y recarga el servidor. Lo repetirá cuando quede un tercio del plazo." },
+    { de: 0, a: 1, nombre: "Pedido para tienda.example", texto: "La petición está firmada con la clave de la cuenta en la CA." },
+    { de: 1, a: 0, nombre: "Reto", texto: "Un código que debe publicarse en una dirección de esa web o en su DNS." },
+    { de: 0, a: 0, nombre: "Publicación del código", texto: "Solo puede hacerlo quien controla el dominio. Incluye la huella de la clave de la cuenta, para que no sirva a un tercero." },
+    { de: 1, a: 0, nombre: "Comprobación", texto: "Se realiza desde varios puntos de internet, para dificultar los ataques a la red." },
+    { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Con la nueva clave pública." },
+    { de: 1, a: 0, nombre: "Certificado", texto: "El programa lo instala, recarga el servidor y repite el proceso cuando queda un tercio del plazo." },
   ]}
 />
 
-¿Reconoces los papeles? El paso 4 es la autoridad de registro. Ahora es un programa, y lo que
-comprueba es que el dominio lo controlas tú.
+El cuarto paso corresponde a la función de autoridad de registro, realizada aquí por un programa que
+comprueba el control del dominio.
 
-## «Lo tenemos automatizado» y se cae igual
+## Fallos habituales en un sistema automatizado
 
-Pasa mucho, y casi siempre por lo mismo. El programa renovó el certificado, lo dejó en su archivo… y
-nadie recargó el servidor. El archivo es nuevo y la web sigue enseñando el viejo. Así que vigila
-**lo que se está sirviendo**, no la fecha del archivo.
+- **El servidor no se recarga.** El certificado se renueva en el disco, pero la web sigue presentando el
+  anterior. Hay que supervisar **el certificado que se está sirviendo**, no la fecha del archivo.
+- **La renovación falla sin avisar.** El proceso debe generar una alerta si no se completa.
+- **Hay certificados sin inventariar.** Suelen estar en impresoras, balanceadores u otros equipos
+  instalados hace años.
 
-Lo segundo es el que falló y no avisó a nadie. Y lo tercero, el que no estaba en ninguna lista. Un
-certificado en una impresora, en un balanceador que montó alguien hace años. Haz el inventario antes
-que la automatización: qué hay, dónde, de quién es y qué se cae si falla.
+Antes de automatizar conviene elaborar un inventario que recoja qué certificados existen, dónde están,
+quién es su responsable y qué servicio depende de cada uno.
 
-<Aviso titulo="Mira la hora">
-  Un equipo con el reloj mal rechaza certificados buenos y acepta caducados. En aparatos sin
-  batería, al encenderlos, es lo primero que falla.
+<Aviso titulo="La hora del sistema">
+  Un equipo con la hora incorrecta puede rechazar certificados válidos y aceptar certificados caducados.
+  Es una causa frecuente de fallo en dispositivos sin batería que se acaban de encender.
 </Aviso>
 
-## En una red de Windows
+## Redes Windows
 
-Se llama inscripción automática. Con una directiva de grupo, cada equipo pide su certificado a la CA
-de la empresa y lo renueva solo. Lo que lleva cada uno sale de una **plantilla**.
+En un dominio de Windows existe la inscripción automática: mediante una directiva de grupo, cada equipo
+solicita su certificado a la CA corporativa y lo renueva sin intervención. El contenido de cada
+certificado se define en una **plantilla**.
 
-Ojo con las plantillas, porque hay una casilla que deja escribir el nombre a quien lo pide. Imagina
-lo que pasa si la tienes marcada y la plantilla sirve para iniciar sesión: cualquiera pide un
-certificado a nombre de la administradora. Se queda con el dominio entero, y el certificado es
-auténtico.
+Es imprescindible revisar la opción que permite al solicitante indicar el nombre del titular. Si está
+activada en una plantilla válida para iniciar sesión, cualquier usuario podría obtener un certificado a
+nombre de un administrador y tomar el control del dominio.
 
-## Aparatos que duran veinte años
+## Dispositivos de larga duración
 
-Un contador de la luz sale de la fábrica con su identidad y se queda en una pared décadas. No tiene
-casi memoria, el reloj va como va y nadie lo mira. Se le suele dar una identidad larga, que solo
-sirve para pedir otras cortas. Y conviene que se le puedan cambiar los algoritmos, porque en veinte
-años va a hacer falta.
+Un contador eléctrico recibe su identidad en fábrica y puede permanecer instalado durante décadas, con
+poca memoria y sin supervisión directa. En estos casos se utiliza una identidad de larga duración que
+solo sirve para solicitar certificados de vida corta. También debe preverse la posibilidad de actualizar
+los algoritmos.
 
-## Hazlo en tu terminal
+## Practícalo en tu terminal
 
-¿Le quedan más de 30 días a este certificado?
+Estas órdenes crean un certificado de 20 días y comprueban si le quedan más de 30:
 
 ```bash
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout w.key -out w.pem -subj "/CN=web" -days 20
-openssl x509 -in w.pem -noout -checkend $((30 * 86400)) || echo 'Toca renovar'
+openssl x509 -in w.pem -noout -checkend $((30 * 86400)) || echo 'Hay que renovar'
 ```
 
-<Pregunta texto="Hay certificados de 6 días que no llevan ni lista de anulados. ¿Se les ha olvidado?">
-  Está hecho a propósito. Si roban la clave, el certificado muere solo antes de que la mayoría se
-  hubiera enterado por una lista. La pega es que, si la renovación se atasca, tienes muy pocos días
-  para darte cuenta.
+<Pregunta texto="Algunos certificados duran 6 días y no indican ninguna lista de revocación. ¿Se trata de un error?">
+  No, es una decisión de diseño. Si se roba la clave, el certificado caduca antes de que la revocación
+  hubiera llegado a la mayoría de los equipos. A cambio, si la renovación falla, el margen para
+  resolverlo es de muy pocos días.
 </Pregunta>

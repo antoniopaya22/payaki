@@ -3,14 +3,27 @@
 import { ruta } from "../lib/rutas";
 import ListaEnlaces from "./ListaEnlaces.astro";
 import Logo from "./Logo.astro";
+import Lupa from "./Lupa.astro";
 import Tema from "./Tema.astro";
 ---
 
 <aside data-lateral aria-label="Menú" class="sobre-bloque sticky top-0 flex h-dvh flex-col overflow-y-auto bg-bloque p-4 pt-6 text-white max-lg:hidden">
-  <a href={ruta()} class="flex self-start rounded-xl px-2.5 text-[1.7rem]"><Logo sobreBloque /></a>
-  <nav aria-label="Principal" class="mt-1"><ListaEnlaces /></nav>
+  <a href={ruta()} class="flex self-start rounded-xl px-2.5 text-[1.65rem]"><Logo sobreBloque /></a>
+  <button type="button" data-busca class="mt-5 flex min-h-11 items-center gap-3 rounded-xl bg-bloque-2 px-3.5 font-medium text-white/85 hover:text-white">
+    <Lupa class="size-5" />Buscar <kbd aria-hidden="true" class="ml-auto rounded-md bg-bloque px-2 font-mono text-xs leading-6">/</kbd>
+  </button>
+  <nav aria-label="Principal"><ListaEnlaces /></nav>
   <div class="mt-auto flex items-center justify-between pt-6 pl-3.5">
     <a href={ruta("glosario/")} class="rounded-md font-medium text-white/80 hover:text-white">Glosario</a>
     <Tema class="hover:bg-bloque-2" />
   </div>
 </aside>
+
+<script is:inline>
+  // Que se vea en qué parada se está, aunque el tema sea largo.
+  {
+    const menu = document.querySelector("[data-lateral]");
+    const parada = menu.querySelector("[aria-current=page][data-clave]");
+    if (parada && parada.offsetTop > menu.clientHeight * 0.8) menu.scrollTop = parada.offsetTop - menu.clientHeight * 0.6;
+  }
+</script>

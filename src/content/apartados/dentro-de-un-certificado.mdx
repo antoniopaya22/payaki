@@ -1,7 +1,7 @@
 ---
-titulo: Un certificado por dentro
-remate: por dentro
-resumen: Los campos que de verdad se miran, y lo que no vas a encontrar por mucho que busques.
+titulo: Estructura de un certificado
+remate: de un certificado
+resumen: Los campos de un certificado X.509, para qué sirve cada uno y qué información no contiene.
 orden: 12
 tema: certificados
 practicas: [que-campo-miro, revisa-una-solicitud]
@@ -11,59 +11,58 @@ import Aviso from "../../components/Aviso.astro";
 import Campos from "../../components/Campos.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Un certificado es una ficha con unos cuantos datos y una firma debajo. Nada más. El formato se llama
-X.509 y es el mismo para una web, para una persona y para una CA. Ve abriendo campos:
+Un certificado es un conjunto de datos firmado por una CA. El formato se denomina X.509 y es el mismo
+para una web, una persona o una CA. Selecciona cada campo para ver su función:
 
 <Campos campos={[
-  ["Número de serie", "5E:91:0C:A7:…", "Lo pone la CA y no lo repite. Es lo que se apunta en la lista de anulados. Otra CA puede usar el mismo."],
-  ["Emisor", "CN=CA Intermedia", "Quién lo ha firmado. Tiene que coincidir con el sujeto del certificado de esa CA."],
-  ["Validez", "1 oct 2026 – 30 dic 2026", "Desde cuándo y hasta cuándo. Se compara con el reloj de quien comprueba."],
-  ["Sujeto", "CN=tienda.example", "De quién es. En las webs, los navegadores ya no lo miran."],
-  ["Clave pública", "EC, 256 bits", "La del titular, con su algoritmo."],
-  ["Nombres (SAN)", "DNS:tienda.example, DNS:www.tienda.example", "Los nombres para los que vale. Aquí es donde mira el navegador."],
-  ["Restricciones básicas", "CA:FALSE", "Si puede firmar otros certificados. Que sea FALSE es lo normal en una web, no un fallo."],
-  ["Usos", "digitalSignature, serverAuth", "Para qué se puede usar la clave. El de una web no sirve para firmar programas."],
-  ["Anulación", "http://ca.example/lista.crl", "Dónde preguntar si sigue siendo bueno."],
-  ["Firma de la CA", "30:45:02:21:…", "Cubre todo lo anterior. Si cambia una letra, deja de cuadrar."],
+  ["Número de serie", "5E:91:0C:A7:…", "Lo asigna la CA y no lo repite. Es el dato que figura en la lista de revocados. Otra CA puede utilizar el mismo número."],
+  ["Emisor", "CN=CA Intermedia", "Quién ha firmado el certificado. Debe coincidir con el sujeto del certificado de esa CA."],
+  ["Validez", "1 oct 2026 – 30 dic 2026", "Fechas de inicio y fin. Se comparan con el reloj del equipo que realiza la comprobación."],
+  ["Sujeto", "CN=tienda.example", "El titular. En los certificados de web, los navegadores ya no lo utilizan para comprobar el nombre."],
+  ["Clave pública", "EC, 256 bits", "La del titular, junto con su algoritmo."],
+  ["Nombres (SAN)", "DNS:tienda.example, DNS:www.tienda.example", "Los nombres para los que es válido. Es el campo que comprueba el navegador."],
+  ["Restricciones básicas", "CA:FALSE", "Indica si puede firmar otros certificados. En una web, el valor correcto es FALSE."],
+  ["Usos", "digitalSignature, serverAuth", "Para qué se puede utilizar la clave. El certificado de una web no sirve para firmar programas."],
+  ["Revocación", "http://ca.example/lista.crl", "Dónde se puede consultar si sigue siendo válido."],
+  ["Firma de la CA", "30:45:02:21:…", "Protege todos los campos anteriores. Cualquier cambio hace que la verificación falle."],
 ]} />
 
-El que más despista es el sujeto. Pone `tienda.example`, parece que ya está todo dicho… y el
-navegador ni lo mira. Mira el **SAN**. Si el nombre no está ahí, da igual lo que ponga el sujeto.
+El campo que más confusión genera es el sujeto. Aunque contenga `tienda.example`, el navegador
+comprueba únicamente el **SAN**. Si el nombre no aparece en ese campo, el certificado se rechaza.
 
-## Lo que no está
+## Información que no contiene
 
-No está la clave privada, y por eso puedes colgarlo donde quieras. Tampoco dice si la web es
-honrada: la CA ha comprobado un nombre, no las intenciones de nadie. Y no dice si lo han anulado
-después. Eso hay que ir a preguntarlo, y lo verás en el tema siguiente.
+- **La clave privada.** Por eso el certificado se puede publicar.
+- **La fiabilidad del titular.** La CA ha comprobado un nombre, no las intenciones de quien lo usa.
+- **Si se ha revocado posteriormente.** Hay que consultarlo, como se explica en el tema 4.
 
-## ¿Y el de una CA?
+## El certificado de una CA
 
-Es la misma ficha con dos cambios. En las restricciones pone `CA:TRUE`, o sea, que puede firmar
-otros. A veces con límite: `pathlen:0` quiere decir que puede firmar certificados de webs, pero no
-crear más CA por debajo. Y en los usos lleva `keyCertSign` y `cRLSign`, para firmar certificados y
-listas de anulados.
+Tiene la misma estructura, con dos diferencias. Las restricciones básicas indican `CA:TRUE`, a veces
+con un límite: `pathlen:0` significa que puede emitir certificados finales, pero no autorizar otras CA.
+Los usos incluyen `keyCertSign` y `cRLSign`, que permiten firmar certificados y listas de revocación.
 
-Si es una raíz, el emisor y el sujeto son el mismo, porque se ha firmado a sí misma. Suena
-importante, y no lo es. Cualquiera se crea una en un segundo, tú también. Lo que hace fiable a una
-raíz es que alguien la haya instalado en tu equipo.
+En una CA raíz, el emisor y el sujeto coinciden porque el certificado está firmado con su propia
+clave. Eso no aporta confianza por sí mismo, ya que cualquiera puede crear uno. Una raíz es de
+confianza porque alguien la ha instalado en el almacén del equipo.
 
-<Aviso titulo="El asterisco vale por un trozo">
-  `*.tienda.example` cubre `www.tienda.example`. No cubre `tienda.example`, y tampoco
-  `a.b.tienda.example`. Es de los fallos que más tiempo hacen perder.
+<Aviso titulo="Alcance de los certificados comodín">
+  `*.tienda.example` cubre `www.tienda.example`, pero no `tienda.example` ni `a.b.tienda.example`. El
+  asterisco sustituye exactamente a un nivel del nombre.
 </Aviso>
 
-## Mira uno de verdad
+## Consulta un certificado real
 
 ```bash
 openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null |
   openssl x509 -noout -text
 ```
 
-Cambia `example.com` por la web que quieras y ve buscando los campos de arriba. Si quieres ver solo
-una parte, pon `-dates`, `-issuer` o `-ext subjectAltName` en lugar de `-text`. Esto hazlo en tu
-equipo, porque la terminal de esta web no tiene conexión.
+Puedes sustituir `example.com` por otra web y localizar los campos anteriores. Para mostrar solo una
+parte, utiliza `-dates`, `-issuer` o `-ext subjectAltName` en lugar de `-text`. Ejecútalo en tu equipo,
+porque la terminal de esta web no tiene conexión a internet.
 
-<Pregunta texto="Abres el certificado de una web y pone CA:FALSE. ¿Es que no lo ha emitido una CA de verdad?">
-  Al revés, así tiene que ser. Quiere decir que con ese certificado no se pueden firmar otros. Si
-  pusiera TRUE, el dueño de la web podría fabricar uno para tu banco.
+<Pregunta texto="El certificado de una web indica CA:FALSE. ¿Significa que no lo ha emitido una CA reconocida?">
+  No. Significa que con ese certificado no se pueden firmar otros, que es lo correcto en una web. Si
+  indicara TRUE, su titular podría emitir certificados para cualquier otro dominio.
 </Pregunta>

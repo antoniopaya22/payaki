@@ -1,7 +1,7 @@
 ---
-titulo: Lo que promete una CA
-remate: una CA
-resumen: Lo que dice que hace, cómo lo hace y quién comprueba que sea verdad.
+titulo: Políticas y prácticas de una CA
+remate: de una CA
+resumen: Qué se compromete a hacer una CA, cómo lo cumple y quién lo comprueba.
 orden: 25
 tema: normas
 practicas: [cp-o-cps, exige-una-politica, quien-cumple-las-normas]
@@ -11,72 +11,68 @@ import Aviso from "../../components/Aviso.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Dos CA te dan dos certificados idénticos. Mismos campos, misma clave, los dos bien firmados. Una
-comprobó quién eras con el documento delante. La otra te mandó un correo y ya. ¿Cómo lo distingues?
-
-Mirando el certificado, casi no puedes. Tienes que ir a lo que cada una ha dejado por escrito, y son
-dos documentos que se confunden siempre:
+Dos CA pueden emitir certificados con los mismos campos y ofrecer garantías muy diferentes. Una puede
+haber comprobado la identidad del titular con su documento y otra haberse limitado a enviar un correo.
+Esa diferencia no se aprecia en el certificado, sino en la documentación de cada CA:
 
 <Escalones pasos={[
-  ["Política (CP)", "Qué se exige. «Se comprobará la identidad de quien solicita»."],
+  ["Política de certificación (CP)", "Qué se exige. «Se comprobará la identidad del solicitante»."],
   ["Declaración de prácticas (CPS)", "Cómo lo cumple esta CA. «Dos operadores comparan el documento en una videollamada»."],
-  ["Evidencia", "La prueba de que se hizo. El registro de esa videollamada, con fecha y nombres."],
+  ["Evidencia", "La prueba de que se ha hecho. El registro de esa videollamada, con fecha y responsables."],
 ]} />
 
-La CP dice **qué**. La CPS dice **cómo**. Varias CA pueden compartir la política, pero cada una
-tiene su declaración, porque cada una lo hace con su gente y sus máquinas.
+La CP define **qué** se exige y la CPS describe **cómo** se cumple. Varias CA pueden compartir una misma
+política, pero cada una tiene su propia declaración de prácticas.
 
-Y el tercer escalón es el que le importa al auditor. Que lo tengas escrito está muy bien. Enséñame
-que lo hiciste.
+Las evidencias son el elemento principal en una auditoría, porque demuestran que el procedimiento no
+solo está escrito, sino que se aplica.
 
-## Escribe reglas que se puedan comprobar
+## Requisitos verificables
 
-«Las claves se guardarán de forma segura». ¿Eso qué quiere decir? ¿Cómo sabes si se cumple?
-Compáralo:
+Un requisito debe redactarse de forma que se pueda comprobar su cumplimiento:
 
-| Queda muy bien | Se puede comprobar |
+| Redacción imprecisa | Redacción verificable |
 | --- | --- |
 | Las claves se guardarán de forma segura | La clave de la CA se generará en un HSM que impida extraerla |
-| Se anulará con rapidez | Se anulará en menos de 24 horas desde el aviso |
-| Solo accederá personal autorizado | Para usar la clave raíz harán falta dos de tres personas, y quedará acta |
+| Se revocará con rapidez | Se revocará en menos de 24 horas desde la notificación |
+| Solo accederá personal autorizado | El uso de la clave raíz requerirá a dos de tres personas designadas y quedará registrado en un acta |
 
-El truco es preguntarte qué le enseñarías al auditor. Si no se te ocurre nada, la regla está sin
-terminar.
+Para valorar un requisito, basta con preguntarse qué evidencia se presentaría a un auditor. Si no
+existe ninguna, hay que concretarlo.
 
-El índice no te lo tienes que inventar. Está en el RFC 3647, y casi todas las CA lo siguen, así que
-puedes poner dos documentos al lado y compararlos. Guarda también las versiones viejas, porque un
-certificado de hace dos años se juzga con las reglas de hace dos años.
+El RFC 3647 define la estructura de estos documentos, y la mayoría de las CA la siguen, lo que facilita
+compararlos. Es necesario conservar las versiones anteriores, porque cada certificado se evalúa con la
+política vigente en la fecha de su emisión.
 
-## La política viaja dentro del certificado
+## La política en el certificado
 
-Cada política tiene un número, un **OID**:
+Cada política se identifica con un número único, u **OID**, que se incluye en el certificado:
 
 ```text
 X509v3 Certificate Policies:
     Policy: 2.23.140.1.2.1
 ```
 
-Ese quiere decir «solo se ha comprobado el dominio». Un programa puede exigir una política concreta
-y rechazar lo demás, aunque la firma esté perfecta.
+Este valor indica que solo se ha comprobado el control del dominio. Una aplicación puede exigir una
+política determinada y rechazar los certificados que no la incluyan, aunque su firma sea correcta.
 
-<Aviso titulo="El número solo, no vale nada">
-  Yo puedo escribir ese OID en un certificado hecho en mi casa. Significa algo porque lo firma una
-  CA auditada, y sirve de algo si quien comprueba lo mira.
+<Aviso titulo="El OID no es una garantía por sí mismo">
+  Cualquiera puede incluir ese valor en un certificado propio. Solo es significativo si lo emite una CA
+  auditada y si quien verifica el certificado lo comprueba.
 </Aviso>
 
-## ¿Y quién vigila a las CA?
+## Supervisión de las CA
 
-Hay un foro, el **CA/Browser Forum**, donde se sientan las CA y los navegadores y acuerdan las
-reglas mínimas para las webs. Hay **auditores** externos, que pasan cada año. Pero los que tienen la
-sartén por el mango son los **navegadores**, porque cada uno decide en qué raíces confía y puede
-echar a quien quiera.
+El **CA/Browser Forum**, formado por CA y fabricantes de navegadores, acuerda los requisitos mínimos de
+los certificados de web. Las CA se someten además a **auditorías** externas anuales. La decisión final
+corresponde a los **navegadores**, que determinan en qué raíces confían y pueden retirar esa confianza.
 
-Y lo hacen. Symantec llegó a ser la más grande, y en 2018 la retiraron por emitir sin comprobar
-bien. En 2024 le tocó a Entrust, después de años de incumplimientos y de contestar tarde. A ninguna
-de las dos le robaron la clave. Se quedaron sin confianza, que para una CA es quedarse sin negocio.
+Symantec, una de las mayores CA, la perdió en 2018 por emitir certificados sin las comprobaciones
+exigidas. Entrust la perdió en 2024 tras años de incumplimientos y respuestas tardías. En ninguno de los
+dos casos hubo robo de claves.
 
-<Pregunta texto="Montas una CA para los empleados de tu empresa. ¿Tienes que escribir todo esto?">
-  Doscientas páginas, no. Con un par de hojas tiras: quién puede pedir un certificado, quién lo
-  aprueba, cuánto dura, dónde está la clave y qué se hace cuando alguien se va. Si no lo escribes,
-  cada uno lo hará a su manera y dentro de un año nadie sabrá qué garantiza un certificado vuestro.
+<Pregunta texto="Una empresa crea una CA para sus empleados. ¿Necesita toda esta documentación?">
+  No con la misma extensión, pero sí un documento breve que indique quién puede solicitar un
+  certificado, quién lo aprueba, cuánto dura, dónde se custodia la clave y qué se hace cuando alguien
+  deja la empresa. Sin esas reglas no se puede saber qué garantiza cada certificado.
 </Pregunta>

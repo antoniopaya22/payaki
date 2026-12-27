@@ -8,28 +8,53 @@ const titulos = new Map((await apartadosOrdenados()).map(({ id, data }) => [id, 
 const terminos = glosario.toSorted((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 ---
 
-<Base titulo="Glosario" descripcion="Los términos de PKI que aparecen en PayaKI, explicados en una frase." estudio>
+<Base titulo="Glosario" descripcion="Los términos de PKI que aparecen en PayaKI, explicados en una o dos frases." estudio>
   <div class="mx-auto max-w-[61rem] px-5 lg:px-10 pt-8 pb-24 md:pt-14">
-    <h1 class="text-5xl md:text-6xl">Glosario</h1>
-    <p class="mt-4 max-w-xl text-[1.3rem] leading-normal text-suave">
-      Siglas y términos de PKI, explicados en una o dos frases.
-    </p>
-    <dl class="mt-9 grid gap-3">
-      {
-        terminos.map(({ id, nombre, definicion, apartado }) => (
-          <div id={id} class="grid gap-x-8 gap-y-1.5 rounded-2xl bg-tarjeta px-6 py-5 target:bg-claro md:grid-cols-[15rem_1fr]">
-            <dt class="font-titulo text-xl leading-snug font-bold tracking-[-0.02em]">{nombre}</dt>
-            <dd class="text-[1.05rem]">
-              {definicion}
-              {apartado && (
-                <a href={ruta(`temas/${apartado}/`)} class="enlace mt-1.5 block w-fit">
-                  {titulos.get(apartado)}
-                </a>
-              )}
-            </dd>
-          </div>
-        ))
-      }
-    </dl>
+    <h1 class="letra-titulo">Glosario</h1>
+    <p class="mt-3 max-w-xl letra-entrada text-suave">Siglas y términos de PKI, explicados en una o dos frases.</p>
+    <glosario-pki class="block">
+      <div class="sticky top-16 z-10 -mx-2 mt-6 bg-papel px-2 py-2 md:top-18 lg:top-0">
+        <input type="search" aria-label="Buscar en el glosario" placeholder="CRL, sello de tiempo, HSM…" autocomplete="off" autocapitalize="off" spellcheck="false" class="h-13 w-full rounded-2xl bg-tarjeta px-5 text-lg placeholder:text-suave" />
+      </div>
+      <p data-dice role="status" class="px-3 letra-nota text-suave">{terminos.length} términos</p>
+      <dl class="mt-3 grid gap-2.5">
+        {
+          terminos.map(({ id, nombre, definicion, apartado }) => (
+            <div id={id} data-termino={`${nombre} ${definicion}`} class="grid scroll-mt-40 gap-x-8 gap-y-1 rounded-2xl bg-tarjeta px-5 py-4 target:bg-claro sm:px-6 md:grid-cols-[15rem_1fr] lg:scroll-mt-24">
+              <dt class="letra-figura">{nombre}</dt>
+              <dd class="leading-normal">
+                {definicion}
+                {apartado && (
+                  <a href={ruta(`temas/${apartado}/`)} class="enlace relative dedo mt-1.5 block w-fit letra-nota">
+                    {titulos.get(apartado)}
+                  </a>
+                )}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </glosario-pki>
   </div>
 </Base>
+
+<script>
+  import { llana } from "../practica/busca";
+
+  class GlosarioPki extends HTMLElement {
+    connectedCallback() {
+      const campo = this.querySelector("input")!;
+      const terminos = [...this.querySelectorAll<HTMLElement>("[data-termino]")].map((fila) => ({ fila, texto: ` ${llana(fila.dataset.termino!)}` }));
+      campo.addEventListener("input", () => {
+        const palabras = llana(campo.value).split(" ").filter(Boolean);
+        let cuantos = 0;
+        for (const { fila, texto } of terminos) {
+          fila.hidden = !palabras.every((palabra) => texto.includes(` ${palabra}`));
+          if (!fila.hidden) cuantos++;
+        }
+        this.querySelector("[data-dice]")!.textContent = !cuantos ? `No hay ningún término con «${campo.value.trim()}».` : cuantos === 1 ? "1 término" : `${cuantos} términos`;
+      });
+    }
+  }
+  customElements.define("glosario-pki", GlosarioPki);
+</script>

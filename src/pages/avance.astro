@@ -4,74 +4,104 @@ import { recorrido } from "../lib/recorrido";
 import { ruta } from "../lib/rutas";
 
 const temas = await recorrido();
-const tipos = { Lee: "apartados leídos", Terminal: "laboratorios", Fichas: "mazos de fichas", Cuentas: "cuentas", Reto: "retos" };
+const tipos = { Lee: "apartados leídos", Terminal: "laboratorios", Fichas: "mazos de fichas", Cuentas: "ejercicios de cálculo", Reto: "retos" };
 const paradas = temas.flatMap(({ paradas }) => paradas);
 ---
 
-<Base titulo="Tu avance" descripcion="Lo que llevas hecho en este navegador, y cómo llevártelo a otro." indexar={false}>
-  <div class="mx-auto max-w-6xl px-5 pt-8 pb-28 md:px-8 md:pt-12">
-    <h1 class="text-[clamp(2.4rem,6vw,3.6rem)]">Lo que <em>llevas hecho</em></h1>
-    <ul class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-      {
-        Object.entries(tipos).map(([tipo, nombre]) => {
-          const suyas = paradas.filter((p) => p.tipo === tipo);
-          return (
-            <li class="rounded-3xl bg-tarjeta p-5 max-lg:last:col-span-2 sm:p-6">
-              <p class="font-titulo text-5xl font-bold tracking-[-0.03em]"><span data-cuenta={suyas.map(({ clave, total }) => `${clave}=${total}`).join(" ")}>0</span><span class="text-2xl text-suave"> de {suyas.length}</span></p>
-              <p class="mt-1 text-suave">{nombre}</p>
-            </li>
-          );
-        })
-      }
-    </ul>
+<Base titulo="Tu avance" descripcion="Lo que llevas completado en este navegador, y cómo pasarlo a otro equipo." indexar={false}>
+  <script type="application/json" id="recorrido" set:html={JSON.stringify(paradas).replaceAll("<", "\\u003c")} />
 
-    <div class="mt-4 grid items-start gap-4 lg:grid-cols-2">
-      <section aria-labelledby="pendiente" class="rounded-3xl bg-lima p-7 text-botella sm:p-9">
-        <h2 id="pendiente" class="text-3xl" data-pendientes>No tienes fichas pendientes</h2>
-        <p class="mt-2.5 text-lg">Las que fallas se quedan apuntadas. Salen de aquí cuando las aciertas a la primera.</p>
-        <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <a class="boton boton-botella" href={ruta("repaso/")}>Repasar</a>
-          <a class="font-semibold underline underline-offset-4 hover:decoration-2" href={ruta("simulacro/")}>Hacer un simulacro</a>
+  <div class="mx-auto max-w-6xl px-5 pt-8 pb-28 md:px-8 md:pt-12">
+    <h1 class="letra-titulo">Tu <em>avance</em></h1>
+
+    <section data-si-nuevo aria-labelledby="sin-empezar" class="mt-8 rounded-3xl bg-tarjeta p-7 sm:p-10">
+      <h2 id="sin-empezar" class="letra-seccion">Todavía no has empezado</h2>
+      <p class="mt-2.5 max-w-xl text-lg text-suave">Aquí verás los apartados, laboratorios y retos que completes, y las fichas que te convenga repasar.</p>
+      <a class="boton mt-6" href={paradas[0].destino}>Empezar</a>
+    </section>
+
+    <div data-si-empezado>
+      <section aria-labelledby="total" class="sobre-bloque mt-8 grid items-end gap-x-12 gap-y-6 rounded-3xl bg-bloque p-6 text-white sm:p-9 lg:grid-cols-[1fr_auto]">
+        <div>
+          <h2 id="total" class="text-lg text-white/80">Recorrido completado</h2>
+          <p class="mt-1 letra-portada"><span data-total>0</span><span class="letra-tarjeta text-white/75"> de {paradas.length}</span></p>
+          <progress data-barra-total max={paradas.length} value="0" aria-labelledby="total" class="barra mt-5 h-3 bg-bloque-2! [&::-moz-progress-bar]:bg-lima! [&::-webkit-progress-bar]:bg-bloque-2! [&::-webkit-progress-value]:bg-lima!"></progress>
+        </div>
+        <div data-sigue class="lg:text-right">
+          <p class="mb-3 text-white/80">A continuación: <span data-siguiente-titulo class="font-semibold text-white"></span></p>
+          <a data-siguiente-enlace class="boton max-sm:w-full" href={ruta("temas/")}>Continuar</a>
         </div>
       </section>
 
-      <section aria-labelledby="llevatelo" class="rounded-3xl bg-tarjeta p-7 sm:p-9">
-        <h2 id="llevatelo" class="text-3xl">Llévatelo a otro equipo</h2>
-        <p class="mt-2.5 text-lg text-suave">
-          Todo está en este navegador y en ningún sitio más. Descarga un archivo con tu avance y ábrelo desde el otro.
-        </p>
-        <div class="mt-6 flex flex-wrap gap-2.5">
-          <button type="button" data-descarga class="boton">Descargar mi avance</button>
-          <button type="button" data-trae class="boton boton-2 bg-relleno! hover:bg-claro!">Traer uno</button>
+      <ul class="mt-3 grid grid-cols-2 gap-x-6 gap-y-5 rounded-3xl bg-tarjeta p-6 sm:grid-cols-3 sm:p-8 lg:grid-cols-5">
+        {
+          Object.entries(tipos).map(([tipo, nombre]) => {
+            const suyas = paradas.filter((p) => p.tipo === tipo);
+            return (
+              <li>
+                <p class="letra-cifra"><span data-cuenta={tipo}>0</span><span class="text-lg tracking-normal text-suave"> de {suyas.length}</span></p>
+                <p class="text-suave">{nombre}</p>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
+
+    <div class="mt-3 grid items-start gap-3 lg:grid-cols-2">
+      <section data-si-empezado aria-labelledby="pendiente" class="h-full rounded-3xl bg-tarjeta p-6 sm:p-8">
+        <h2 id="pendiente" class="letra-tarjeta" data-pendientes>No tienes fichas pendientes</h2>
+        <p class="mt-2 text-suave">Las fichas que fallas quedan pendientes hasta que las aciertas a la primera.</p>
+        <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <a data-repasa hidden class="boton boton-figura" href={ruta("repaso/")}>Repasar</a>
+          <a class="enlace relative dedo" href={ruta("simulacro/")}>Hacer un simulacro</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="llevatelo" class="h-full rounded-3xl bg-tarjeta p-6 sm:p-8">
+        <h2 id="llevatelo" class="letra-tarjeta">Pasar tu avance a otro equipo</h2>
+        <p class="mt-2 text-suave">Tu avance solo se guarda en este navegador. Descárgalo en un archivo y ábrelo en el otro equipo.</p>
+        <div class="mt-5 flex flex-wrap gap-2.5">
+          <button type="button" data-descarga data-si-empezado class="boton boton-2 bg-relleno! hover:bg-claro!">Descargar</button>
+          <button type="button" data-trae class="boton boton-2 bg-relleno! hover:bg-claro!">Abrir un archivo</button>
           <input type="file" accept="application/json,.json" aria-label="Archivo con tu avance" hidden />
         </div>
-        <p data-dice role="status" class="mt-4 empty:hidden"></p>
       </section>
     </div>
-    <p class="mt-8 px-1 text-suave">
-      ¿Quieres empezar otra vez desde el principio? <button type="button" data-olvida class="enlace rounded-md">Borrar todo mi avance</button>
+    <p data-dice role="status" class="mt-5 px-1 empty:hidden"></p>
+    <p class="mt-5 px-1 text-suave">
+      <button type="button" data-olvida data-si-empezado class="enlace relative dedo rounded-md">Borrar todo mi avance</button>
+      <button type="button" data-deshaz hidden class="enlace relative dedo rounded-md">Deshacer el borrado</button>
     </p>
   </div>
 </Base>
 
 <script>
-  import { estadoDe, fallos } from "../practica/avance";
+  import { estadoDe, fallos, siguiente, type Parada } from "../practica/avance";
   import { copia, olvida, recupera } from "../practica/guardado";
 
   const uno = <T extends HTMLElement>(cual: string) => document.querySelector<T>(cual)!;
   const archivo = uno<HTMLInputElement>("input[type=file]");
   const dice = (texto: string) => (uno("[data-dice]").textContent = texto);
 
+  const paradas = JSON.parse(document.getElementById("recorrido")!.textContent!) as Parada[];
+
   function pinta() {
-    for (const cuenta of document.querySelectorAll<HTMLElement>("[data-cuenta]")) {
-      const hechas = cuenta.dataset.cuenta!.split(" ").filter((par) => {
-        const [clave, total] = par.split("=");
-        return estadoDe(clave, Number(total)) === "hecho";
-      });
-      cuenta.textContent = String(hechas.length);
+    if (Object.keys(copia()).some((c) => /^payaki:(leido|laboratorio|baraja|cuenta):/.test(c))) document.documentElement.dataset.empezado = "";
+    else delete document.documentElement.dataset.empezado;
+    const hechas = paradas.filter(({ clave, total }) => estadoDe(clave, total) === "hecho");
+    uno("[data-total]").textContent = String(hechas.length);
+    uno<HTMLProgressElement>("[data-barra-total]").value = hechas.length;
+    for (const cuenta of document.querySelectorAll<HTMLElement>("[data-cuenta]")) cuenta.textContent = String(hechas.filter(({ tipo }) => tipo === cuenta.dataset.cuenta).length);
+    const toca = siguiente(paradas);
+    uno("[data-sigue]").hidden = !toca;
+    if (toca) {
+      uno("[data-siguiente-titulo]").textContent = toca.titulo;
+      uno<HTMLAnchorElement>("[data-siguiente-enlace]").href = toca.destino;
     }
     const pendientes = Object.values(fallos()).flat().length;
-    uno("[data-pendientes]").textContent = !pendientes ? "No tienes fichas pendientes" : pendientes === 1 ? "Tienes una ficha pendiente" : `Tienes ${pendientes} fichas pendientes`;
+    uno("[data-pendientes]").textContent = !pendientes ? "No tienes fichas pendientes" : pendientes === 1 ? "Tienes una ficha por repasar" : `Tienes ${pendientes} fichas por repasar`;
+    uno("[data-repasa]").hidden = !pendientes;
   }
 
   uno("[data-descarga]").addEventListener("click", () => {
@@ -89,17 +119,28 @@ const paradas = temas.flatMap(({ paradas }) => paradas);
     try {
       const guardado: unknown = JSON.parse(await elegido.text());
       if (!guardado || typeof guardado !== "object") throw new Error("no es un avance");
-      if (Object.keys(copia()).some((c) => c !== "payaki:tema") && !confirm("Se cambiará lo que tienes en este navegador por lo del archivo. ¿Seguro?")) return;
-      dice(recupera(guardado as Record<string, unknown>) ? "Hecho. Ya puedes seguir por donde ibas." : "Ese archivo no es de PayaKI.");
+      if (Object.keys(copia()).some((c) => c !== "payaki:tema") && !confirm("El avance de este navegador se sustituirá por el del archivo. ¿Quieres continuar?")) return;
+      dice(recupera(guardado as Record<string, unknown>) ? "Avance recuperado." : "El archivo no contiene un avance de PayaKI.");
     } catch {
-      dice("Ese archivo no es de PayaKI o está estropeado. No se ha cambiado nada.");
+      dice("El archivo no contiene un avance de PayaKI o está dañado. No se ha modificado nada.");
     }
     pinta();
   });
+  let borrado: Record<string, string> | undefined;
   uno("[data-olvida]").addEventListener("click", () => {
-    if (!confirm("Se borrará todo: lo leído, los laboratorios, los retos y sus archivos. ¿Seguro?")) return;
+    if (!confirm("Se borrarán los apartados leídos, los laboratorios, los retos y sus archivos. ¿Quieres continuar?")) return;
+    borrado = copia();
     olvida();
-    dice("");
+    dice("Avance borrado.");
+    pinta();
+    uno("[data-deshaz]").hidden = false;
+    uno("[data-deshaz]").focus();
+  });
+  // Mientras no se salga de la página, se puede recuperar.
+  uno("[data-deshaz]").addEventListener("click", () => {
+    if (borrado) recupera(borrado);
+    uno("[data-deshaz]").hidden = true;
+    dice("Avance recuperado.");
     pinta();
   });
   pinta();

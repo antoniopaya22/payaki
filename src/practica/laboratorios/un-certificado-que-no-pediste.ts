@@ -5,11 +5,11 @@ const emite = (n: number, ca: string, dns: string, donde = `registro/${n}`) =>
 
 export const unCertificadoQueNoPediste: Laboratorio = {
   id: "un-certificado-que-no-pediste",
-  titulo: "Encuentra un certificado que no pediste",
-  remate: "que no pediste",
-  resumen: "Vigila un registro público de certificados y comprueba que nadie lo ha retocado.",
+  titulo: "Detecta un certificado no autorizado",
+  remate: "no autorizado",
+  resumen: "Supervisa un registro público de certificados y comprueba que no se ha alterado.",
   minutos: 15,
-  intro: "Las CA públicas apuntan lo que emiten en registros que cualquiera puede leer: se llama Certificate Transparency. Tú llevas `lumbre.example` y solo trabajas con la empresa CA Norte. En `registro/` hay cuatro certificados.",
+  intro: "Las CA públicas inscriben lo que emiten en registros que cualquiera puede consultar: es el sistema Certificate Transparency. Administras `lumbre.example` y tu único proveedor es CA Norte. En `registro/` hay cuatro certificados.",
   archivos: {
     "arbol.sh": `# Huellas de un árbol de Merkle, el que usan los registros públicos.
 # Uso: bash arbol.sh hoja CERTIFICADO
@@ -38,8 +38,8 @@ openssl pkeyutl -sign -rawin -inkey registro.key -in raiz.txt -out raiz.sig
 rm h0 h1 h2 h3 k.key registro.key`,
   pasos: [
     {
-      titulo: "Vigila tu dominio",
-      texto: "Lista el nombre y el emisor de cada certificado de `registro/` y encuentra el que no has pedido tú.",
+      titulo: "Supervisa tu dominio",
+      texto: "Lista el nombre y el emisor de cada certificado de `registro/` y localiza el que no has solicitado.",
       orden: 'for c in registro/*.pem; do echo "$c $(openssl x509 -in $c -noout -subject -issuer | tr \'\\n\' \' \')"; done',
       partes: [["-subject -issuer", "para quién es y quién dice haberlo firmado"]],
       comprueba: async (m) => (/acceso\.lumbre\.example/.test(m.salida) && /CA Sur/.test(m.salida)) || undefined,
@@ -48,8 +48,8 @@ rm h0 h1 h2 h3 k.key registro.key`,
       titulo: "¿Cuál es el sospechoso?",
       texto: "Tu empresa solo trabaja con CA Norte.",
       opciones: [
-        { texto: "registro/2.pem, para acceso.lumbre.example", bien: true, porque: "Es de tu dominio, pero lo ha emitido CA Sur. Lo primero es pedirle a esa CA que lo revoque y averiguar cómo consiguieron demostrar que el dominio era suyo." },
-        { texto: "registro/1.pem, para blog.encina.example", porque: "Ese dominio no es tuyo. De él se ocupa su dueño." },
+        { texto: "registro/2.pem, para acceso.lumbre.example", bien: true, porque: "Es de tu dominio, pero lo ha emitido CA Sur. Lo primero es solicitar a esa CA que lo revoque y averiguar cómo se acreditó el control del dominio." },
+        { texto: "registro/1.pem, para blog.encina.example", porque: "Ese dominio no es tuyo. Su supervisión corresponde a su titular." },
         { texto: "registro/0.pem, para tienda.lumbre.example", porque: "Es de tu dominio y lo ha emitido CA Norte, con la que trabajas." },
       ],
     },
@@ -67,18 +67,18 @@ rm h0 h1 h2 h3 k.key registro.key`,
     },
     {
       titulo: "Comprueba que está en el registro",
-      texto: "No hace falta descargarlo todo. Con dos huellas, `vecina.txt` e `izquierda.txt`, puedes subir desde tu hoja hasta la raíz. El resultado tiene que ser igual que `raiz.txt`.",
+      texto: "No es necesario descargar todo el registro. Con dos huellas, `vecina.txt` e `izquierda.txt`, puedes calcular la raíz a partir de tu hoja. El resultado debe coincidir con `raiz.txt`.",
       orden: `nodo=$(bash arbol.sh nodo $(cat hoja.txt) $(cat vecina.txt))
 bash arbol.sh nodo $(cat izquierda.txt) $nodo
 cat raiz.txt`,
       partes: [
-        ["vecina.txt", "la huella del certificado de al lado, el 3"],
+        ["vecina.txt", "la huella del certificado contiguo, el 3"],
         ["izquierda.txt", "la huella que resume los certificados 0 y 1"],
       ],
       comprueba: async (m) => {
         if (!/arbol\.sh/.test(m.orden) || !/[0-9a-f]{64}/.test(m.salida)) return;
         const raiz = m.texto("raiz.txt")!.trim();
-        return m.salida.replace(raiz, "").includes(raiz) || (m.salida.includes(raiz) && !/cat raiz/.test(m.orden)) || "No sale la raíz. El orden importa: primero la hoja y después la vecina; luego, la izquierda y después el nodo que has calculado.";
+        return m.salida.replace(raiz, "").includes(raiz) || (m.salida.includes(raiz) && !/cat raiz/.test(m.orden)) || "El resultado no coincide con la raíz. El orden es importante: primero la hoja y después la vecina; luego, la izquierda y después el nodo que has calculado.";
       },
     },
     {
@@ -88,8 +88,8 @@ cat raiz.txt`,
       comprueba: async (m) => (/Verified Successfully/i.test(m.salida) && /raiz\.txt/.test(m.orden)) || undefined,
     },
     {
-      titulo: "Haz de registro tramposo",
-      texto: "Cambia el certificado 2 por `otro.pem`, para esconderlo, y vuelve a calcular la raíz. ¿Encaja con la que se firmó?",
+      titulo: "Intenta alterar el registro",
+      texto: "Actúa como un registro que quiere ocultar el certificado 2: sustitúyelo por `otro.pem`, vuelve a calcular la raíz y compárala con la firmada.",
       orden: `hoja=$(bash arbol.sh hoja otro.pem)
 nodo=$(bash arbol.sh nodo $hoja $(cat vecina.txt))
 bash arbol.sh nodo $(cat izquierda.txt) $nodo
@@ -101,21 +101,21 @@ cat raiz.txt`,
       },
     },
     {
-      titulo: "Está en el registro. ¿Es de fiar?",
+      titulo: "¿Es fiable por estar en el registro?",
       texto: "El navegador exige que los certificados públicos aparezcan en estos registros.",
       opciones: [
-        { texto: "No: solo significa que se puede ver", bien: true, porque: "El registro apunta lo que le llega, también lo fraudulento. No impide que se emita mal un certificado: hace que no se pueda ocultar." },
-        { texto: "Sí: el registro comprueba quién es el dueño del dominio", porque: "Eso lo hace la CA antes de emitir. El registro no revisa nada." },
-        { texto: "Sí: si fuera falso, no estaría firmado", porque: "Está firmado por una CA de verdad, que se equivocó o a la que engañaron." },
+        { texto: "No: solo significa que se puede consultar", bien: true, porque: "El registro inscribe todo lo que recibe, también lo fraudulento. No impide una emisión indebida, pero evita que se pueda ocultar." },
+        { texto: "Sí: el registro comprueba quién es el dueño del dominio", porque: "Eso lo comprueba la CA antes de emitir. El registro no realiza ninguna verificación." },
+        { texto: "Sí: si fuera falso, no estaría firmado", porque: "Está firmado por una CA auténtica, que cometió un error o fue engañada." },
       ],
     },
     {
-      titulo: "¿Y si el registro enseña un árbol distinto a cada uno?",
-      texto: "A ti te enseña uno sin el certificado falso, y a la víctima, otro que sí lo lleva.",
+      titulo: "¿Y si el registro muestra un árbol distinto a cada uno?",
+      texto: "El titular del dominio recibe uno sin el certificado falso, y la víctima, otro que sí lo incluye.",
       opciones: [
-        { texto: "Se descubre comparando las raíces firmadas entre quienes vigilan", bien: true, porque: "Habría dos raíces firmadas por el mismo registro que no encajan, y esa es la prueba de la trampa." },
-        { texto: "Es imposible, porque la raíz va firmada", porque: "El registro puede firmar dos raíces distintas. Nada se lo impide." },
-        { texto: "Se descubre porque el certificado falso caduca antes", porque: "La fecha no tiene nada que ver con lo que enseña el registro." },
+        { texto: "Se detecta al comparar las raíces firmadas que reciben distintos supervisores", bien: true, porque: "Habría dos raíces incompatibles firmadas por el mismo registro, lo que constituye una prueba de la manipulación." },
+        { texto: "Es imposible, porque la raíz va firmada", porque: "El registro puede firmar dos raíces distintas: técnicamente nada lo impide." },
+        { texto: "Se detecta porque el certificado falso caduca antes", porque: "La fecha no tiene nada que ver con lo que muestra el registro." },
       ],
     },
   ],

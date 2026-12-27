@@ -1,5 +1,6 @@
 ---
 // Barras con lo que ocupan la clave pública y la firma (o lo que se envía) de cada algoritmo.
+import ComoSeLee from "./ComoSeLee.astro";
 interface Props {
   titulo: string;
   /** Nombres de las dos medidas */
@@ -14,8 +15,8 @@ const bytes = (n: number) => n.toLocaleString("es-ES", { useGrouping: true });
 ---
 
 <figure class="figura rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
-  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">{titulo}</p>
-  <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.95rem]">
+  <p class="letra-figura">{titulo}</p>
+  <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 letra-nota">
     <span class="flex items-center gap-2"><span class="size-3.5 rounded bg-lima" />{medidas[0]}</span>
     <span class="flex items-center gap-2"><span class="size-3.5 rounded bg-marca" />{medidas[1]}</span>
   </p>
@@ -32,5 +33,9 @@ const bytes = (n: number) => n.toLocaleString("es-ES", { useGrouping: true });
       ))
     }
   </ul>
-  {nota && <figcaption class="mt-4 text-[0.95rem] text-suave">{nota}</figcaption>}
+  {nota && <figcaption class="mt-4 letra-nota text-suave">{nota}</figcaption>}
+  <ComoSeLee>
+    Cada barra suma las dos medidas de la leyenda, a la misma escala en todas las filas. Cuanto más larga, más datos se envían
+    en cada conexión.
+  </ComoSeLee>
 </figure>

@@ -6,11 +6,11 @@ const RUTA = "web/.well-known/acme-challenge";
 
 export const demuestraQueEsTuyo: Laboratorio = {
   id: "demuestra-que-es-tuyo",
-  titulo: "Demuestra que un dominio es tuyo",
-  remate: "es tuyo",
-  resumen: "Haz a mano lo que hace un programa cuando pide un certificado gratis.",
+  titulo: "Demuestra el control de un dominio",
+  remate: "de un dominio",
+  resumen: "Realiza paso a paso lo que hace un programa al solicitar un certificado automático.",
   minutos: 12,
-  intro: "Las CA gratuitas no hablan con personas: un programa pide el certificado y demuestra que controla la web. El protocolo se llama ACME. La carpeta `web/` es lo que publica `huerto.example`, y `ca.sh` hace de CA.",
+  intro: "En las CA automatizadas no interviene ninguna persona: un programa solicita el certificado y demuestra que controla la web. El protocolo se llama ACME. La carpeta `web/` es lo que publica `huerto.example`, y `ca.sh` hace de CA.",
   archivos: {
     "web/index.html": "<h1>Huerto</h1>\n",
     "huella-de-cuenta.sh": `# La huella de una clave pública P-256 como la calcula ACME (RFC 7638).
@@ -40,7 +40,7 @@ openssl rand -hex 16 > ficha.txt`,
   pasos: [
     {
       titulo: "Crea tu cuenta",
-      texto: "Una cuenta es una pareja de claves. Crea `cuenta.key`, de curva P-256, y dale su huella a la CA en `cuenta-registrada.txt`.",
+      texto: "Una cuenta es una pareja de claves. Crea `cuenta.key`, de curva P-256, y registra su huella en la CA mediante `cuenta-registrada.txt`.",
       orden: "openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out cuenta.key\nbash huella-de-cuenta.sh cuenta.key > cuenta-registrada.txt",
       partes: [["huella-de-cuenta.sh", "resume la clave pública en 43 letras"]],
       async comprueba(m) {
@@ -52,18 +52,18 @@ openssl rand -hex 16 > ficha.txt`,
       },
     },
     {
-      titulo: "Pide el certificado sin demostrar nada",
-      texto: "Crea la clave de la web, `huerto.key`, y su solicitud, `huerto.csr`. Envíala a la CA y mira qué contesta.",
+      titulo: "Solicita el certificado sin demostrar el control",
+      texto: "Crea la clave de la web, `huerto.key`, y su solicitud, `huerto.csr`. Envíala a la CA y lee la respuesta.",
       orden: 'openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout huerto.key -subj "/CN=huerto.example" -out huerto.csr\nbash ca.sh huerto.csr',
       comprueba: async (m) => (/No encuentro http/.test(m.salida) && m.texto("huerto.csr") !== undefined) || undefined,
     },
     {
       titulo: "Publica la respuesta",
-      texto: `La CA te ha dado una ficha, \`ficha.txt\`. Publica en \`${RUTA}/\` un archivo que se llame como la ficha y que contenga la ficha, un punto y la huella de tu cuenta.`,
+      texto: `La CA ha generado una ficha, \`ficha.txt\`. Publica en \`${RUTA}/\` un archivo que se llame como la ficha y que contenga la ficha, un punto y la huella de tu cuenta.`,
       orden: `ficha=$(cat ficha.txt)\nmkdir -p ${RUTA}\necho "$ficha.$(bash huella-de-cuenta.sh cuenta.key)" > ${RUTA}/$ficha`,
       partes: [
-        [".well-known/acme-challenge/", "la carpeta donde miran todas las CA"],
-        ["la huella de la cuenta", "ata la respuesta a ti: otra cuenta no puede aprovecharla"],
+        [".well-known/acme-challenge/", "la carpeta que consultan todas las CA"],
+        ["la huella de la cuenta", "vincula la respuesta a tu cuenta: otra no puede utilizarla"],
       ],
       async comprueba(m) {
         const ficha = m.texto("ficha.txt")!.trim();
@@ -73,14 +73,14 @@ openssl rand -hex 16 > ficha.txt`,
       },
     },
     {
-      titulo: "Vuelve a pedirlo",
+      titulo: "Repite la solicitud",
       texto: "Envía otra vez la solicitud y comprueba el certificado que recibes para `huerto.example`.",
       orden: "bash ca.sh huerto.csr\nopenssl verify -CAfile ca.pem -verify_hostname huerto.example huerto.pem",
-      comprueba: async (m) => (/huerto\.pem: OK/.test(m.salida) || (m.texto("huerto.pem") !== undefined ? "Ya lo tienes. Compruébalo con `openssl verify`." : undefined)),
+      comprueba: async (m) => (/huerto\.pem: OK/.test(m.salida) || (m.texto("huerto.pem") !== undefined ? "El certificado ya está emitido. Compruébalo con `openssl verify`." : undefined)),
     },
     {
-      titulo: "Pide el de otro",
-      texto: "Prueba a pedir uno para `banco.example` con la misma demostración.",
+      titulo: "Solicita el de otro dominio",
+      texto: "Solicita un certificado para `banco.example` con la misma demostración.",
       orden: 'openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout banco.key -subj "/CN=banco.example" -out banco.csr\nbash ca.sh banco.csr',
       comprueba: async (m) => /Solo has demostrado/.test(m.salida) || undefined,
     },
@@ -88,14 +88,14 @@ openssl rand -hex 16 > ficha.txt`,
       titulo: "¿Qué ha comprobado la CA?",
       texto: "Todo ha sido automático y ha tardado un segundo.",
       opciones: [
-        { texto: "Que controlas la web en ese momento, y nada más", bien: true, porque: "No sabe quién eres ni si eres honrado. Una web de estafas puede tener un certificado impecable para su propio dominio: el candado no dice que sea de fiar." },
-        { texto: "Tu identidad", porque: "No te ha pedido ni el nombre. Existen certificados con más comprobaciones, pero el navegador los enseña igual." },
-        { texto: "Que la web no tiene virus", porque: "Solo ha leído un archivo. No ha mirado nada más de la web." },
+        { texto: "Que controlas la web en ese momento, y nada más", bien: true, porque: "No conoce tu identidad ni tus intenciones. Una web fraudulenta puede tener un certificado correcto para su propio dominio: el candado no indica que sea de confianza." },
+        { texto: "Tu identidad", porque: "No ha solicitado ningún dato personal. Existen certificados con más comprobaciones, pero el navegador los muestra de la misma forma." },
+        { texto: "Que la web no tiene virus", porque: "Solo ha leído un archivo. No ha analizado el resto de la web." },
       ],
     },
     {
-      titulo: "Alguien consigue escribir en tu web",
-      texto: "Un intruso puede subir archivos a `web/` durante una hora.",
+      titulo: "Un atacante consigue escribir en tu web",
+      texto: "Un atacante puede subir archivos a `web/` durante una hora.",
       opciones: [
         { texto: "Puede conseguir un certificado de huerto.example con su clave", bien: true, porque: "Publicaría la respuesta de su cuenta. Lo descubrirías vigilando los registros públicos de certificados, y puedes limitar qué CA y qué cuenta pueden emitir con un registro CAA en el DNS." },
         { texto: "Nada: no tiene tu clave de cuenta", porque: "No la necesita. Usaría la suya, y la CA solo mira la web." },

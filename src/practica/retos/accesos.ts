@@ -21,37 +21,37 @@ export const accesos: Reto[] = [
     familia: "accesos",
     tema: "identidad",
     minutos: 10,
-    gancho: "Solo tienes su huella. Y una lista de contraseñas muy vistas.",
-    historia: "Se ha filtrado `usuarios.txt`. Quien hizo la web no guardaba las contraseñas, guardaba su SHA-256, y se quedó tan tranquilo. En `comunes.txt` hay unas cuantas contraseñas de las que usa todo el mundo.",
-    encargo: "Averigua la de Mou.",
+    gancho: "Tienes la huella de su contraseña y una lista de las más utilizadas.",
+    historia: "Se ha filtrado `usuarios.txt`. La web del club no guardaba las contraseñas, sino su SHA-256, y daba por hecho que era suficiente. En `comunes.txt` hay una lista de contraseñas muy utilizadas.",
+    encargo: "Averigua la contraseña de Mou.",
     archivos: { "comunes.txt": `${COMUNES.join("\n")}\n` },
     antes: `for p in florentino:mX9-tapia-Verde-41 mou:tikitaka carla:sobremesa-Nublada-7 hugo:Farola.y.media.22; do
   echo "\${p%%:*}:$(printf %s "\${p#*:}" | sha256sum | cut -d' ' -f1)" >> usuarios.txt
 done`,
     respuesta: { pregunta: "¿Cuál es la contraseña?", buenas: ["tikitaka"] },
     pistas: [
-      "Una huella no se puede deshacer. Pero puedes calcular la de cada candidata y ver si coincide.",
-      "La huella de una palabra se saca con `printf %s futbol | sha256sum`. Con `echo` saldría otra, porque añade un salto de línea.",
-      "Recorre la lista: `for p in $(cat comunes.txt); do … done`, y busca cada huella en `usuarios.txt` con `grep`.",
+      "Una huella no se puede invertir, pero puedes calcular la de cada candidata y comparar el resultado.",
+      "La huella de una palabra se calcula con `printf %s futbol | sha256sum`. Con `echo` el resultado sería distinto, porque añade un salto de línea.",
+      "Recorre la lista con `for p in $(cat comunes.txt); do … done` y busca cada huella en `usuarios.txt` con `grep`.",
     ],
     solucion: `for p in $(cat comunes.txt); do
   h=$(printf %s "$p" | sha256sum | cut -d' ' -f1)
   grep -q "mou:$h" usuarios.txt && echo "Mou usa: $p"
 done`,
     final: [
-      "Tikitaka. Quién lo iba a decir. Has tardado un segundo con 25 candidatas; una tarjeta gráfica prueba miles de millones por segundo.",
-      "SHA-256 va muy rápido, y para guardar contraseñas eso es un problema. Se usa una función lenta, como Argon2, y una sal distinta para cada persona. Y las otras tres siguen a salvo por un motivo más sencillo: no están en ninguna lista.",
+      "La contraseña era «tikitaka». Con 25 candidatas has tardado un segundo; una tarjeta gráfica prueba miles de millones por segundo.",
+      "SHA-256 es demasiado rápido para guardar contraseñas. Lo adecuado es una función lenta, como Argon2, con una sal distinta para cada persona. Las otras tres no se han descubierto porque no figuran en ninguna lista.",
     ],
   },
   {
     id: "quien-mas-tiene-llave",
-    titulo: "¿Quién más tiene llave?",
+    titulo: "Accesos sin revisar",
     dificultad: 2,
     familia: "accesos",
     tema: "identidad",
     minutos: 12,
-    gancho: "En el servidor hay seis claves de SSH. En el equipo sois cuatro.",
-    historia: "`authorized_keys` dice quién puede entrar en el servidor por SSH: una clave pública por línea. En `equipo` está la clave de cada persona que trabaja aquí ahora mismo.",
+    gancho: "En el servidor hay seis claves de SSH, pero en el equipo solo sois cuatro.",
+    historia: "`authorized_keys` determina quién puede acceder al servidor por SSH, con una clave pública por línea. En `equipo` están las claves de las personas que trabajan actualmente en el club.",
     encargo: "Deja en `authorized_keys` solo las claves del equipo.",
     antes: `mkdir equipo
 for p in florentino mou carla sara hugo intruso; do
@@ -70,34 +70,34 @@ rm k.* hugo.pub intruso.pub`,
       const dentro = llaves("authorized_keys");
       const falta = equipo.some((l) => !dentro.includes(l));
       const sobran = dentro.filter((l) => !equipo.includes(l)).length;
-      if (falta) return dentro.length ? "Has dejado fuera a alguien del equipo. Mañana no podrá entrar." : undefined;
-      if (sobran === 1) return /mou@portatil/.test(m.texto("authorized_keys") ?? "") ? "Queda una que no es del equipo. El comentario del final lo escribe cualquiera: fíate de la clave." : "Queda una que no es de nadie del equipo.";
+      if (falta) return dentro.length ? "Has dejado fuera a alguien del equipo, que no podrá acceder." : undefined;
+      if (sobran === 1) return /mou@portatil/.test(m.texto("authorized_keys") ?? "") ? "Queda una que no es del equipo. El comentario del final no se comprueba: compara la clave." : "Queda una que no pertenece al equipo.";
       return !sobran || undefined;
     },
     pistas: [
-      "Compara cada línea con las de `equipo`. `cat authorized_keys` y `cat equipo/*` ya te enseñan casi todo.",
-      "Hugo se fue hace meses y su clave sigue ahí. Pero no es la única que sobra.",
-      "Hay dos claves de Mou y en `equipo` solo hay una. El nombre del final es un comentario, no lo comprueba nadie. Lo que cuenta es la parte larga del medio.",
+      "Compara cada línea con las de `equipo`. Puedes verlas con `cat authorized_keys` y `cat equipo/*`.",
+      "Hugo dejó el club hace meses y su clave sigue activa. No es la única que sobra.",
+      "Hay dos claves de Mou y en `equipo` solo figura una. El nombre del final es un comentario que no se comprueba: lo que identifica a la clave es la parte central.",
     ],
     solucion: `while read -r tipo llave nombre; do
   if cat equipo/*.pub | grep -qF "$llave"; then echo "$tipo $llave $nombre" >> buenas; else echo "sobra: $nombre"; fi
 done < authorized_keys
 mv buenas authorized_keys`,
     final: [
-      "Sobraban dos: la de Hugo, que ya no trabaja aquí, y una que decía ser de Mou. Alguien entró una vez, dejó su clave con un nombre conocido y así puede volver cuando quiera.",
-      "SSH no tiene fechas de caducidad ni listas de anulados. Si nadie repasa este archivo, una clave vale para siempre.",
+      "Sobraban dos claves: la de Hugo, que ya no trabaja en el club, y otra que aparentaba ser de Mou. Un atacante la añadió con un nombre conocido para conservar el acceso.",
+      "Las claves de SSH no caducan ni tienen lista de revocación. Si nadie revisa este archivo, siguen siendo válidas de forma indefinida.",
     ],
   },
   {
     id: "entra-quien-no-debe",
-    titulo: "Entra quien no debe",
+    titulo: "Acceso indebido a la zona de socios",
     dificultad: 2,
     familia: "accesos",
     tema: "uso",
     minutos: 15,
-    gancho: "La zona de socios pide certificado, pero se cuela cualquiera.",
-    historia: "La zona de socios pide a cada persona su certificado. En teoría. En la práctica entra gente sin él, gente con certificados de otra CA y hasta un socio al que se le anuló el mes pasado. La configuración de nginx está en `socios.conf`.",
-    encargo: "Arregla `socios.conf` para que solo entren socios en vigor.",
+    gancho: "La zona de socios exige certificado, pero acceden personas sin autorización.",
+    historia: "La zona de socios debería exigir a cada persona su certificado. Sin embargo, acceden visitantes sin certificado, otros con certificados de una CA ajena y un socio cuyo certificado se revocó el mes pasado. La configuración de nginx está en `socios.conf`.",
+    encargo: "Corrige `socios.conf` para que solo accedan socios con un certificado en vigor.",
     archivos: {
       "socios.conf": `server {
   listen 443 ssl;
@@ -116,39 +116,39 @@ ${raiz("ca-publica", "CA Pública de Prueba")}
 cat ca-socios.pem ca-publica.pem > todas-las-ca.pem
 printf '[ca]\\ncertificate = ca-socios.pem\\nprivate_key = ca-socios.key\\ndatabase = r.txt\\ncrlnumber = n.txt\\ndefault_md = sha256\\ndefault_crl_days = 7\\n' > c.cnf
 printf '' > r.txt; echo 01 > n.txt
-openssl ca -config c.cnf -name ca -gencrl -out anulados.crl
+openssl ca -config c.cnf -name ca -gencrl -out revocados.crl
 rm -f c.cnf r.txt* n.txt* ca-socios.key ca-publica.key`,
     async comprueba(m) {
       const conf = (m.texto("socios.conf") ?? "").replace(/#.*/g, "");
       const pide = (que: string) => new RegExp(`(?:^|[;{\\s])${que}\\s+([^;]+);`).exec(conf)?.[1].trim();
       const [modo, ca, lista] = [pide("ssl_verify_client"), pide("ssl_client_certificate"), pide("ssl_crl")];
       if (modo === "optional" && ca === "todas-las-ca.pem" && !lista) return;
-      if (ca !== "ca-socios.pem") return ca === "todas-las-ca.pem" ? "Todavía aceptas certificados de la CA pública. Ahí cualquiera saca uno." : "En `ssl_client_certificate` tiene que ir la CA de los socios, y solo esa.";
-      if (modo !== "on") return "Con `ssl_verify_client optional`, quien no trae certificado también pasa.";
-      return lista === "anulados.crl" || "Ya solo entran socios, pero también los anulados: nginx no mira la lista si no se la das. Es la opción `ssl_crl`.";
+      if (ca !== "ca-socios.pem") return ca === "todas-las-ca.pem" ? "Todavía aceptas certificados de la CA pública, que cualquiera puede obtener." : "En `ssl_client_certificate` debe figurar únicamente la CA de los socios.";
+      if (modo !== "on") return "Con `ssl_verify_client optional`, quien no presenta certificado también pasa.";
+      return lista === "revocados.crl" || "Ya solo acceden socios, pero también los revocados: nginx no consulta la lista si no se indica. Es la opción `ssl_crl`.";
     },
     pistas: [
-      "Son tres problemas distintos, uno por cada tipo de intruso. Ve uno a uno.",
-      "`optional` pide el certificado, pero si no lo traes te deja seguir. Y `todas-las-ca.pem` lleva dos CA dentro.",
-      "Pon `ssl_verify_client on`, deja solo `ca-socios.pem` en `ssl_client_certificate` y añade `ssl_crl anulados.crl;`.",
+      "Hay tres problemas, uno por cada tipo de acceso indebido. Analízalos por separado.",
+      "`optional` solicita el certificado, pero permite continuar sin él. Además, `todas-las-ca.pem` contiene dos CA.",
+      "Configura `ssl_verify_client on`, deja solo `ca-socios.pem` en `ssl_client_certificate` y añade `ssl_crl revocados.crl;`.",
     ],
-    solucion: `sed -i 's/todas-las-ca.pem/ca-socios.pem/; s/optional;/on;\\n  ssl_crl                anulados.crl;/' socios.conf
+    solucion: `sed -i 's/todas-las-ca.pem/ca-socios.pem/; s/optional;/on;\\n  ssl_crl                revocados.crl;/' socios.conf
 cat socios.conf`,
     final: [
-      "Tres agujeros en dos líneas. El de la CA pública es el más traicionero: el certificado es auténtico y la comprobación sale bien, solo que no dice que esa persona sea socia.",
-      "Quien decide a quién dejar entrar tiene que mirar de quién se fía, si es obligatorio y si sigue en vigor. Si falta una de las tres, hay hueco.",
+      "Había tres fallos en dos líneas. El de la CA pública es el más difícil de detectar: el certificado es auténtico y la comprobación es correcta, pero no acredita que esa persona sea socia.",
+      "Un servicio con certificados de cliente debe definir en qué CA confía, si el certificado es obligatorio y cómo comprueba que sigue en vigor. Si falta una de las tres condiciones, el control es insuficiente.",
     ],
   },
   {
     id: "un-ticket-que-vale-para-todo",
-    titulo: "Un ticket que vale para todo",
+    titulo: "El ticket falsificado",
     dificultad: 3,
     familia: "accesos",
     tema: "identidad",
     minutos: 18,
-    gancho: "Alguien entra en cualquier servicio y nunca ha escrito la contraseña.",
-    historia: "Un KDC de juguete sella sus tickets con HMAC y la clave `krbtgt.hex`. En `tickets` están los que se han usado hoy, con el sello en la última línea, y en `emitidos.log`, los que el KDC recuerda haber dado. Alguien ha robado la clave y se fabrica los suyos.",
-    encargo: "Encuentra el ticket hecho con la clave robada.",
+    gancho: "Alguien accede a los servicios sin haber introducido nunca una contraseña.",
+    historia: "Un KDC simplificado sella sus tickets con HMAC y la clave `krbtgt.hex`. En `tickets` están los utilizados hoy, con el sello en la última línea, y en `emitidos.log`, los que constan como emitidos. Un atacante ha robado la clave y fabrica sus propios tickets.",
+    encargo: "Localiza el ticket creado con la clave robada.",
     archivos: { "LEEME.txt": "El sello de cada ticket es el HMAC-SHA256 de sus cuatro primeras líneas:\n\n  head -n 4 tickets/T-101.txt > t\n  openssl mac -digest SHA256 -macopt hexkey:$(cat krbtgt.hex) -in t HMAC\n" },
     antes: `mkdir tickets
 openssl rand -hex 32 > krbtgt.hex
@@ -164,21 +164,21 @@ sella T-108 sara "hoy 09:26" "hoy 19:26" $K
 echo "09:20 T-107 administrador" >> emitidos.log`,
     respuesta: { pregunta: "¿Qué ticket es?", buenas: ["T-108", "T108", "108", "tickets/T-108.txt"] },
     pistas: [
-      "Un ticket fabricado con la clave robada tiene el sello bien. Lo que no puede tener es una línea en `emitidos.log`.",
-      "Hay dos que no aparecen en el registro. Uno tiene además el sello mal, así que ese no lo hizo quien tiene la clave.",
-      "Sigue `LEEME.txt` para calcular el sello de los que no están en `emitidos.log` y compáralo con su última línea.",
+      "Un ticket fabricado con la clave robada tiene un sello correcto, pero no puede constar en `emitidos.log`.",
+      "Hay dos que no figuran en el registro. Uno de ellos tiene además un sello incorrecto, así que no lo creó quien tiene la clave.",
+      "Sigue las instrucciones de `LEEME.txt` para calcular el sello de los que no están en `emitidos.log` y compáralo con su última línea.",
     ],
     solucion: `for t in tickets/*.txt; do
   n=$(basename $t .txt)
   head -n 4 $t > t
   sello=$(openssl mac -digest SHA256 -macopt hexkey:$(cat krbtgt.hex) -in t HMAC)
-  grep -q "$sello" $t && s=bueno || s=malo
-  grep -q "$n" emitidos.log && r=apuntado || r="sin apuntar"
+  grep -q "$sello" $t && s=correcto || s=incorrecto
+  grep -q "$n" emitidos.log && r=registrado || r="sin registrar"
   echo "$n: sello $s, $r"
 done`,
     final: [
-      "El T-108. Su sello es perfecto y el KDC no recuerda haberlo dado. En Kerberos de verdad esto se llama «golden ticket»: con la clave de `krbtgt` te haces un ticket a nombre de quien quieras y ningún servicio nota la diferencia.",
-      "Cambiar la contraseña de Sara no arregla nada, porque nadie la ha usado. Hay que cambiar la clave de `krbtgt`, y dos veces, porque el KDC acepta también la anterior.",
+      "Es el T-108. Su sello es correcto, pero no consta que el KDC lo haya emitido. En Kerberos este ataque se conoce como «golden ticket»: con la clave de `krbtgt` se puede crear un ticket a nombre de cualquier usuario y los servicios no lo distinguen de uno auténtico.",
+      "Cambiar la contraseña de Sara no lo soluciona, porque no se ha utilizado. Hay que cambiar la clave de `krbtgt`, y hacerlo dos veces, porque el KDC acepta también la anterior.",
     ],
   },
 ];

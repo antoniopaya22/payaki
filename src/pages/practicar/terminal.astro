@@ -4,12 +4,12 @@ import Base from "../../layouts/Base.astro";
 import { ruta } from "../../lib/rutas";
 ---
 
-<Base ancha titulo="Terminal" descripcion="Una terminal con bash y OpenSSL dentro del navegador, para probar lo que quieras.">
+<Base ancha titulo="Terminal" descripcion="Una terminal con bash y OpenSSL dentro del navegador, para hacer tus propias pruebas.">
   <div class="mx-auto max-w-(--ancho) px-5 pt-6 pb-20 md:px-8 md:pt-10">
     <p class="font-medium text-suave"><a class="enlace" href={ruta("herramientas/")}>Herramientas</a></p>
-    <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]">Una terminal <em>para ti</em></h1>
-    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
-      Sin pasos ni correcciones. Tus archivos se guardan en este navegador; no pegues aquí claves de verdad.
+    <h1 class="mt-2 letra-titulo">Terminal <em>libre</em></h1>
+    <p class="mt-4 mb-8 max-w-3xl letra-entrada text-suave">
+      Bash y OpenSSL, sin pasos ni correcciones. Los archivos se guardan en este navegador. No uses aquí claves reales.
     </p>
     <Terminal class="h-[max(26rem,calc(100dvh-22rem))]" />
   </div>

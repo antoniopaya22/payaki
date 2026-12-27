@@ -1,7 +1,7 @@
 ---
-titulo: La vida de una clave
+titulo: Ciclo de vida de una clave
 remate: de una clave
-resumen: Nace, se reparte, se guarda, se cambia y se destruye. Y se puede fastidiar en cualquier momento.
+resumen: Generación, distribución, custodia, renovación y destrucción. Cada fase tiene sus propios riesgos.
 orden: 10
 tema: algoritmos
 practicas: [cuando-termina-una-clave, adivina-una-clave, cambia-la-clave-maestra]
@@ -12,82 +12,84 @@ import ClaveEncerrada from "../../components/ClaveEncerrada.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Llevamos un rato hablando de algoritmos. Vale, ¿y qué hacemos con las claves? Porque casi ningún
-desastre empieza rompiendo las matemáticas. Empieza con una clave pegada en un chat.
+La mayoría de los incidentes no se deben a un fallo de los algoritmos, sino a una gestión incorrecta
+de las claves: una clave publicada en un repositorio, enviada por mensajería o generada sin
+suficiente aleatoriedad.
 
 <Escalones pasos={[
-  ["Nace", "Con azar de verdad y en el equipo donde se va a usar."],
-  ["Se reparte", "La pública, acompañada de una prueba de quién es. La privada, mejor que no viaje."],
-  ["Se guarda y se usa", "Cifrada, con pocos accesos y sabiendo quién la ha usado."],
-  ["Termina", "Se cambia por otra, se anula si la han robado y se destruye cuando sobra."],
+  ["Generación", "Con un generador aleatorio de calidad y en el equipo donde se va a utilizar."],
+  ["Distribución", "La clave pública, acompañada de una prueba de su titularidad. La privada, si es posible, no se transmite."],
+  ["Custodia y uso", "Cifrada, con acceso restringido y con registro de cada utilización."],
+  ["Fin de la vida útil", "Se sustituye por otra, se revoca su certificado si se ha visto comprometida y se destruye cuando ya no se necesita."],
 ]} />
 
-## Que nazca bien
+## Generación
 
-Entre 2006 y 2008, un cambio en Debian dejó a OpenSSL casi sin azar. Las claves parecían normales y
-tenían su tamaño correcto. Solo que había 32 768 posibles de cada tipo. Las generas todas y vas
-probando.
+Entre 2006 y 2008, una modificación en Debian dejó a OpenSSL casi sin aleatoriedad. Las claves tenían
+el tamaño correcto y aparentaban ser normales, pero solo existían 32 768 posibles de cada tipo. Un
+atacante podía generarlas todas y compararlas.
 
-Con un PIN de cuatro cifras hay 10 000 posibilidades y no pasa nada, porque a la tercera se bloquea.
-Aquí no hay nadie que bloquee. El atacante tiene tu clave pública, se va a su casa y prueba lo que
-quiera. Lo único que lo frena es que haya demasiadas.
+Un PIN de cuatro cifras tiene solo 10 000 combinaciones y es aceptable porque el sistema se bloquea
+tras varios intentos. Con una clave no existe ese límite: el atacante dispone de la clave pública y
+puede probar en su propio equipo sin restricciones. La única protección es que el número de claves
+posibles sea inabarcable.
 
-Así que usa el generador del sistema, siempre. Y ojo con los aparatos recién encendidos y las
-máquinas virtuales clonadas, que a veces arrancan con el mismo azar.
+Utiliza siempre el generador del sistema operativo, y presta especial atención a los dispositivos
+recién encendidos y a las máquinas virtuales clonadas, que pueden arrancar en el mismo estado.
 
-## Dónde la guardo
+## Custodia
 
-La clave pasa casi toda su vida guardada. O sea, que es donde más tiempo está expuesta.
+Una clave permanece almacenada la mayor parte de su vida, y es entonces cuando está más expuesta. El
+nivel de protección depende del uso:
 
-Para tu portátil o para hacer pruebas, un archivo con contraseña está bien. Para una aplicación, un
-gestor de claves en la nube: controlas quién la usa, queda registrado y se cambia sola. Y para las
-claves que no se pueden perder, como la de una CA, está el HSM. Es una caja que crea la clave dentro
-y la usa dentro. Le das algo para firmar y te devuelve la firma. La clave no te la enseña.
+- **Equipo personal o pruebas:** un archivo protegido con contraseña.
+- **Aplicaciones:** un servicio de gestión de claves, que controla y registra el acceso y permite
+  automatizar la renovación.
+- **Claves críticas, como la de una CA:** un módulo de seguridad hardware (HSM). La clave se genera y
+  se utiliza en su interior, de modo que las aplicaciones solicitan firmas pero no acceden a la
+  clave.
 
-Tu navegador sabe hacer algo parecido, en pequeño. Intenta sacar la clave:
+El navegador ofrece una versión reducida de este mecanismo. Intenta extraer la clave:
 
 <ClaveEncerrada />
 
-<Aviso titulo="No se la llevan, pero la usan">
-  Quien consiga permiso para pedirle firmas al HSM tendrá firmas, aunque no vea la clave en su vida.
-  Protege también a quién dejas pedir. Y ten una copia: si solo hay un HSM y se estropea, se acabó.
-  Por eso muchos dejan sacar la clave cifrada, para meterla en otro.
+<Aviso titulo="Limitaciones de un HSM">
+  Un HSM impide copiar la clave, pero no que alguien con acceso solicite firmas indebidas. Es
+  necesario controlar quién puede utilizarlo. También hay que prever una copia de seguridad: muchos
+  modelos permiten exportar la clave cifrada para importarla en otro equipo.
 </Aviso>
 
-## La llave de la caja de las llaves
+## Claves que protegen otras claves
 
-Piensa en las llaves de un edificio. En vez de vigilar cien llaves sueltas, las metes en una caja
-fuerte y vigilas la llave de la caja. Con las claves se hace igual: cada archivo tiene la suya, y
-una **clave maestra** las cifra todas.
+En lugar de custodiar muchas claves por separado, es habitual cifrar cada archivo con una clave propia
+y proteger todas esas claves con una **clave maestra**. Es comparable a guardar las llaves de un
+edificio en una caja fuerte.
 
-¿Qué ganas? El día que haya que cambiar la maestra no tienes que volver a cifrar un millón de
-archivos. Solo sus claves, que no ocupan nada. ¿Y qué pierdes? Que ahora hay una clave muy golosa y
-todo el mundo va a ir a por ella.
+La ventaja es que, al renovar la clave maestra, solo hay que volver a cifrar las claves de los
+archivos y no su contenido. El inconveniente es que la clave maestra se convierte en el principal
+objetivo de un ataque.
 
-## Cada cuánto se cambia
+## Periodicidad de la renovación
 
-Es como el aceite del coche: no esperas a que se rompa el motor. Cuanto más se usa y más expuesta
-está, antes toca.
+La frecuencia depende del uso y de la exposición. La clave de un servidor web, conectado de forma
+permanente, debería renovarse en semanas o meses, y de forma automática. La de una CA intermedia, cada
+pocos años. La de una CA raíz puede durar veinte, porque permanece desconectada, se usa en contadas
+ocasiones y sustituirla obliga a actualizar todos los equipos que confían en ella.
 
-La de un servidor web está conectada a internet todo el día, así que semanas o meses, y que se
-cambie sola. La de una CA intermedia, unos pocos años. La de una raíz puede durar veinte. ¿Porque es
-más importante? Al contrario, cuanto más daño haga perderla, más cuidado. Dura tanto porque está
-apagada en una caja fuerte y sale una vez al año, y porque cambiarla obliga a tocar los equipos de
-todo el mundo.
+Al renovar una clave, pon en servicio la nueva antes de retirar la anterior. La renovación no protege
+la información que ya se haya obtenido con la clave antigua.
 
-Cuando la cambies, primero pon a funcionar la nueva y después retira la vieja. Y no esperes
-milagros: lo que ya se copió con la vieja, copiado está.
+## Pérdida y robo
 
-## No es lo mismo perderla que que te la roben
+Si se **pierde** una clave, su titular no puede utilizarla, pero tampoco nadie más. Si la clave es
+**robada**, otra persona puede suplantar al titular. En ese caso hay que generar una clave nueva,
+revocar el certificado y revisar qué se ha firmado con la anterior.
 
-Si la pierdes, el problema es tuyo. No puedes abrir tus archivos, pero nadie más puede. Si te la
-roban, el problema es de todos, porque hay alguien que puede hacerse pasar por ti. Toca crear otra,
-anular el certificado y repasar qué ha firmado.
+Conviene tener copia de seguridad de las claves de cifrado, porque su pérdida impide recuperar los
+datos. No conviene en el caso de las claves de firma: si existen dos copias, ya no se puede afirmar
+que solo el titular pudo firmar.
 
-De las claves de cifrar conviene tener copia, o un día pierdes los datos. De las de firmar, no. En
-cuanto hay dos copias ya no puedes decir «esto solo lo pude firmar yo».
-
-<Pregunta texto="Roban la clave de un servidor. Renuevas el certificado, y para no tocar la configuración usas la misma clave. ¿Arreglado?">
-  Qué va. El certificado es nuevo, pero el ladrón tiene la clave que va con él. Hay que crear otra
-  clave, pedir el certificado con esa y anular el anterior.
+<Pregunta texto="Roban la clave de un servidor. Se renueva el certificado, pero se reutiliza la misma clave para no modificar la configuración. ¿Queda resuelto el problema?">
+  No. El certificado es nuevo, pero el atacante conserva la clave privada que le corresponde. Hay que
+  generar otra clave, solicitar un certificado con ella y revocar el anterior.
 </Pregunta>

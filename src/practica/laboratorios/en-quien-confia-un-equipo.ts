@@ -9,11 +9,11 @@ const nombreDe = (archivo: string) => `$(openssl x509 -in ${archivo} -noout -has
 
 export const enQuienConfiaUnEquipo: Laboratorio = {
   id: "en-quien-confia-un-equipo",
-  titulo: "Decide en quién confía un equipo",
-  remate: "un equipo",
-  resumen: "Instala una raíz, retira otra y ponle límites a lo que pueden firmar.",
+  titulo: "Gestiona un almacén de confianza",
+  remate: "de confianza",
+  resumen: "Instala una raíz, retira otra y limita los nombres para los que pueden emitir.",
   minutos: 15,
-  intro: "Una mina tiene su propia CA. La carpeta `equipo/` es el almacén de confianza de un ordenador: solo tiene la raíz de 2016, `vieja.pem`. Hay que pasarse a `nueva.pem`.",
+  intro: "Una mina tiene su propia CA. La carpeta `equipo/` es el almacén de confianza de un ordenador: solo tiene la raíz de 2016, `vieja.pem`. Hay que sustituirla por `nueva.pem`.",
   antes: `mkdir equipo
 ${raiz("vieja", "Raíz 2016")}
 ${claveEC("nueva.key", "P-384")}
@@ -30,7 +30,7 @@ openssl x509 -in nueva.pem -noout -fingerprint -sha256 > cartel.txt
 rm e.csr e.ext h.key h.csr h.ext *.key`,
   pasos: [
     {
-      titulo: "Entra en la intranet",
+      titulo: "Comprueba la intranet",
       texto: "Comprueba `intranet.pem` con lo que hay en `equipo/`. La web envía también `emisora.pem`.",
       orden: `${verifica} -untrusted emisora.pem intranet.pem`,
       partes: [
@@ -47,17 +47,17 @@ rm e.csr e.ext h.key h.csr h.ext *.key`,
       comprueba: async (m) => (/nueva\.pem/.test(m.orden) && /Fingerprint=/i.test(m.salida)) || undefined,
     },
     {
-      titulo: "¿Por qué no fiarse de la firma?",
+      titulo: "¿Por qué no confiar en la firma?",
       texto: "`nueva.pem` lleva una firma correcta.",
       opciones: [
-        { texto: "Porque una raíz se firma a sí misma: cualquiera puede hacer una igual", bien: true, porque: "Con el mismo nombre y su firma correcta. Lo único que la distingue es que la huella coincida con la que has recibido por otro camino." },
-        { texto: "Porque la firma puede haber caducado", porque: "Aunque esté en plazo, no dice quién la ha hecho." },
+        { texto: "Porque una raíz se firma a sí misma: cualquiera puede hacer una igual", bien: true, porque: "Tendría el mismo nombre y una firma correcta. Lo que distingue a la auténtica es que su huella coincide con la recibida por otro canal." },
+        { texto: "Porque la firma puede haber caducado", porque: "Aunque esté en vigor, no indica quién la ha creado." },
         { texto: "Porque el correo cifra los archivos adjuntos", porque: "No los cifra, y aunque lo hiciera, el problema es saber de quién viene." },
       ],
     },
     {
       titulo: "Instala la raíz nueva",
-      texto: "Cópiala en `equipo/` con el nombre que espera OpenSSL y vuelve a entrar en la intranet.",
+      texto: "Cópiala en `equipo/` con el nombre que espera OpenSSL y comprueba de nuevo la intranet.",
       orden: `cp nueva.pem equipo/${nombreDe("nueva.pem")}\n${verifica} -untrusted emisora.pem intranet.pem`,
       partes: [["x509 -hash", "un número que sale del titular. Así encuentra la raíz sin abrir todos los archivos"]],
       async comprueba(m) {
@@ -67,8 +67,8 @@ rm e.csr e.ext h.key h.csr h.ext *.key`,
       },
     },
     {
-      titulo: "Abusa de la emisora",
-      texto: "Alguien de dentro ha firmado un certificado para `www.banco.example`: `banco.pem`, con la emisora nueva. Comprueba si el equipo lo acepta.",
+      titulo: "Analiza un uso indebido de la emisora",
+      texto: "Un empleado ha firmado un certificado para `www.banco.example`: `banco.pem`, con la emisora nueva. Comprueba si el equipo lo acepta.",
       orden: `${verifica} -untrusted emisora.pem banco.pem`,
       comprueba: async (m) => /error 47 at/.test(m.salida) || undefined,
     },
@@ -80,11 +80,11 @@ rm e.csr e.ext h.key h.csr h.ext *.key`,
     },
     {
       titulo: "¿Qué tiene la nueva que no tenga la vieja?",
-      texto: "Mira la nueva con `openssl x509 -in nueva.pem -noout -ext nameConstraints` si quieres una pista.",
+      texto: "Puedes examinar la nueva con `openssl x509 -in nueva.pem -noout -ext nameConstraints`.",
       opciones: [
-        { texto: "Un límite: solo vale para nombres de mina.example", bien: true, porque: "Se llama restricción de nombres. Sin ella, quien controle una raíz instalada puede hacerse pasar por cualquier web ante ese equipo." },
+        { texto: "Un límite: solo es válida para nombres de mina.example", bien: true, porque: "Se llama restricción de nombres. Sin ella, quien controle una raíz instalada puede hacerse pasar por cualquier web ante ese equipo." },
         { texto: "Una clave más larga", porque: "Las dos son de la misma curva. El tamaño no decide para qué webs vale." },
-        { texto: "Una fecha de caducidad más corta", porque: "Las dos duran lo mismo. Si solo cambiara eso, el banco falso habría pasado." },
+        { texto: "Una fecha de caducidad más corta", porque: "Las dos duran lo mismo. Si esa fuera la única diferencia, el certificado del banco se habría aceptado." },
       ],
     },
     {

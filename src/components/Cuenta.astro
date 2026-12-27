@@ -11,12 +11,12 @@ const { id } = Astro.props;
 
 <cuenta-pki data-cuenta={id} class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-8">
   <noscript><p>Los casos se crean en tu navegador, así que este ejercicio necesita JavaScript.</p></noscript>
-  <p data-planteamiento class="font-titulo text-xl leading-snug font-bold tracking-[-0.02em] sm:text-2xl"></p>
+  <p data-planteamiento class="letra-figura"></p>
   <ol data-apartados class="mt-6 grid gap-6"></ol>
   <div data-fin hidden class="mt-7 rounded-2xl bg-claro p-5">
     <p data-moraleja></p>
   </div>
-  <button type="button" data-otra class="boton mt-7">Otros números</button>
+  <button type="button" data-otra class="boton boton-figura mt-7">Practicar con otros números</button>
 
   <template data-molde>
     <li>
@@ -27,7 +27,7 @@ const { id } = Astro.props;
           <button class="boton boton-2 bg-relleno! hover:bg-claro!">Comprobar</button>
           <span data-bien hidden><Estado tipo="valido" class="size-7" /></span>
           <span data-mal hidden><Estado tipo="invalido" class="size-7" /></span>
-          <button type="button" data-ver class="enlace rounded-md px-1.5 py-2">Ver cómo se hace</button>
+          <button type="button" data-ver class="enlace rounded-md px-1.5 py-2">Ver la explicación</button>
         </div>
         <p role="status" class="sr-only"></p>
         <p data-como hidden class="mt-3 rounded-2xl bg-relleno px-4 py-3 break-words"></p>
@@ -89,14 +89,14 @@ const { id } = Astro.props;
             const correcto = acierta(apartado, campo.value);
             bien.hidden = !correcto;
             mal.hidden = correcto;
-            estado.textContent = correcto ? "Correcto" : "No es ese número";
+            estado.textContent = correcto ? "Correcto" : "El resultado no es correcto";
             if (!correcto) return campo.select();
             resuelve();
             (this.lista.querySelectorAll("input")[i + 1] ?? this.querySelector<HTMLElement>("[data-otra]")!).focus();
           });
           ver.addEventListener("click", () => {
             como.hidden = !como.hidden;
-            ver.textContent = como.hidden ? "Ver cómo se hace" : "Ocultar";
+            ver.textContent = como.hidden ? "Ver la explicación" : "Ocultar";
             if (resueltos.has(i)) return;
             ayudas++;
             resuelve();

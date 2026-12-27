@@ -1,7 +1,7 @@
 ---
-titulo: Cuando también se identifica el cliente
-remate: el cliente
-resumen: TLS en los dos sentidos. Y por qué saber quién eres no es dejarte entrar.
+titulo: Autenticación mutua con TLS
+remate: con TLS
+resumen: En mTLS también se identifica el cliente. Autenticar no equivale a autorizar.
 orden: 19
 tema: uso
 practicas: [deja-entrar-a-quien-toca]
@@ -11,75 +11,77 @@ import Aviso from "../../components/Aviso.astro";
 import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Cuando entras en una web normal, la que enseña el certificado es ella. Tú no enseñas nada. Te
-identificas luego, con tu contraseña.
-
-En **mTLS** lo enseñan los dos. Fíjate en que hay dos preguntas al final, y no son la misma:
+En una conexión web habitual solo el servidor presenta un certificado; el usuario se identifica
+después, normalmente con una contraseña. En **mTLS** presentan certificado las dos partes:
 
 <Conversacion
-  titulo="Lo que se añade a TLS"
+  titulo="Mensajes que añade mTLS"
   quienes={["Cliente", "Servidor"]}
   mensajes={[
-    { de: 1, a: 0, nombre: "CertificateRequest", texto: "Además de identificarse, pide un certificado al cliente.", cifrado: true },
-    { de: 0, a: 1, nombre: "Certificate", texto: "El del cliente. En TLS 1.3 va cifrado, así que nadie más ve quién se conecta.", cifrado: true },
-    { de: 0, a: 1, nombre: "CertificateVerify", texto: "Firma la conversación con su clave privada. Copiar el certificado no basta.", cifrado: true },
-    { de: 1, a: 1, nombre: "¿Es de los míos?", texto: "Comprueba la cadena contra la CA que ha elegido para clientes, las fechas y el uso `clientAuth`." },
-    { de: 1, a: 1, nombre: "¿Puede hacer esto?", texto: "Mira el nombre y consulta sus permisos. Es un paso aparte, y es de la aplicación." },
+    { de: 1, a: 0, nombre: "CertificateRequest", texto: "Además de identificarse, el servidor solicita un certificado al cliente.", cifrado: true },
+    { de: 0, a: 1, nombre: "Certificate", texto: "El del cliente. En TLS 1.3 se envía cifrado, de modo que un tercero no puede saber quién se conecta.", cifrado: true },
+    { de: 0, a: 1, nombre: "CertificateVerify", texto: "Firma la negociación con su clave privada. Copiar el certificado no es suficiente.", cifrado: true },
+    { de: 1, a: 1, nombre: "Autenticación", texto: "Comprueba la cadena con la CA designada para clientes, las fechas y el uso `clientAuth`." },
+    { de: 1, a: 1, nombre: "Autorización", texto: "Consulta qué permisos tiene ese cliente. Es un paso independiente y corresponde a la aplicación." },
   ]}
 />
 
-La primera la contesta la criptografía. La segunda, tu aplicación, y es la que se olvida. Que el
-certificado de Mou sea auténtico no quiere decir que Mou pueda ver las nóminas.
+Los dos últimos pasos responden a preguntas diferentes. La criptografía acredita la identidad del
+cliente; la aplicación decide a qué puede acceder. Que el certificado de una empleada sea auténtico no
+implica que esté autorizada a consultar las nóminas.
 
-## ¿Cuándo merece la pena?
+## Cuándo es adecuado
 
-Cuando los clientes son pocos y los conoces. Servicios internos que se llaman entre ellos, un
-proveedor que manda pedidos a tu API, los portátiles que entran por la VPN. No hay contraseña que
-filtrar, y al que se va le quitas el certificado.
+mTLS resulta útil cuando los clientes son conocidos y su número es limitado: servicios internos,
+proveedores que acceden a una API o equipos que se conectan por VPN. Elimina las contraseñas
+compartidas y permite retirar el acceso de forma individual.
 
-En una tienda abierta al público, ni lo intentes. No vas a repartir certificados a desconocidos.
+No es adecuado para una web abierta al público, porque no es viable distribuir certificados a personas
+desconocidas.
 
-Y piensa en el trabajo que te llevas. Hay que emitirlos, renovarlos y retirarlos cuando alguien se
-marcha. Si eso no lo tienes resuelto, al año tendrás certificados de gente que ya no trabaja ahí.
+También exige una gestión continua. Hay que emitir, renovar y revocar los certificados. Sin un
+procedimiento definido, seguirán activos los de personas que ya no pertenecen a la organización.
 
-<Aviso titulo="Para los clientes, tu propia CA">
-  Si aceptas los de una CA pública, aceptas a cualquiera que tenga uno, y sacar uno es gratis.
-  Además, las CA públicas están quitando el uso `clientAuth` de los certificados de web.
+<Aviso titulo="Utiliza una CA propia para los clientes">
+  Si se aceptan certificados de una CA pública, podrá autenticarse cualquiera que tenga uno. Además,
+  las CA públicas están retirando el uso `clientAuth` de los certificados de web.
 </Aviso>
 
-## Hasta dónde llega el cifrado
+## Dónde termina el cifrado
 
-Delante de una aplicación suele haber un balanceador, y ahí hay que decidir. Puede **terminar el
-cifrado** y seguir en claro hacia dentro: es lo más cómodo, y quien se cuele en tu red lo lee todo.
-Puede terminarlo y **volver a cifrar**. O puede dejarlo **pasar** tal cual hasta la aplicación, y
-entonces no lee nada, pero tampoco puede repartir según lo que se pide.
+Cuando hay un balanceador delante de la aplicación, existen tres configuraciones:
 
-El certificado vive donde termina el cifrado. Si usas mTLS y termina en el balanceador, es él quien
-comprueba al cliente. En nginx son `ssl_verify_client on` y `ssl_crl`. Sin la segunda, los anulados
-entran como si nada.
+- **Terminación.** El balanceador descifra y reenvía los datos sin cifrar. Es la más sencilla, pero
+  expone el tráfico en la red interna.
+- **Terminación y nuevo cifrado.** Descifra y vuelve a cifrar hacia la aplicación.
+- **Paso directo.** Reenvía el tráfico sin descifrarlo. No puede distribuirlo según su contenido.
 
-Luego el balanceador le cuenta a la aplicación quién es, en una cabecera. ¿Y si alguien llega a la
-aplicación por otro lado y escribe esa cabecera a mano? Pues es quien él diga. Asegúrate de que no
-hay otro lado.
+El certificado se instala donde termina el cifrado. Si mTLS termina en el balanceador, es este quien
+comprueba al cliente. En nginx se configura con `ssl_verify_client on` y `ssl_crl`; sin la segunda
+directiva se aceptarían certificados revocados.
 
-## Hazlo en tu equipo
+El balanceador suele comunicar la identidad a la aplicación mediante una cabecera HTTP. Si alguien
+puede acceder a la aplicación sin pasar por él, podrá falsificar esa cabecera. Hay que impedir ese
+acceso directo.
 
-Con los archivos del laboratorio. En una ventana, el servidor:
+## Practícalo en tu equipo
+
+Utiliza los archivos del laboratorio. En una terminal, inicia el servidor:
 
 ```bash
 openssl s_server -accept 8443 -cert servidor.pem -key servidor.key -CAfile ca-clientes.pem -Verify 1 -verify_return_error
 ```
 
-Y en otra, el cliente:
+En otra, conecta el cliente:
 
 ```bash
 openssl s_client -connect localhost:8443 -CAfile ca.pem -cert cliente.pem -key cliente.key
 ```
 
-La `-Verify` con mayúscula exige el certificado. Con minúscula lo pide, y si no lo traes te deja
-pasar igual. Una letra.
+La opción `-Verify`, con mayúscula, exige el certificado del cliente. Con minúscula lo solicita, pero
+permite continuar si no se presenta.
 
-<Pregunta texto="El cliente ve «Verify return code: 0 (ok)». ¿Han aceptado su certificado?">
-  Ese mensaje habla del otro, del certificado del servidor, que es el que comprueba el cliente. Para
-  saber si han aceptado el tuyo mira qué responde el servidor, o su registro.
+<Pregunta texto="El cliente muestra «Verify return code: 0 (ok)». ¿Significa que el servidor ha aceptado su certificado?">
+  No. Ese mensaje se refiere al certificado del servidor, que es el que comprueba el cliente. Para
+  saber si se ha aceptado el del cliente hay que consultar la respuesta o el registro del servidor.
 </Pregunta>

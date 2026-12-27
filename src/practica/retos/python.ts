@@ -14,9 +14,9 @@ const programas: DePython[] = [
     familia: "cifrado",
     tema: "mensaje",
     minutos: 10,
-    gancho: "Va cifrado con AES-GCM, y el rival lo está leyendo.",
-    historia: "El club manda cada día el parte médico cifrado con AES-GCM y una clave de 256 bits. Ejecuta el programa: al final hay un espía que no tiene la clave y aun así lee el del martes.",
-    encargo: "Arregla `cifra` para que el espía no saque nada. `descifra` tiene que seguir funcionando.",
+    gancho: "Está cifrado con AES-GCM y, aun así, el rival consigue leerlo.",
+    historia: "El club envía cada día el parte médico cifrado con AES-GCM y una clave de 256 bits. Ejecuta el programa: al final, un espía que no tiene la clave descifra el parte del martes.",
+    encargo: "Corrige `cifra` para que el espía no obtenga ninguna información. `descifra` debe seguir funcionando.",
     python: {
       codigo: `# Los partes médicos salen cifrados del club. El rival los intercepta.
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -36,8 +36,8 @@ def descifra(datos):
 lunes = cifra("El 9 juega.")
 martes = cifra("El 9 no va.")
 
-# El lunes jugó el 9, así que el espía se imagina qué decía ese parte.
-# Con eso y los dos mensajes cifrados le sobra:
+# El lunes jugó el 9, así que el espía puede deducir qué decía ese parte.
+# Con ese dato y los dos mensajes cifrados es suficiente:
 sabe = b"El 9 juega."
 espia = bytes(a ^ b ^ c for a, b, c in zip(lunes[12:], martes[12:], sabe))
 print("El martes el espía lee:", espia)
@@ -59,7 +59,7 @@ def prueba(p):
             p.descifra(uno[:i] + bytes([uno[i] ^ 1]) + uno[i + 1:])
         except Exception:
             continue
-        raise AssertionError("He cambiado un byte del mensaje cifrado y \`descifra\` no se ha quejado. Con GCM sí se quejaba: no lo pierdas.")
+        raise AssertionError("He cambiado un byte del mensaje cifrado y \`descifra\` no lo ha detectado. GCM sí lo detectaba: hay que conservar esa protección.")
 `,
     },
     cambios: [
@@ -68,25 +68,25 @@ def prueba(p):
       ["    return NONCE + AESGCM(CLAVE).encrypt(NONCE, texto.encode(), None)", "    nonce = os.urandom(12)\n    return nonce + AESGCM(CLAVE).encrypt(nonce, texto.encode(), None)"],
     ],
     pistas: [
-      "La clave está bien. Mira qué más entra en `encrypt` y cuántas veces cambia.",
-      "*Nonce* viene de «number used once»: un número que se usa una vez. Aquí se usa todos los días el mismo.",
-      "`os.urandom(12)` te da doce bytes al azar. Pídelos dentro de `cifra`, no arriba del todo.",
+      "La clave es correcta. Comprueba qué otros datos recibe `encrypt` y con qué frecuencia cambian.",
+      "*Nonce* procede de «number used once»: un número que se utiliza una sola vez. En este programa es siempre el mismo.",
+      "`os.urandom(12)` genera doce bytes aleatorios. Llámalo dentro de `cifra`, no al principio del programa.",
     ],
     final: [
-      "GCM fabrica una ristra de bytes con la clave y el nonce, y la mezcla con el mensaje. Si repites los dos, sale la misma ristra. Juntas los dos mensajes cifrados, la ristra se va, y quien conozca uno tiene el otro.",
-      "El nonce no es secreto, por eso puede ir delante del mensaje. Lo que no puede es repetirse.",
+      "GCM genera una secuencia de bytes a partir de la clave y del nonce, y la combina con el mensaje. Si se repiten los dos, la secuencia es la misma: al combinar los dos mensajes cifrados se elimina, y quien conozca uno puede obtener el otro.",
+      "El nonce no es secreto, y por eso puede enviarse junto al mensaje. La única condición es que no se repita.",
     ],
   },
   {
     id: "pide-bien-el-nombre",
-    titulo: "Pide bien el nombre",
+    titulo: "Una solicitud sin nombres",
     dificultad: 1,
     familia: "certificados",
     tema: "certificados",
     minutos: 10,
-    gancho: "La CA firmaría esta solicitud. El navegador no aceptaría lo que salga.",
-    historia: "El programa prepara la solicitud del certificado para las tres webs del club. Se ejecuta sin errores y la solicitud está bien firmada. Pero con ese certificado no entraría nadie.",
-    encargo: "Cambia `solicita` para que el certificado valga en las tres webs de `WEBS`.",
+    gancho: "La CA firmaría esta solicitud, pero ningún navegador aceptaría el certificado.",
+    historia: "El programa prepara la solicitud del certificado para las tres webs del club. Se ejecuta sin errores y la firma es correcta, pero el certificado resultante no serviría para ninguna de ellas.",
+    encargo: "Modifica `solicita` para que el certificado sea válido en las tres webs de `WEBS`.",
     python: {
       codigo: `# Prepara la solicitud (CSR) del certificado para las webs del club.
 from cryptography import x509
@@ -116,13 +116,13 @@ from cryptography import x509
 def prueba(p):
     s = p.solicita()
     assert isinstance(s, x509.CertificateSigningRequest), "\`solicita\` tiene que devolver la solicitud ya firmada."
-    assert s.is_signature_valid and s.public_key() == p.clave.public_key(), "La firma de la solicitud no encaja con \`clave\`."
+    assert s.is_signature_valid and s.public_key() == p.clave.public_key(), "La firma de la solicitud no se corresponde con \`clave\`."
     try:
         san = s.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
     except x509.ExtensionNotFound:
-        raise AssertionError("La solicitud sigue sin SAN. El CN ya no lo mira ningún navegador.")
+        raise AssertionError("La solicitud sigue sin SAN. Los navegadores ya no comprueban el CN.")
     faltan = [w for w in p.WEBS if w not in san.get_values_for_type(x509.DNSName)]
-    assert not faltan, f"En el SAN falta \`{'\` y \`'.join(faltan)}\`. Tienen que ir todas, también la que está en el CN."
+    assert not faltan, f"En el SAN falta \`{'\` y \`'.join(faltan)}\`. Deben figurar todas, también la que está en el CN."
 `,
     },
     cambios: [
@@ -132,25 +132,25 @@ def prueba(p):
       ],
     ],
     pistas: [
-      "Ejecútalo y mira la línea «Extensiones». ¿Dónde busca el navegador el nombre de la web?",
+      "Ejecuta el programa y observa la línea «Extensiones». Recuerda dónde busca el navegador el nombre de la web.",
       "Falta el SAN, *Subject Alternative Name*. En la biblioteca es `x509.SubjectAlternativeName` y recibe una lista de `x509.DNSName`.",
       "Se añade antes de firmar: `solicitud = solicitud.add_extension(nombres, critical=False)`.",
     ],
     final: [
-      "El CN se quedó para las personas que miran el certificado. El navegador va al SAN, y si no lo hay, rechaza la conexión.",
-      "Fíjate en `solicitud = solicitud.add_extension(…)`. Si llamas a `add_extension` y no guardas lo que devuelve, no pasa nada: ni cambia la solicitud ni sale un error. Con esta biblioteca es un despiste muy fácil.",
+      "El CN tiene hoy un valor meramente informativo. El navegador comprueba el SAN y, si no existe, rechaza la conexión.",
+      "Es importante guardar el resultado: `solicitud = solicitud.add_extension(…)`. Si se llama a `add_extension` sin asignar lo que devuelve, la solicitud no cambia y tampoco se produce ningún error.",
     ],
   },
   {
     id: "camiseta-gratis",
-    titulo: "Camiseta gratis",
+    titulo: "Un aviso de pago falsificado",
     dificultad: 2,
     familia: "firmas",
     tema: "mensaje",
     minutos: 12,
-    gancho: "La tienda cree que Mou ha pagado. El banco no sabe nada.",
-    historia: "Cuando alguien paga, el banco avisa a la tienda, y el aviso lleva un sello para saber que es suyo. El banco y la tienda comparten un secreto. Ejecuta el programa: el aviso de Mou es falso y cuela.",
-    encargo: "Arregla `sella` para que solo pueda hacer el sello quien tenga el secreto.",
+    gancho: "La tienda registra el pago de Mou, pero el banco no lo ha realizado.",
+    historia: "Cuando un cliente paga, el banco envía un aviso a la tienda del club con un sello que acredita su origen. Las dos partes comparten un secreto. Ejecuta el programa: el aviso de Mou es falso y la tienda lo acepta.",
+    encargo: "Corrige `sella` para que solo pueda generar el sello quien conozca el secreto.",
     python: {
       codigo: `# La tienda recibe un aviso del banco cada vez que alguien paga.
 import hashlib
@@ -169,7 +169,7 @@ def es_del_banco(aviso, sello):
 aviso = b"pedido=1899 pagado=si"
 print("El del banco:", es_del_banco(aviso, sella(aviso)))
 
-# Mou no sabe el secreto, pero sabe programar.
+# Mou no conoce el secreto, pero sabe calcular una huella.
 falso = b"pedido=2010 pagado=si"
 print("El de Mou:   ", es_del_banco(falso, hashlib.sha256(falso).hexdigest()))
 `,
@@ -179,15 +179,15 @@ import hashlib
 def prueba(p):
     aviso, otro = b"pedido=7 pagado=si", b"pedido=8 pagado=si"
     sello = p.sella(aviso)
-    assert p.es_del_banco(aviso, sello), "Ahora la tienda rechaza los avisos buenos."
-    assert not p.es_del_banco(otro, sello), "Con el sello de un pedido cuela otro distinto."
-    assert not p.es_del_banco(aviso, hashlib.sha256(aviso).hexdigest()), "A Mou le sigue colando: el sello se puede calcular sin saber el secreto."
+    assert p.es_del_banco(aviso, sello), "Ahora la tienda rechaza los avisos auténticos."
+    assert not p.es_del_banco(otro, sello), "El sello de un pedido se acepta para otro distinto."
+    assert not p.es_del_banco(aviso, hashlib.sha256(aviso).hexdigest()), "El aviso de Mou se sigue aceptando: el sello se puede calcular sin conocer el secreto."
     secreto = p.SECRETO
     pegados = {hashlib.sha256(x).hexdigest() for x in (secreto + aviso, aviso + secreto, secreto + aviso + secreto)}
-    assert sello not in pegados, "Casi. Ya entra el secreto, pero pegarlo al mensaje y hacer el SHA-256 no basta: hay quien puede alargar el mensaje sin saberlo. Para esto existe HMAC, y Python lo trae."
+    assert sello not in pegados, "Ya se utiliza el secreto, pero concatenarlo con el mensaje y calcular el SHA-256 no es suficiente: es posible ampliar el mensaje sin conocerlo. HMAC evita ese ataque y está incluido en Python."
     p.SECRETO = b"otro secreto"
     try:
-        assert p.sella(aviso) != sello, "He cambiado el secreto y el sello sale igual."
+        assert p.sella(aviso) != sello, "Al cambiar el secreto, el sello es el mismo."
     finally:
         p.SECRETO = secreto
 `,
@@ -198,25 +198,25 @@ def prueba(p):
       ["    return sella(aviso) == sello", "    return hmac.compare_digest(sella(aviso), sello)"],
     ],
     pistas: [
-      "¿Dónde se usa `SECRETO`? Búscalo en el programa.",
-      "Una huella la calcula cualquiera. Lo que necesitas es una huella con clave: un HMAC.",
-      '`hmac.new(clave, mensaje, "sha256").hexdigest()`. Hay que hacer `import hmac`.',
+      "Comprueba dónde se utiliza `SECRETO` en el programa.",
+      "Cualquiera puede calcular una huella. Lo que se necesita es una huella con clave: un HMAC.",
+      "`hmac.new(clave, mensaje, \"sha256\").hexdigest()`. Es necesario importar `hmac`.",
     ],
     final: [
-      "SHA-256 dice si algo ha cambiado, pero no quién lo ha escrito. Quien cambia el aviso calcula la huella nueva y ya está. Con HMAC hace falta el secreto.",
-      "Y mejor comparar con `hmac.compare_digest` que con `==`. El `==` para en la primera letra distinta, y midiendo cuánto tarda se podría ir sacando el sello.",
+      "SHA-256 permite detectar cambios, pero no acredita el origen: quien modifica el aviso puede calcular la huella nueva. Con HMAC es necesario conocer el secreto.",
+      "Para comparar sellos es preferible `hmac.compare_digest` a `==`. El operador `==` se detiene en la primera diferencia, y midiendo ese tiempo se podría deducir el sello.",
     ],
   },
   {
     id: "lo-firma-florentino",
-    titulo: "Lo firma Florentino",
+    titulo: "La firma de Florentino",
     dificultad: 2,
     familia: "firmas",
     tema: "certificados",
     minutos: 12,
-    gancho: "La firma encaja. Pero el contrato lo ha escrito Mou.",
-    historia: "El club solo da por bueno un contrato si lo firma Florentino. El programa comprueba la firma, y lo hace bien: si cambias una letra, lo rechaza. Aun así, Mou acaba de vender al 10.",
-    encargo: "Arregla `vale` para que solo acepte lo que haya firmado Florentino.",
+    gancho: "La firma es correcta, pero el contrato lo ha redactado Mou.",
+    historia: "El club solo acepta contratos firmados por Florentino. El programa comprueba la firma y detecta cualquier modificación. Aun así, Mou ha conseguido que se acepte la venta del 10.",
+    encargo: "Corrige `vale` para que solo acepte contratos firmados por Florentino.",
     python: {
       codigo: `# El club solo acepta contratos firmados por Florentino.
 from cryptography.exceptions import InvalidSignature
@@ -225,7 +225,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 florentino = Ed25519PrivateKey.generate()
 mou = Ed25519PrivateKey.generate()
 
-# La clave pública que dio Florentino en mano, el primer día
+# La clave pública que Florentino entregó en persona
 DE_FLORENTINO = florentino.public_key().public_bytes_raw()
 
 
@@ -248,7 +248,7 @@ def vale(sobre):
 
 bueno = firma(florentino, b"Renovamos al 10")
 print("El de Florentino:   ", vale(bueno))
-print("El mismo, retocado: ", vale({**bueno, "contrato": b"Vendemos al 10"}))
+print("El mismo, alterado: ", vale({**bueno, "contrato": b"Vendemos al 10"}))
 print("El de Mou:          ", vale(firma(mou, b"Vendemos al 10")))
 `,
       prueba: `
@@ -256,32 +256,32 @@ def prueba(p):
     bueno = p.firma(p.florentino, b"Renovamos al 7")
     falso = p.firma(p.mou, b"Vendemos al 7")
     assert p.vale(bueno), "Ahora rechaza también los contratos de Florentino."
-    assert not p.vale(falso), "El de Mou sigue colando. La clave con la que compruebas venía en su propio sobre."
-    assert not p.vale({**bueno, "contrato": b"Vendemos al 7"}), "He cambiado el contrato después de firmarlo y lo ha dado por bueno."
-    assert not p.vale({**falso, "clave": p.DE_FLORENTINO}), "Mou ha puesto en el sobre la clave de Florentino, con su propia firma, y ha colado. Hay que comprobar la firma con esa clave."
+    assert not p.vale(falso), "El de Mou se sigue aceptando. La clave con la que se comprueba está en su propio sobre."
+    assert not p.vale({**bueno, "contrato": b"Vendemos al 7"}), "El contrato se ha modificado después de firmarlo y se ha aceptado."
+    assert not p.vale({**falso, "clave": p.DE_FLORENTINO}), "Mou ha incluido en el sobre la clave de Florentino con su propia firma, y se ha aceptado. Hay que comprobar la firma con esa clave."
 `,
     },
     cambios: [['from_public_bytes(sobre["clave"])', "from_public_bytes(DE_FLORENTINO)"]],
     pistas: [
-      "El programa contesta a «¿encaja la firma con esta clave?». ¿Y de dónde sale la clave?",
-      "La clave viene dentro del sobre, y el sobre lo ha hecho Mou.",
-      "Ya tienes una clave de la que te fías, y no te la ha dado Mou: `DE_FLORENTINO`.",
+      "El programa comprueba si la firma se corresponde con una clave. Averigua de dónde procede esa clave.",
+      "La clave se incluye en el sobre, y el sobre lo ha creado Mou.",
+      "Ya dispones de una clave de confianza que no ha facilitado Mou: `DE_FLORENTINO`.",
     ],
     final: [
-      "Una firma que encaja solo dice que la hizo quien tiene esa clave. Si la clave te la da la misma persona que manda el mensaje, no has comprobado nada.",
-      "Aquí se arregla porque Florentino la dio en mano. Con miles de personas no puedes ir una por una, y para eso están los certificados: alguien de quien ya te fías firma «esta clave es de Florentino».",
+      "Una firma correcta solo demuestra que la realizó quien tiene esa clave. Si la clave la facilita el propio remitente, la comprobación no aporta ninguna garantía.",
+      "En este caso se resuelve porque Florentino la entregó en persona. Con miles de usuarios no es viable, y por eso se utilizan certificados: una entidad de confianza acredita a quién pertenece cada clave.",
     ],
   },
   {
     id: "el-escudo-se-ve",
-    titulo: "El escudo se ve",
+    titulo: "El escudo sigue visible",
     dificultad: 2,
     familia: "cifrado",
     tema: "algoritmos",
     minutos: 12,
-    gancho: "AES-256, clave al azar, y el dibujo se reconoce igual.",
-    historia: "El programa cifra un dibujo con AES-256 y luego pinta el resultado, un signo por bloque. A los bloques que se repiten les pone siempre el mismo signo, y a los demás, uno cualquiera. Debería salir ruido.",
-    encargo: "Cambia `cifra` y `descifra` para que del dibujo no quede rastro.",
+    gancho: "AES-256 y una clave aleatoria, pero el dibujo se reconoce.",
+    historia: "El programa cifra el escudo del club con AES-256 y representa el resultado con un signo por bloque. Los bloques que se repiten tienen siempre el mismo signo y los demás, uno cualquiera. El resultado debería parecer aleatorio.",
+    encargo: "Modifica `cifra` y `descifra` para que el dibujo no se pueda reconocer.",
     python: {
       codigo: `# Cada punto del dibujo ocupa 16 bytes: justo un bloque de AES.
 import os
@@ -335,11 +335,11 @@ def prueba(p):
             vuelve = p.descifra(p.cifra(claro))
         except Exception:
             vuelve = None
-        assert vuelve == claro, "Ahora \`descifra\` no devuelve lo que se cifró. Cambia las dos a la vez, y manda el nonce junto al mensaje."
+        assert vuelve == claro, "Ahora \`descifra\` no devuelve lo que se cifró. Modifica las dos funciones y envía el nonce junto al mensaje."
     uno, dos = p.cifra(b"#" * 1600), p.cifra(b"#" * 1600)
     bloques = [uno[i:i + 16] for i in range(0, 1600, 16)]
-    assert len(set(bloques)) == len(bloques), "Bloques iguales siguen saliendo iguales, así que el dibujo se ve."
-    assert sum(a == b for a, b in zip(uno, dos)) < 400, "El dibujo ya no se ve, pero cifrar dos veces lo mismo da lo mismo. El nonce, o el IV, tiene que ser nuevo cada vez."
+    assert len(set(bloques)) == len(bloques), "Los bloques iguales siguen produciendo el mismo resultado, así que el dibujo se reconoce."
+    assert sum(a == b for a, b in zip(uno, dos)) < 400, "El dibujo ya no se reconoce, pero al cifrar dos veces lo mismo el resultado es idéntico. El nonce, o el IV, debe ser nuevo en cada cifrado."
 `,
     },
     cambios: [
@@ -348,13 +348,13 @@ def prueba(p):
       ["    aes = Cipher(algorithms.AES(CLAVE), modes.ECB()).decryptor()\n    return aes.update(datos) + aes.finalize()", "    return AESGCM(CLAVE).decrypt(datos[:12], datos[12:], None)"],
     ],
     pistas: [
-      "AES solo sabe cifrar 16 bytes. Para algo más largo hay que decidir cómo se encadenan los bloques, y eso es el modo.",
-      "ECB cifra cada bloque por su cuenta: a bloque igual, resultado igual. Necesitas un modo que lleve un nonce o un IV.",
-      "Lo más cómodo es `AESGCM`, de `cryptography.hazmat.primitives.ciphers.aead`: `AESGCM(CLAVE).encrypt(nonce, datos, None)`.",
+      "AES cifra bloques de 16 bytes. Para contenidos más largos hay que definir cómo se combinan los bloques: es el modo de operación.",
+      "ECB cifra cada bloque por separado, así que dos bloques iguales producen el mismo resultado. Se necesita un modo con nonce o IV.",
+      "La opción más sencilla es `AESGCM`, de `cryptography.hazmat.primitives.ciphers.aead`: `AESGCM(CLAVE).encrypt(nonce, datos, None)`.",
     ],
     final: [
-      "El algoritmo era bueno y la clave también. Fallaba el modo, que es lo que casi nadie mira cuando lee «cifrado con AES-256».",
-      "Piensa en una base de datos con el campo «baja médica: sí o no» cifrado en ECB. No sabes qué pone, pero ves quién tiene lo mismo que quién.",
+      "El algoritmo y la clave eran adecuados. El fallo estaba en el modo de operación, un dato que a menudo se omite al indicar que algo está «cifrado con AES-256».",
+      "En una base de datos con el campo «baja médica: sí o no» cifrado en ECB, no se podría leer el valor, pero sí saber qué personas tienen el mismo.",
     ],
   },
   {
@@ -364,11 +364,11 @@ def prueba(p):
     familia: "cifrado",
     tema: "algoritmos",
     minutos: 12,
-    gancho: "Doce letras al azar. Mou las adivina en medio segundo.",
-    historia: "Cada entrada lleva un código de doce letras, y quien lo enseña, pasa. Probarlos todos es imposible: hay más de un trillón. Mou no los prueba todos. Solo sabe que compraste hace menos de una hora.",
-    encargo: "Arregla `nuevo_codigo` para que Mou se quede fuera. Los códigos tienen que seguir teniendo doce letras.",
+    gancho: "Doce letras aleatorias que Mou averigua en medio segundo.",
+    historia: "Cada entrada tiene un código de doce letras que da acceso al estadio. Probarlos todos es imposible, porque hay más de un trillón. Mou no necesita hacerlo: le basta con saber que la compra se hizo hace menos de una hora.",
+    encargo: "Corrige `nuevo_codigo` para que Mou no pueda averiguar el código. Debe seguir teniendo doce letras.",
     python: {
-      codigo: `# Quien enseña el código, entra al estadio.
+      codigo: `# El código da acceso al estadio.
 import random
 import time
 
@@ -402,9 +402,9 @@ def prueba(p):
     for _ in range(2):
         random.seed(1902)
         codigos.append(p.nuevo_codigo())
-    assert codigos[0] != codigos[1], "Los códigos se siguen pudiendo repetir: \`random\` parte de una semilla, y con la misma semilla sale siempre lo mismo."
+    assert codigos[0] != codigos[1], "Los códigos se pueden reproducir: \`random\` parte de una semilla, y con la misma semilla el resultado es siempre el mismo."
     muchos = {p.nuevo_codigo() for _ in range(500)}
-    assert len(muchos) == 500, "He pedido 500 códigos y hay repetidos."
+    assert len(muchos) == 500, "Se han generado 500 códigos y hay repetidos."
     assert all(len(c) >= 12 for c in muchos), "Los códigos tienen que tener doce letras."
 `,
     },
@@ -413,13 +413,13 @@ def prueba(p):
       ['    random.seed(int(time.time()))\n    return "".join(random.choice(LETRAS) for _ in range(12))', '    return "".join(secrets.choice(LETRAS) for _ in range(12))'],
     ],
     pistas: [
-      "¿Cuántas semillas distintas hay en una hora?",
-      "Quitar `random.seed` no basta. `random` está hecho para juegos y simulaciones, y viendo unos cuantos resultados se pueden calcular los siguientes.",
-      "Python trae `secrets`, que pide el azar al sistema operativo. Tiene un `choice` igual que el de `random`.",
+      "Calcula cuántas semillas distintas hay en una hora.",
+      "No es suficiente con eliminar `random.seed`. `random` está diseñado para juegos y simulaciones, y a partir de varios resultados se pueden predecir los siguientes.",
+      "Python incluye `secrets`, que utiliza el generador del sistema operativo. Tiene un método `choice` equivalente al de `random`.",
     ],
     final: [
-      "Da igual lo largo que sea el código: si sale de una semilla que solo tiene 3600 valores, hay 3600 códigos.",
-      "Con las claves pasa lo mismo. En 2008 un cambio en el OpenSSL de Debian dejó el azar en 32.768 posibilidades, y hubo que tirar todas las claves creadas con él en casi dos años.",
+      "La longitud del código es irrelevante si procede de una semilla con solo 3600 valores posibles: hay 3600 códigos.",
+      "Con las claves ocurre lo mismo. En 2008 se descubrió que un cambio en el OpenSSL de Debian había reducido las posibilidades a 32 768, y hubo que sustituir todas las claves generadas en casi dos años.",
     ],
   },
   {
@@ -429,9 +429,9 @@ def prueba(p):
     familia: "accesos",
     tema: "identidad",
     minutos: 15,
-    gancho: "Florentino y Mou se parecen más de lo que creen. Y se nota.",
-    historia: "Esta web no guarda contraseñas, guarda su SHA-256. Si le roban la lista, se ve quién usa la misma, y se pueden probar cientos de miles por segundo. Ejecuta el programa y mira las dos cosas.",
-    encargo: "Cambia `guarda` y `entra` para que no se vea quién repite y para que probar contraseñas salga caro.",
+    gancho: "Florentino y Mou han elegido la misma, y se nota en la base de datos.",
+    historia: "La web del club no guarda las contraseñas, sino su SHA-256. Si se filtra la lista, se puede ver quién utiliza la misma, y se pueden probar cientos de miles por segundo. Ejecuta el programa para comprobar los dos problemas.",
+    encargo: "Modifica `guarda` y `entra` para que no se detecten las contraseñas repetidas y para que probarlas tenga un coste elevado.",
     python: {
       codigo: `# Lo que se guarda de cada persona cuando se da de alta.
 import hashlib
@@ -461,19 +461,19 @@ import time
 
 def prueba(p):
     a, b = p.guarda("hala madrid"), p.guarda("hala madrid")
-    assert p.entra("hala madrid", a) and p.entra("hala madrid", b), "Con la contraseña buena no se puede entrar."
+    assert p.entra("hala madrid", a) and p.entra("hala madrid", b), "Con la contraseña correcta no se puede acceder."
     try:
         cuela = p.entra("hala atleti", a)
     except Exception as error:
-        raise AssertionError(f"Con una contraseña mala, \`entra\` tiene que devolver \`False\`, y ha saltado \`{type(error).__name__}\`.")
-    assert not cuela, "Con una contraseña mala también se entra."
+        raise AssertionError(f"Con una contraseña incorrecta, \`entra\` debe devolver \`False\`, y se ha producido \`{type(error).__name__}\`.")
+    assert not cuela, "Con una contraseña incorrecta también se puede acceder."
     assert a != b, "La misma contraseña se sigue guardando igual dos veces. Le falta una sal distinta para cada persona."
     tarda = []
     for _ in range(3):
         inicio = time.perf_counter()
         p.guarda("prueba")
         tarda.append(time.perf_counter() - inicio)
-    assert min(tarda) > 0.005, "Ya no se ve quién repite, pero calcularla sigue siendo rapidísimo. Usa una función lenta a propósito, como Argon2, o ponle más vueltas."
+    assert min(tarda) > 0.005, "Las repeticiones ya no se detectan, pero el cálculo sigue siendo demasiado rápido. Utiliza una función lenta por diseño, como Argon2, o aumenta las iteraciones."
 `,
     },
     cambios: [
@@ -485,25 +485,25 @@ def prueba(p):
       ["    return guarda(contrasena) == guardado", "    try:\n        Argon2id.verify_phc_encoded(contrasena.encode(), guardado)\n        return True\n    except InvalidKey:\n        return False"],
     ],
     pistas: [
-      "Son dos problemas. Para que no se vea quién repite hace falta una sal. Para que cueste probar, una función lenta.",
-      "Está en `cryptography.hazmat.primitives.kdf.argon2` y se llama `Argon2id`. Para empezar: `iterations=2`, `lanes=1` y `memory_cost=19456`, que son 19 MB.",
-      "`derive_phc_encoded` devuelve un texto que ya lleva la sal y los parámetros. En `entra` lo compruebas con `Argon2id.verify_phc_encoded`, que lanza `InvalidKey` si no encaja.",
+      "Son dos problemas. Para ocultar las repeticiones se necesita una sal; para encarecer cada intento, una función lenta.",
+      "La función está en `cryptography.hazmat.primitives.kdf.argon2` y se llama `Argon2id`. Unos valores adecuados son `iterations=2`, `lanes=1` y `memory_cost=19456`, que equivalen a 19 MB.",
+      "`derive_phc_encoded` devuelve un texto que incluye la sal y los parámetros. En `entra` se comprueba con `Argon2id.verify_phc_encoded`, que lanza `InvalidKey` si no coincide.",
     ],
     final: [
-      "La sal no es secreta: va escrita al lado, entre dos signos de dólar. Sirve para que haya que atacar a cada persona por separado.",
-      "Y lo lento es para quien ataca. A ti te da igual esperar una décima al entrar. A quien quiere probar mil millones, no.",
+      "La sal no es secreta: se guarda junto al resultado, entre dos signos de dólar. Su función es obligar a atacar cada contraseña por separado.",
+      "El tiempo de cálculo perjudica sobre todo al atacante. Para un usuario, una décima de segundo es imperceptible; para quien necesita probar mil millones de contraseñas, es una barrera.",
     ],
   },
   {
     id: "el-nombre-esta-bien",
-    titulo: "El nombre está bien, ¿no?",
+    titulo: "Una comprobación incompleta",
     dificultad: 3,
     familia: "certificados",
     tema: "uso",
     minutos: 20,
-    gancho: "Mira el nombre, la fecha y quién lo emite. Y le cuelan uno falso.",
-    historia: "Un programa que se conecta a `tienda.example` mira el certificado antes de seguir. Hoy es 1 de marzo de 2027 y solo te fías de `raiz.pem`. Tienes tres certificados: el de la tienda, uno caducado y otro que se ha hecho alguien en su casa.",
-    encargo: "Arregla `me_fio` para que devuelva `True` solo con el bueno, y solo para sus webs.",
+    gancho: "Comprueba el nombre, la fecha y el emisor, pero acepta un certificado falso.",
+    historia: "La tienda del club es `tienda.example`, y un programa comprueba su certificado antes de conectarse. La fecha es 1 de marzo de 2027 y la única raíz de confianza es `raiz.pem`. Hay tres certificados: el de la tienda, uno caducado y otro emitido por una CA no autorizada.",
+    encargo: "Corrige `me_fio` para que devuelva `True` solo con el certificado auténtico y solo para sus webs.",
     archivos: {
       "raiz.pem": `-----BEGIN CERTIFICATE-----
 MIIByjCCAW+gAwIBAgIUfKf2RVwSHqZeC1qSgUk6BkpoebYwCgYIKoZIzj0EAwIw
@@ -562,7 +562,7 @@ HiwkHoCK0YoKVnEbA9hMvoJI/+pURxE=
 `,
     },
     python: {
-      codigo: `# ¿Me conecto o no me conecto?
+      codigo: `# Comprueba el certificado antes de establecer la conexión.
 from datetime import datetime, timezone
 
 from cryptography import x509
@@ -596,10 +596,10 @@ def prueba(p):
         try:
             return p.me_fio(p.abre(archivo), web)
         except Exception as error:
-            raise AssertionError(f"\`me_fio\` tiene que contestar \`True\` o \`False\`, y con \`{archivo}\` ha saltado \`{type(error).__name__}\`.")
-    assert fia("tienda.pem", "tienda.example") and fia("tienda.pem", "www.tienda.example"), "Ahora rechaza también el bueno."
-    assert not fia("falsa.pem", "tienda.example"), "\`falsa.pem\` sigue colando. Dice que lo ha emitido la raíz, pero eso lo puede escribir cualquiera."
-    assert not fia("caducada.pem", "tienda.example"), "\`caducada.pem\` ha colado, y caducó en diciembre de 2026."
+            raise AssertionError(f"\`me_fio\` debe devolver \`True\` o \`False\`, y con \`{archivo}\` se ha producido \`{type(error).__name__}\`.")
+    assert fia("tienda.pem", "tienda.example") and fia("tienda.pem", "www.tienda.example"), "Ahora rechaza también el auténtico."
+    assert not fia("falsa.pem", "tienda.example"), "\`falsa.pem\` se sigue aceptando. Indica que lo ha emitido la raíz, pero eso lo puede escribir cualquiera."
+    assert not fia("caducada.pem", "tienda.example"), "\`caducada.pem\` se ha aceptado, y caducó en diciembre de 2026."
     assert not fia("tienda.pem", "banco.example"), "Con el certificado de la tienda ha aceptado \`banco.example\`."
 `,
     },
@@ -621,16 +621,16 @@ def prueba(p):
       ],
     ],
     pistas: [
-      "Compara quién dice cada certificado que lo ha emitido: `print(abre(\"falsa.pem\").issuer)`. ¿Ves alguna diferencia?",
-      "El emisor es un texto. Lo que no se puede inventar es la firma, y el programa no la mira en ningún sitio.",
-      "Puedes añadir `certificado.verify_directly_issued_by(RAIZ)`, que lanza un error si la firma no encaja. O dejarle todo a `cryptography.x509.verification`, que es lo que haría yo.",
+      "Compara el emisor que indica cada certificado: `print(abre(\"falsa.pem\").issuer)`.",
+      "El emisor es un texto que cualquiera puede escribir. Lo que no se puede falsificar es la firma, y el programa no la comprueba.",
+      "Puedes añadir `certificado.verify_directly_issued_by(RAIZ)`, que lanza un error si la firma no es correcta. La opción más completa es `cryptography.x509.verification`.",
     ],
     final: [
-      "La CA de casa se llama igual que la buena, porque el nombre lo pone quien crea el certificado. Lo único que las distingue es la clave, y para verlo hay que comprobar la firma.",
-      "Podías añadir la comprobación que faltaba. Pero mañana habrá una intermedia, o un certificado que no sirve para webs, y volverás a quedarte corto. Esto ya está hecho y muy probado: `verification` aquí, o `ssl` cuando te conectes de verdad. Úsalo.",
+      "La CA no autorizada tiene el mismo nombre que la auténtica, porque lo elige quien crea el certificado. Lo que las distingue es la clave, y para detectarlo hay que comprobar la firma.",
+      "Añadir la comprobación que faltaba resuelve este caso, pero no otros, como una CA intermedia o un certificado que no sea de web. Es preferible utilizar una implementación completa y probada: `verification` en este programa o `ssl` en una conexión real.",
     ],
   },
 ];
 
-/** La solución que se enseña es solo lo que cambia. */
+/** La solución que se muestra es solo lo que cambia. */
 export const conPython = programas.map(({ cambios, ...reto }) => ({ ...reto, cambios, solucion: cambios.map(([, despues]) => despues.trimEnd()).filter(Boolean).join("\n\n") }));

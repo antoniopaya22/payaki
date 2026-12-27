@@ -6,17 +6,17 @@ const ramas = [
   { id: "p", nombre: "Intermedia de personas", hojas: [["p1", "Lucía, firma"], ["p2", "Marcos, VPN"]] },
 ];
 const consecuencias: Record<string, string> = {
-  r: "Todo lo que cuelga de ella deja de ser fiable. Nadie por encima puede anularla, así que hay que quitar la raíz de cada equipo e instalar otra. Por eso se guarda desconectada.",
-  w: "Quien la tenga puede fabricar certificados de cualquier web. La raíz anula esta intermedia, se crea otra y se vuelven a emitir sus certificados. La rama de personas sigue igual.",
-  p: "Quien la tenga puede hacerse pasar por cualquier persona de la empresa. La raíz anula esta intermedia y se emiten de nuevo sus certificados. Las webs no se tocan.",
-  hoja: "Solo afecta a este nombre. Se crea una clave nueva, se pide otro certificado y se anula el robado. Nadie más se entera.",
+  r: "Todos los certificados que dependen de ella dejan de ser fiables. No hay ninguna autoridad superior que pueda revocarla: hay que retirar la raíz de cada equipo e instalar otra. Por eso se guarda sin conexión.",
+  w: "Permite emitir certificados para cualquier web. La raíz revoca esta intermedia, se crea otra y se vuelven a emitir sus certificados. La rama de personas no se ve afectada.",
+  p: "Permite suplantar a cualquier persona de la empresa. La raíz revoca esta intermedia y se vuelven a emitir sus certificados. La rama de webs no se ve afectada.",
+  hoja: "Solo afecta a este titular. Se crea una clave nueva, se solicita otro certificado y se revoca el anterior.",
 };
 const boton =
-  "flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-1.5 py-2.5 leading-snug font-semibold outline-offset-2 max-sm:text-[0.9rem] sm:px-3 hover:bg-claro data-cae:bg-invalido-fondo data-cae:text-invalido data-cae:line-through data-cae:decoration-2";
+  "flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-1.5 py-2.5 leading-snug font-semibold outline-offset-2 max-sm:text-sm sm:px-3 hover:bg-claro data-cae:bg-invalido-fondo data-cae:text-invalido data-cae:line-through data-cae:decoration-2";
 ---
 
 <jerarquia-pki data-consecuencias={JSON.stringify(consecuencias)} class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
-  <p class="font-titulo text-xl font-bold tracking-[-0.02em]">Roba una clave y mira qué cae</p>
+  <p class="letra-figura">Alcance del robo de una clave</p>
   <div class="mt-5 grid gap-3">
     <button type="button" data-pieza="r" aria-pressed="false" class:list={[boton, "mx-auto max-w-60 bg-lima text-botella"]}>CA raíz</button>
     <div class="grid grid-cols-2 gap-2 sm:gap-5">
@@ -30,7 +30,7 @@ const boton =
       ))}
     </div>
   </div>
-  <p data-que role="status" class="mt-5 min-h-[6em] rounded-2xl bg-relleno px-4 py-3.5 sm:min-h-[4.5em]">Elige una pieza para robar su clave privada.</p>
+  <p data-que role="status" class="mt-5 min-h-[6em] rounded-2xl bg-relleno px-4 py-3.5 sm:min-h-[4.5em]">Selecciona un elemento para simular el robo de su clave privada.</p>
 </jerarquia-pki>
 
 <script>

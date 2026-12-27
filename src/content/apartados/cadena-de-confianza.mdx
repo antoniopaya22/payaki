@@ -1,7 +1,7 @@
 ---
 titulo: La cadena de confianza
 remate: de confianza
-resumen: Por qué aceptas el certificado de una web que no conoces de nada.
+resumen: Cómo comprueba un navegador el certificado de una web que visita por primera vez.
 orden: 13
 tema: certificados
 practicas: [ca-intermedia, certificado-de-web]
@@ -12,54 +12,49 @@ import Inspector from "../../components/Inspector.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import { ruta } from "../../lib/rutas";
 
-Entras en una tienda que no has visto nunca. Tu navegador no la conoce, tú tampoco, y a los pocos
-milisegundos se fía. ¿Por qué?
-
-Porque alguien ha firmado su certificado. Y a ese alguien lo ha firmado otro. Y ese otro ya estaba
-en tu ordenador el día que lo compraste:
+La primera vez que visitas una tienda, tu navegador no la conoce. Aun así, acepta su certificado,
+porque lo ha firmado una autoridad respaldada por otra que ya estaba instalada en tu equipo:
 
 <Cadena />
 
-Tu navegador la recorre al revés. Coge el certificado de la web, mira quién lo firma, coge el de
-ese, mira quién lo firma… hasta llegar a una raíz que ya tenía instalada. Si llega, bien. Si se
-queda por el camino, no hay conexión que valga.
+La comprobación se realiza en sentido inverso. El navegador parte del certificado de la web, localiza
+a su emisor y repite el proceso hasta llegar a una raíz de su almacén de confianza. Si no la
+encuentra, rechaza la conexión.
 
-Luego hace una cosa más, que se olvida mucho: le pide a la web que firme algo con su clave privada.
-El certificado lo puede copiar cualquiera, y con esto demuestra que es suyo.
+Además, exige que el servidor firme un dato con su clave privada. El certificado es público y
+cualquiera puede copiarlo; esa firma demuestra que el servidor es su titular.
 
-## La raíz no se envía
+## Qué certificados envía el servidor
 
-La web manda dos certificados, el suyo y el de la intermedia. La raíz no hace falta. Es más, si te
-la manda no le hagas ni caso. Imagina que alguien te enseña un carné y te dice «es de fiar, lo he
-hecho yo». Pues eso.
+El servidor envía su certificado y el de la CA intermedia. No es necesario que envíe la raíz: la
+confianza en ella procede de que ya estaba instalada en el equipo, no de que la presente el propio
+servidor.
 
-Te fías de la raíz porque la tenías antes de empezar a hablar.
+## Provoca un fallo en la cadena
 
-## Ahora estropéala
-
-Aquí tienes una cadena que funciona. Ve rompiéndola de una forma cada vez, y antes de pulsar piensa
-qué comprobación va a saltar.
+La siguiente cadena es correcta. Introduce un fallo y analiza qué comprobación lo detecta:
 
 <Inspector inicial="correcto" />
 
-Fíjate en que la firma puede estar perfecta y aun así rechazarse. Si te sale uno de estos fallos en
-el trabajo, lee el motivo antes de tocar nada, porque cada uno se arregla de una manera:
+Un certificado puede tener una firma correcta y ser rechazado por otro motivo. Cada fallo tiene su
+propia solución:
 
-- **Caducado.** Renuévalo. Y déjalo automático, o dentro de unos meses estarás igual.
-- **Otro nombre.** Hace falta un certificado que lleve el nombre por el que entra la gente.
-- **Raíz desconocida.** Averigua de quién es esa raíz. Lo último que hay que hacer es instalarla
-  para que se calle.
-- **Falta la intermedia.** El servidor está mal configurado. Este tiene mala idea, porque en tu
-  portátil puede ir bien y en el móvil no.
+- **Caducado.** Hay que renovarlo y automatizar la renovación para evitar que se repita.
+- **Nombre incorrecto.** Se necesita un certificado que incluya el nombre con el que acceden los
+  usuarios.
+- **Raíz desconocida.** Hay que averiguar a quién pertenece. No debe instalarse solo para eliminar el
+  aviso.
+- **Falta la intermedia.** El servidor está mal configurado. Es un fallo difícil de detectar, porque
+  puede funcionar en unos equipos y fallar en otros.
 
-<Pregunta texto="Una web te envía su certificado, el de la intermedia y el de la raíz. Tu equipo no conoce esa raíz. ¿Entras?">
-  No. Las tres firmas pueden ser correctas, y da igual, porque terminan en alguien de quien no te
-  fías. Si bastara con mandar la raíz, me monto una esta tarde y me hago pasar por tu banco.
+<Pregunta texto="Una web envía su certificado, el de la intermedia y el de la raíz. Tu equipo no conoce esa raíz. ¿Debe aceptarse la conexión?">
+  No. Las tres firmas pueden ser correctas, pero terminan en una autoridad que no es de confianza. Si
+  bastara con enviar la raíz, cualquiera podría crear una propia y suplantar a un banco.
 </Pregunta>
 
-## Y ahora sin saber qué está roto
+## Analiza un caso real
 
-En la figura lo rompías tú. Aquí te llega un caso ya montado y tienes que decir si lo aceptas y por
-qué. Falla una sola cosa, o ninguna.
+En el siguiente ejercicio recibirás un certificado ya preparado y tendrás que decidir si es válido y
+por qué. Cada caso contiene un único fallo o ninguno.
 
-<p><a class="boton" href={ruta("practicar/certificado/")}>Dame un caso</a></p>
+<p><a class="boton boton-figura" href={ruta("practicar/certificado/")}>Analizar un caso</a></p>

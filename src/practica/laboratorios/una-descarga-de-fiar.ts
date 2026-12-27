@@ -7,11 +7,11 @@ const verifica = async (m: Mesa, publica: string, lista: string, firma: string) 
 
 export const unaDescargaDeFiar: Laboratorio = {
   id: "una-descarga-de-fiar",
-  titulo: "Publica una descarga de fiar",
-  remate: "de fiar",
-  resumen: "Protege un programa con una huella y luego con una firma, y sáltate las dos.",
+  titulo: "Publica una descarga verificable",
+  remate: "verificable",
+  resumen: "Protege un programa con una huella y con una firma, y comprueba los límites de cada una.",
   minutos: 15,
-  intro: "Un fabricante publica el programa de sus básculas, `bascula.fw`. Se descarga de un servidor ajeno, la carpeta `espejo`, y a su dueño le gustaría que las básculas pesaran un 8 % de más.",
+  intro: "Un fabricante publica el programa de sus básculas, `bascula.fw`. Se descarga de un servidor de terceros, la carpeta `espejo`, cuyo administrador quiere alterarlo para que las básculas marquen un 8 % de más.",
   archivos: { "bascula.fw": "BASCULA programa 4.2\ncalibracion=1.000\n" },
   pasos: [
     {
@@ -25,8 +25,8 @@ export const unaDescargaDeFiar: Laboratorio = {
       },
     },
     {
-      titulo: "Sé el dueño del espejo",
-      texto: "Pon en `espejo/` una copia trucada, con `calibracion=1.080`, y escribe también su huella en `espejo/SUMAS`.",
+      titulo: "Como atacante: altera la descarga",
+      texto: "Guarda en `espejo/` una copia alterada, con `calibracion=1.080`, y escribe también su huella en `espejo/SUMAS`.",
       orden: "mkdir -p espejo\nsed 's/1.000/1.080/' bascula.fw > espejo/bascula.fw\ncd espejo; openssl dgst -sha256 -r bascula.fw > SUMAS; cd ..",
       partes: [
         ["sed 's/1.000/1.080/'", "cambia un texto por otro"],
@@ -35,24 +35,24 @@ export const unaDescargaDeFiar: Laboratorio = {
       async comprueba(m) {
         const falso = m.texto("espejo/bascula.fw");
         if (falso === undefined) return;
-        if (falso === m.texto("bascula.fw")) return "El programa del espejo es igual que el bueno. Cambia la calibración.";
+        if (falso === m.texto("bascula.fw")) return "El programa del espejo es igual que el original. Cambia la calibración.";
         const sumas = m.texto("espejo/SUMAS");
-        if (sumas === undefined) return "El programa ya está trucado. Falta su huella, en `espejo/SUMAS`.";
+        if (sumas === undefined) return "El programa ya está alterado. Falta su huella, en `espejo/SUMAS`.";
         return sumas.includes(await huella(m, "espejo/bascula.fw")) || "`espejo/SUMAS` todavía lleva otra huella: quien compruebe la descarga se dará cuenta.";
       },
     },
     {
-      titulo: "¿De qué ha servido la huella?",
+      titulo: "¿Qué protección ofrece la huella?",
       texto: "Quien descargue los dos archivos del espejo verá que coinciden.",
       opciones: [
-        { texto: "De nada: quien puede cambiar el programa también puede cambiar la huella", bien: true, porque: "Una huella solo ayuda si llega por un sitio que el atacante no controla. Junto a la descarga, detecta errores al copiar, pero no trampas." },
-        { texto: "De algo: demuestra que lo publicó el fabricante", porque: "Cualquiera puede calcular una huella. No dice nada de quién la ha escrito." },
-        { texto: "Habría servido con SHA-512", porque: "El intruso no ha roto SHA-256: ha calculado una huella nueva. Con SHA-512 haría lo mismo." },
+        { texto: "Ninguna: quien puede cambiar el programa también puede cambiar la huella", bien: true, porque: "Una huella solo es útil si llega por un canal que el atacante no controla. Junto a la descarga detecta errores de transmisión, pero no manipulaciones." },
+        { texto: "Cierta protección: demuestra que lo publicó el fabricante", porque: "Cualquiera puede calcular una huella. No acredita quién la ha publicado." },
+        { texto: "Sería suficiente con SHA-512", porque: "El atacante no ha roto SHA-256: ha calculado una huella nueva. Con SHA-512 podría hacer lo mismo." },
       ],
     },
     {
       titulo: "Firma la lista",
-      texto: "Vuelve a ser el fabricante. Crea una clave Ed25519 en `fabrica.key`, saca la pública a `fabrica.pub` y firma `SUMAS` en `SUMAS.sig`.",
+      texto: "Actúa de nuevo como el fabricante. Crea una clave Ed25519 en `fabrica.key`, saca la pública a `fabrica.pub` y firma `SUMAS` en `SUMAS.sig`.",
       orden: "openssl genpkey -algorithm ED25519 -out fabrica.key\nopenssl pkey -in fabrica.key -pubout -out fabrica.pub\nopenssl pkeyutl -sign -rawin -inkey fabrica.key -in SUMAS -out SUMAS.sig",
       partes: [
         ["-algorithm ED25519", "un algoritmo que solo sirve para firmar"],
@@ -73,31 +73,31 @@ export const unaDescargaDeFiar: Laboratorio = {
       comprueba: async (m) => (/Verification Failure/i.test(m.salida) && /espejo/.test(m.orden)) || undefined,
     },
     {
-      titulo: "Sáltate también la firma",
-      texto: "El dueño del espejo no se rinde. Crea su propia clave, `intruso.key`, publica su parte pública como `espejo/fabrica.pub` y firma con ella `espejo/SUMAS` en `espejo/SUMAS.sig`.",
+      titulo: "Como atacante: sustituye también la clave",
+      texto: "Crea tu propia clave, `intruso.key`, publica su parte pública como `espejo/fabrica.pub` y firma con ella `espejo/SUMAS` en `espejo/SUMAS.sig`.",
       orden: "openssl genpkey -algorithm ED25519 -out intruso.key\nopenssl pkey -in intruso.key -pubout -out espejo/fabrica.pub\nopenssl pkeyutl -sign -rawin -inkey intruso.key -in espejo/SUMAS -out espejo/SUMAS.sig",
       async comprueba(m) {
         if (m.texto("espejo/SUMAS.sig") === undefined || m.texto("espejo/fabrica.pub") === undefined) return;
-        if (m.texto("espejo/fabrica.pub") === m.texto("fabrica.pub")) return "Esa es la clave del fabricante. El intruso no tiene la privada: necesita una pareja propia.";
-        return (await verifica(m, "espejo/fabrica.pub", "espejo/SUMAS", "espejo/SUMAS.sig")) || "Con la clave del espejo, la firma del espejo no encaja. Repasa qué clave usas y qué archivo firmas.";
+        if (m.texto("espejo/fabrica.pub") === m.texto("fabrica.pub")) return "Esa es la clave del fabricante. El atacante no tiene la privada: necesita una pareja propia.";
+        return (await verifica(m, "espejo/fabrica.pub", "espejo/SUMAS", "espejo/SUMAS.sig")) || "Con la clave del espejo, la firma del espejo no coincide. Comprueba qué clave utilizas y qué archivo firmas.";
       },
     },
     {
       titulo: "¿Qué demuestra ahora la firma?",
-      texto: "Quien descargue del espejo el programa, la lista, la firma y la clave verá que todo cuadra.",
+      texto: "Quien descargue del espejo el programa, la lista, la firma y la clave verá que todo coincide.",
       opciones: [
-        { texto: "Que firmó el dueño de esa clave, sea quien sea", bien: true, porque: "La firma ata un documento a una clave. Falta atar la clave a alguien: por eso existen los certificados." },
-        { texto: "Que firmó el fabricante, porque el archivo se llama fabrica.pub", porque: "El nombre del archivo lo ha elegido el intruso." },
-        { texto: "Nada, porque Ed25519 está roto", porque: "La firma es perfecta. Lo que falla es de quién es la clave." },
+        { texto: "Que firmó el dueño de esa clave, sea quien sea", bien: true, porque: "La firma vincula un documento con una clave. Falta vincular la clave con su titular, y esa es la función de los certificados." },
+        { texto: "Que firmó el fabricante, porque el archivo se llama fabrica.pub", porque: "El nombre del archivo lo ha elegido el atacante." },
+        { texto: "Nada, porque Ed25519 está roto", porque: "La firma es correcta. Lo que no se ha comprobado es a quién pertenece la clave." },
       ],
     },
     {
-      titulo: "¿Cómo se arregla?",
-      texto: "El fabricante imprime la huella de su clave en la caja de la báscula. ¿Valdría ese arreglo para todas las webs?",
+      titulo: "¿Cómo se resuelve?",
+      texto: "El fabricante imprime la huella de su clave en la caja de la báscula. ¿Serviría esa solución para todas las webs?",
       opciones: [
-        { texto: "Para una báscula sí; para millones de webs, no", bien: true, porque: "Comparar por otro canal funciona, pero no puedes recibir una caja de cada web que visites. Una CA hace esa comprobación por ti y la firma en un certificado." },
-        { texto: "Sí: cada web puede enseñar la huella en su portada", porque: "Un intruso enseñaría la suya. La huella tiene que llegar por un camino que él no controle." },
-        { texto: "No vale ni para la báscula", porque: "Sí vale: el intruso controla el servidor, pero no lo que está impreso en la caja." },
+        { texto: "Para una báscula sí; para millones de webs, no", bien: true, porque: "Comparar por otro canal funciona, pero no es viable para cada web que se visita. Una CA realiza esa comprobación y la acredita en un certificado." },
+        { texto: "Sí: cada web puede mostrar la huella en su portada", porque: "Un atacante mostraría la suya. La huella debe llegar por un canal que él no controle." },
+        { texto: "No sirve ni para la báscula", porque: "Sí sirve: el atacante controla el servidor, pero no lo que está impreso en la caja." },
       ],
     },
   ],

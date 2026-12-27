@@ -1,7 +1,7 @@
 ---
-titulo: En quién confía tu equipo
-remate: tu equipo
-resumen: Por qué la misma web funciona en un portátil y falla en un móvil.
+titulo: El almacén de confianza
+remate: de confianza
+resumen: Por qué un mismo certificado puede ser válido en un equipo y no en otro.
 orden: 18
 tema: uso
 practicas: [en-quien-confia-un-equipo, arregla-una-web, donde-esta-el-fallo]
@@ -10,63 +10,59 @@ practicas: [en-quien-confia-un-equipo, arregla-una-web, donde-esta-el-fallo]
 import Aviso from "../../components/Aviso.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-Mi ordenador confía en una CA y el tuyo no. ¿Puede el mismo certificado ser válido en el mío y
-fallar en el tuyo?
+La validez de un certificado depende de quien lo comprueba. Cada equipo tiene una lista de autoridades
+raíz, el **almacén de confianza**, que incluye más de cien y que mantiene el fabricante del sistema
+operativo o del navegador. Un certificado puede ser válido en un equipo y no serlo en otro si sus
+almacenes son diferentes.
 
-Sí, y pasa todos los días. Un certificado no es válido «en general». Es válido para alguien, según
-las raíces que tenga. Esa lista se llama **almacén de confianza**. Tu equipo la trae de fábrica con
-cien y pico raíces, que elige quien hace el sistema o el navegador.
+En un mismo equipo puede haber además varios almacenes:
 
-Y lo que complica las cosas es que en un mismo equipo puede haber varias. Las aplicaciones suelen
-usar la del sistema. Chrome lleva la suya y le suma lo que instales tú. Firefox, otra. Java tiene un
-archivo propio, `cacerts`. Y un contenedor tiene lo que le hayan puesto dentro, que muchas veces es
-nada.
+- La mayoría de las aplicaciones utilizan el del sistema.
+- Chrome utiliza uno propio, al que añade las raíces instaladas por el usuario o la empresa.
+- Firefox mantiene el suyo.
+- Java utiliza el archivo `cacerts`.
+- Un contenedor solo tiene las raíces incluidas en su imagen, que en ocasiones son ninguna.
 
-O sea, que «en mi navegador va» no te sirve para saber si irá en tu aplicación. Prueba con la
-aplicación.
+Por tanto, que una web funcione en el navegador no garantiza que funcione en una aplicación. La prueba
+debe hacerse con la propia aplicación.
 
-## Cuando la CA es tuya
+## Uso de una CA propia
 
-Si montas una CA para la empresa, nadie la conoce. Hay que llevar la raíz a cada equipo, y eso se
-hace con la herramienta que ya usáis para administrarlos. En los servicios y contenedores va dentro
-de la imagen o en la configuración, y solo donde haga falta.
+Una CA de empresa no es conocida por ningún equipo. Hay que distribuir su raíz con las herramientas de
+administración corporativas y, en los servicios y contenedores, incluirla en la imagen o en la
+configuración, solo donde sea necesaria.
 
-¿Y a los clientes? No. No le pidas a alguien de fuera que instale tu raíz. Si la web es pública, usa
-una CA pública y listo.
+No debe pedirse a personas externas que instalen esa raíz. Para una web pública, lo adecuado es
+utilizar una CA pública.
 
-<Aviso titulo="Instalar una raíz es dar las llaves de casa">
-  Quien tenga su clave puede fabricar un certificado de cualquier web y tu equipo se lo creerá. No
-  instales la de una wifi, ni la que te pida un programa para ver los partidos gratis. Y si la CA es
-  tuya, ponle límites con *name constraints*: que solo pueda emitir para tus nombres.
+<Aviso titulo="Riesgos de instalar una raíz">
+  Quien tenga la clave de una raíz instalada puede emitir certificados de cualquier web y el equipo los
+  aceptará. No instales raíces de redes wifi ni de programas de origen dudoso. Si la CA es propia,
+  limita los nombres para los que puede emitir con *name constraints*.
 </Aviso>
 
-## Los cinco de siempre
+## Fallos más frecuentes
 
-Casi todo lo que te vas a encontrar es uno de estos:
-
-| Qué pasa | Qué suele ser | Qué haces |
+| Síntoma | Causa probable | Solución |
 | --- | --- | --- |
-| Va en el navegador y falla en la aplicación | Falta la CA intermedia | Que el servidor envíe la cadena completa |
-| Falla solo en equipos nuevos o muy antiguos | Falta la raíz en su almacén | Instalarla o actualizar el sistema |
-| Falla para todos desde hoy | Ha caducado | Renovar, recargar el servidor y automatizarlo |
-| Falla con un nombre y con otro no | El nombre no está en el certificado | Pedir uno que lo incluya |
-| «Todavía no es válido» | El reloj del cliente va mal | Ponerlo en hora |
+| Funciona en el navegador y falla en la aplicación | Falta la CA intermedia | Configurar el servidor para que envíe la cadena completa |
+| Falla solo en equipos muy antiguos o recién instalados | Falta la raíz en su almacén | Instalarla o actualizar el sistema |
+| Falla para todos desde una fecha concreta | El certificado ha caducado | Renovarlo, recargar el servidor y automatizar el proceso |
+| Falla con un nombre y funciona con otro | El nombre no figura en el certificado | Solicitar uno que lo incluya |
+| Indica que «todavía no es válido» | El reloj del cliente es incorrecto | Ajustar la hora |
 
-El primero es el más traicionero. Algunos navegadores se buscan la intermedia por su cuenta, o la
-guardan de otra web, y no se quejan. Así que tú lo pruebas, va perfecto, y a los diez minutos te
-llaman porque en el móvil no. En nginx, el archivo de `ssl_certificate` tiene que llevar el
-certificado de la web y detrás la intermedia. En ese orden.
+El primer caso es el más difícil de detectar. Algunos navegadores obtienen la intermedia por su cuenta
+o la conservan de otra web, y no muestran ningún error. En nginx, el archivo de `ssl_certificate` debe
+contener el certificado de la web y, a continuación, el de la intermedia.
 
-## Y lo que no se hace nunca
+## No desactivar la comprobación
 
-Buscas el error, encuentras un tutorial, y te dice que pongas `verify=False`. Funciona a la primera,
-claro que funciona: has dejado de comprobar. Ahora tu programa habla cifrado con quien sea, también
-con el que se ponga en medio.
+Algunos tutoriales recomiendan `verify=False` para resolver un error de certificado. El error
+desaparece porque el programa deja de comprobar con quién se comunica y queda expuesto a un ataque de
+intermediario. La solución correcta es añadir la raíz al almacén de la aplicación.
 
-Añadir tu raíz al almacén del programa cuesta lo mismo. Haz eso.
-
-<Pregunta texto="Una aplicación da error de certificado con una web que en tu navegador va perfecta. ¿Por dónde empiezas?">
-  Yo miraría qué está enviando el servidor, con `openssl s_client -showcerts`. ¿Llega un solo
-  certificado? Pues falta la intermedia. ¿Llega la cadena entera? Entonces el servidor está bien y
-  lo que falta es la raíz en el almacén de la aplicación.
+<Pregunta texto="Una aplicación muestra un error de certificado con una web que funciona en el navegador. ¿Cuál es el primer paso?">
+  Comprobar qué envía el servidor con `openssl s_client -showcerts`. Si solo aparece un certificado,
+  falta la intermedia. Si la cadena está completa, lo que falta es la raíz en el almacén de la
+  aplicación.
 </Pregunta>

@@ -5,9 +5,9 @@ export const unCertificadoCualificado: Laboratorio = {
   id: "un-certificado-cualificado",
   titulo: "Distingue un certificado cualificado",
   remate: "cualificado",
-  resumen: "Dos certificados casi iguales dicen ser cualificados. Uno lo ha hecho una CA de garaje.",
+  resumen: "Dos certificados casi idénticos se declaran cualificados. Comprueba cuál lo es realmente.",
   minutos: 12,
-  intro: "En la Unión Europea, una firma cualificada vale lo mismo que la escrita a mano. Irene te enseña dos certificados que dicen ser cualificados: `irene-1.pem` e `irene-2.pem`. Cada uno viene con el de su CA, `ca-1.pem` y `ca-2.pem`. El supervisor publica la lista de prestadores autorizados. Aquí es un texto firmado; la real es un XML.",
+  intro: "En la Unión Europea, una firma cualificada tiene el mismo efecto que la manuscrita. Irene presenta dos certificados que se declaran cualificados: `irene-1.pem` e `irene-2.pem`. Cada uno viene con el de su CA, `ca-1.pem` y `ca-2.pem`. El supervisor publica la lista de prestadores autorizados. Aquí es un texto firmado; la real es un XML.",
   archivos: {
     "qc.cnf": `[cualificado]
 basicConstraints = critical, CA:FALSE
@@ -46,30 +46,30 @@ rm t.txt irene.csr qc.cnf *.key`,
       comprueba: async (m) => (/irene-1\.pem: OK/.test(m.salida) && /irene-2\.pem: OK/.test(m.salida)) || undefined,
     },
     {
-      titulo: "Mira lo que declaran",
-      texto: "Un certificado cualificado lo dice en una extensión, `qcStatements`. Mira si está en los dos.",
+      titulo: "Consulta lo que declaran",
+      texto: "Un certificado cualificado lo indica en una extensión, `qcStatements`. Comprueba si figura en los dos.",
       orden: "for n in 1 2; do openssl x509 -in irene-$n.pem -noout -text | grep -A1 -E 'qcStatements|Issuer:|Policy:'; done",
-      partes: [["grep -A1", "enseña también la línea siguiente"]],
+      partes: [["grep -A1", "muestra también la línea siguiente"]],
       comprueba: async (m) => ((m.salida.match(/qcStatements/g)?.length ?? 0) >= 2) || undefined,
     },
     {
       titulo: "¿Son cualificados los dos?",
-      texto: "Llevan la misma declaración, bien escrita y firmada por su CA.",
+      texto: "Contienen la misma declaración, correctamente escrita y firmada por su CA.",
       opciones: [
-        { texto: "No se sabe: eso lo afirma cada CA de sí misma", bien: true, porque: "Cualquiera puede escribir esa extensión: es un texto dentro del certificado. Ser cualificado depende de que un supervisor haya autorizado a la CA." },
-        { texto: "Sí: la extensión solo la puede poner una CA autorizada", porque: "Nada impide técnicamente ponerla. La de garaje lo ha hecho." },
+        { texto: "No se sabe: eso lo afirma cada CA de sí misma", bien: true, porque: "Cualquiera puede incluir esa extensión, que es un dato más del certificado. Ser cualificado depende de que un supervisor haya autorizado a la CA." },
+        { texto: "Sí: la extensión solo la puede poner una CA autorizada", porque: "Técnicamente, nada impide incluirla, como ha hecho la primera CA." },
         { texto: "No: un certificado nunca puede ser cualificado, solo la firma", porque: "Hay certificados cualificados, y son una de las piezas de la firma cualificada, junto con un dispositivo seguro." },
       ],
     },
     {
       titulo: "Comprueba las listas",
-      texto: "Tienes dos listas de prestadores, `lista-a.cms` y `lista-b.cms`. Mira cuál ha firmado el supervisor, `supervisor.pem`, y guarda su contenido en `lista.txt`.",
+      texto: "Tienes dos listas de prestadores, `lista-a.cms` y `lista-b.cms`. Comprueba cuál ha firmado el supervisor, `supervisor.pem`, y guarda su contenido en `lista.txt`.",
       orden: "for x in a b; do echo \"--- $x\"; openssl cms -verify -inform DER -in lista-$x.cms -CAfile supervisor.pem -purpose any -out lista-$x.txt; done\ncp lista-a.txt lista.txt; cat lista.txt",
-      partes: [["-CAfile supervisor.pem", "solo te fías del supervisor. En la realidad, su certificado lo publica la Comisión Europea"]],
+      partes: [["-CAfile supervisor.pem", "solo confías en el supervisor. En la realidad, su certificado lo publica la Comisión Europea"]],
       async comprueba(m) {
         const lista = m.texto("lista.txt");
         if (lista === undefined) return;
-        if (lista.includes("Garaje")) return "Esa lista la ha firmado la propia CA de garaje.";
+        if (lista.includes("Garaje")) return "Esa lista la ha firmado la propia CA no autorizada.";
         return lista.includes("Meridional") || "`lista.txt` no tiene el contenido de ninguna de las dos listas.";
       },
     },
@@ -87,17 +87,17 @@ rm t.txt irene.csr qc.cnf *.key`,
       async comprueba(m) {
         const n = m.texto("aceptado.txt")?.trim();
         if (n === undefined) return;
-        if (n === "1") return "La CA 1 es la de garaje: no está en la lista que firma el supervisor.";
+        if (n === "1") return "La CA 1 no figura en la lista que firma el supervisor.";
         return n === "2" || "Escribe solo el número: 1 o 2.";
       },
     },
     {
-      titulo: "¿No sirve de nada la firma con el otro?",
-      texto: "Irene firma un contrato con el certificado de la CA de garaje.",
+      titulo: "¿Qué valor tiene la firma con el otro?",
+      texto: "Irene firma un contrato con el certificado de la CA no autorizada.",
       opciones: [
-        { texto: "Puede servir como prueba, pero no equivale sola a la firma a mano", bien: true, porque: "El reglamento europeo no deja rechazar una firma solo por ser electrónica. La diferencia es quién tiene que demostrar: con la cualificada, la ley ya parte de que vale." },
-        { texto: "Es delito firmar con un certificado no cualificado", porque: "Es legal y muy común. Tiene menos fuerza, nada más." },
-        { texto: "Vale exactamente igual que la otra", porque: "Solo la firma cualificada tiene por ley el mismo efecto que la escrita a mano." },
+        { texto: "Puede servir como prueba, pero no equivale por sí sola a la firma manuscrita", bien: true, porque: "El reglamento europeo no permite rechazar una firma solo por ser electrónica. La diferencia es que la cualificada tiene reconocido por ley el mismo efecto que la manuscrita." },
+        { texto: "Es delito firmar con un certificado no cualificado", porque: "Es legal y muy habitual, aunque ofrece menos garantías." },
+        { texto: "Vale exactamente igual que la otra", porque: "Solo la firma cualificada tiene por ley el mismo efecto que la manuscrita." },
       ],
     },
   ],

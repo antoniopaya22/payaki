@@ -8,9 +8,9 @@ export const unArchivoParaDos: Laboratorio = {
   id: "un-archivo-para-dos",
   titulo: "Cifra un archivo para dos personas",
   remate: "para dos personas",
-  resumen: "Combina una clave de usar y tirar con las claves públicas de cada destinatario.",
+  resumen: "Combina una clave simétrica de un solo uso con la clave pública de cada destinatario.",
   minutos: 12,
-  intro: "Vera quiere enviarle a Omar un historial médico, `historial.txt`, y seguir pudiendo abrirlo ella. Los dos tienen ya su pareja de claves RSA. Nunca han hablado antes, así que no comparten ningún secreto.",
+  intro: "Vera quiere enviarle a Omar un historial médico, `historial.txt`, y conservar el acceso ella misma. Los dos tienen ya su pareja de claves RSA, pero no comparten ningún secreto.",
   archivos: {
     "historial.txt": Array.from({ length: 60 }, (_, i) => `Visita ${String(i + 1).padStart(2, "0")}: tension ${11 + (i % 4)}/${6 + (i % 3)}, sin novedad. Sigue con el mismo tratamiento.\n`).join(""),
   },
@@ -18,7 +18,7 @@ export const unArchivoParaDos: Laboratorio = {
   pasos: [
     {
       titulo: "Cífralo con la clave de Omar",
-      texto: "Lo primero que se le ocurre a cualquiera: cifrar el historial con la clave pública de Omar. Inténtalo y lee el error.",
+      texto: "La opción más directa es cifrar el historial con la clave pública de Omar. Inténtalo y lee el error.",
       orden: `openssl pkeyutl -encrypt -pubin -inkey omar.pub ${opciones} -in historial.txt -out directo.enc`,
       partes: [
         ["-pubin -inkey omar.pub", "se cifra con la clave pública de quien va a leer"],
@@ -27,16 +27,16 @@ export const unArchivoParaDos: Laboratorio = {
       comprueba: async (m) => /too large/.test(m.salida) || undefined,
     },
     {
-      titulo: "¿Por qué no cabe?",
+      titulo: "¿Por qué no se puede cifrar?",
       texto: "El historial ocupa unos 4 kB, y las claves son de 2048 bits.",
       opciones: [
-        { texto: "RSA solo cifra mensajes más cortos que su clave", bien: true, porque: "Con 2048 bits y este relleno caben 190 bytes. Es poco para un archivo, pero de sobra para una clave de 32 bytes." },
+        { texto: "RSA solo cifra mensajes más cortos que su clave", bien: true, porque: "Con 2048 bits y este relleno caben 190 bytes. Es insuficiente para un archivo, pero basta para una clave de 32 bytes." },
         { texto: "Omar tiene una clave demasiado corta: con 4096 bits cabría", porque: "Cabrían 446 bytes. Ninguna clave RSA razonable llega a 4 kB." },
-        { texto: "Hay que cifrar el archivo letra a letra", porque: "Saldría un archivo enorme y muy lento. Y sin relleno al azar, cada letra daría siempre el mismo cifrado: bastaría una tabla para leerlo." },
+        { texto: "Hay que cifrar el archivo letra a letra", porque: "Saldría un archivo enorme y muy lento. Además, sin relleno aleatorio cada letra produciría siempre el mismo resultado y bastaría una tabla para leerlo." },
       ],
     },
     {
-      titulo: "Usa una clave de usar y tirar",
+      titulo: "Utiliza una clave de un solo uso",
       texto: "Crea una clave de 32 bytes al azar en `clave.bin` y cifra con ella el historial, con AES-256-GCM, en `historial.cms`.",
       orden: "openssl rand -out clave.bin 32\nopenssl cms -encrypt -aes-256-gcm -secretkey $(xxd -p -c 99 clave.bin) -secretkeyid 01 -binary -in historial.txt -outform DER -out historial.cms",
       partes: [
@@ -50,8 +50,8 @@ export const unArchivoParaDos: Laboratorio = {
       },
     },
     {
-      titulo: "Protege esa clave para cada uno",
-      texto: "Ahora sí cabe. Cifra `clave.bin` con la clave pública de Omar en `clave.omar`, y con la de Vera en `clave.vera`.",
+      titulo: "Protege la clave para cada destinatario",
+      texto: "La clave sí tiene un tamaño adecuado. Cifra `clave.bin` con la clave pública de Omar en `clave.omar`, y con la de Vera en `clave.vera`.",
       orden: `openssl pkeyutl -encrypt -pubin -inkey omar.pub ${opciones} -in clave.bin -out clave.omar\nopenssl pkeyutl -encrypt -pubin -inkey vera.pub ${opciones} -in clave.bin -out clave.vera`,
       async comprueba(m) {
         if (m.texto("clave.omar") === undefined || m.texto("clave.vera") === undefined) return;
@@ -60,8 +60,8 @@ export const unArchivoParaDos: Laboratorio = {
       },
     },
     {
-      titulo: "Sé Omar y ábrelo",
-      texto: "A Omar le llegan `historial.cms` y `clave.omar`. Recupera primero la clave y después el historial, en `copia.txt`.",
+      titulo: "Como Omar: descifra el archivo",
+      texto: "Omar recibe `historial.cms` y `clave.omar`. Recupera primero la clave y después el historial, en `copia.txt`.",
       orden: `openssl pkeyutl -decrypt -inkey omar.key ${opciones} -in clave.omar -out clave.leida\nopenssl cms -decrypt -inform DER -in historial.cms -secretkey $(xxd -p -c 99 clave.leida) -secretkeyid 01 -out copia.txt`,
       partes: [
         ["-decrypt -inkey omar.key", "se descifra con la clave privada, que solo tiene Omar"],
@@ -73,27 +73,27 @@ export const unArchivoParaDos: Laboratorio = {
       },
     },
     {
-      titulo: "¿Quién se lo ha enviado?",
-      texto: "Omar abre el archivo sin ningún error. ¿Sabe que viene de Vera?",
+      titulo: "¿Está demostrado quién lo envía?",
+      texto: "Omar descifra el archivo sin ningún error. ¿Puede asegurar que procede de Vera?",
       opciones: [
-        { texto: "No: cualquiera con la clave pública de Omar podría haberlo cifrado", bien: true, porque: "Y la clave pública la tiene todo el mundo. Para saber quién lo envía, Vera tiene que firmarlo además de cifrarlo." },
-        { texto: "Sí: solo Vera conocía la clave de usar y tirar", porque: "Cada envío lleva la suya, y la inventa quien envía. Un impostor inventaría otra." },
-        { texto: "Sí: el archivo se ha descifrado bien", porque: "Eso demuestra que era para Omar y que no ha cambiado por el camino, pero no quién lo hizo." },
+        { texto: "No: cualquiera con la clave pública de Omar podría haberlo cifrado", bien: true, porque: "La clave pública está al alcance de cualquiera. Para acreditar el origen, Vera debe firmarlo además de cifrarlo." },
+        { texto: "Sí: solo Vera conocía la clave de un solo uso", porque: "Cada envío tiene la suya y la genera quien envía. Un impostor generaría otra." },
+        { texto: "Sí: el archivo se ha descifrado bien", porque: "Eso demuestra que era para Omar y que no se ha modificado, pero no quién lo creó." },
       ],
     },
     {
-      titulo: "¿Y si fueran veinte médicos?",
-      texto: "Vera quiere enviar el mismo historial a veinte personas.",
+      titulo: "¿Y con veinte destinatarios?",
+      texto: "Vera necesita enviar el mismo historial a veinte médicos.",
       opciones: [
         { texto: "Un solo archivo cifrado y veinte claves protegidas", bien: true, porque: "El archivo se cifra una vez. Por cada persona solo se añaden los 256 bytes de su clave protegida. Así funciona el correo cifrado." },
         { texto: "Veinte copias del archivo, una por médico", porque: "No hace falta. Lo que cambia de una persona a otra es cómo le llega la clave, no el archivo." },
-        { texto: "Una clave RSA que compartan los veinte", porque: "Si se filtra, no sabrás quién ha sido y tendrás que cambiarla en los veinte sitios." },
+        { texto: "Una clave RSA que compartan los veinte", porque: "Si se filtra, no se podrá saber quién es el responsable y habrá que cambiarla en los veinte equipos." },
       ],
     },
   ],
 };
 
-/** La clave en hexadecimal, sacada con OpenSSL porque la mesa solo enseña los archivos como texto. */
+/** La clave en hexadecimal, sacada con OpenSSL porque la mesa solo muestra los archivos como texto. */
 async function enHexadecimal(m: Mesa) {
   const { texto } = await m.openssl("enc", "-base64", "-A", "-in", "clave.bin");
   return Array.from(atob(texto.trim()), (c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");

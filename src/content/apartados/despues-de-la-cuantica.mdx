@@ -1,7 +1,7 @@
 ---
-titulo: Prepararse para los ordenadores cuánticos
-remate: los ordenadores cuánticos
-resumen: Qué se rompe, qué aguanta y por qué hay que empezar antes de que existan.
+titulo: Criptografía poscuántica
+remate: poscuántica
+resumen: Qué algoritmos son vulnerables a un ordenador cuántico y por qué conviene prepararse ya.
 orden: 28
 tema: futuro
 practicas: [que-rompe-la-cuantica, una-pki-poscuantica]
@@ -12,75 +12,78 @@ import Cuantica from "../../components/Cuantica.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Tamanos from "../../components/Tamanos.astro";
 
-RSA y las curvas aguantan porque hay dos cuentas que nadie sabe hacer deprisa. Un ordenador cuántico
-sí sabría. El método se conoce desde 1994, es el algoritmo de **Shor**. Lo que falta es la máquina.
+RSA y las curvas elípticas se basan en dos problemas matemáticos que un ordenador convencional no puede
+resolver en un tiempo razonable. Un ordenador cuántico suficientemente grande sí podría, mediante el
+algoritmo que publicó Peter **Shor** en 1994. Esa máquina todavía no existe.
 
-¿Se cae todo, entonces? Antes de tocar, apuesta qué sobrevive:
+El efecto no es igual para todos los algoritmos. Indica cuáles crees que siguen siendo seguros:
 
 <Cuantica />
 
-Lo simétrico y las huellas aguantan. Contra ellos hay otro algoritmo, el de **Grover**, que acelera
-la búsqueda de la clave, pero no tanto. Con AES-256 vas sobrado.
+El cifrado simétrico y las funciones resumen resisten. El algoritmo de **Grover** acelera la búsqueda de
+claves, pero de forma mucho más limitada, y AES-256 mantiene un margen de seguridad suficiente.
 
-## No hay máquina. ¿Por qué tanta prisa?
+## Por qué actuar antes de que exista la máquina
 
-Porque alguien puede estar grabando tu tráfico hoy. No lo entiende, le da igual, lo guarda. El día
-que tenga la máquina, lo abre. Se conoce como **guardar hoy, descifrar mañana**.
+Un atacante puede almacenar hoy comunicaciones cifradas y descifrarlas cuando disponga de un ordenador
+cuántico. Esta estrategia se conoce como ***harvest now, decrypt later***: capturar ahora y descifrar
+después.
 
-Ahora piensa en cuánto tiempo tiene que seguir siendo secreto lo que envías. ¿La contraseña de la
-wifi? Qué más da. ¿Un historial médico? Toda la vida. Para eso, el riesgo ha empezado ya.
+La urgencia depende de cuánto tiempo deba mantenerse la confidencialidad. La clave de una red wifi
+pierde interés en poco tiempo. Un historial médico debe protegerse durante toda la vida del paciente, y
+para esa información el riesgo ya existe.
 
-Con las firmas es distinto. Si en 2040 alguien aprende a falsificar una, no puede volver atrás y
-colarse en la conexión de hoy. Corren prisa solo las que tienen que durar: una CA raíz, el arranque
-de un coche, un contrato a treinta años.
+En las firmas la situación es distinta, porque falsificarlas en el futuro no afecta a las conexiones
+actuales. Solo son prioritarias las que deben conservar su validez durante años: una CA raíz, el
+arranque seguro de un vehículo o un contrato a treinta años.
 
-¿Y cuándo llegará la máquina? Nadie lo sabe. Unos dicen que en unos años, otros que en décadas. Lo
-que sí tiene fecha es la norma: el NIST desaconseja RSA y las curvas después de 2030, y las deja
-fuera después de 2035.
+No hay consenso sobre cuándo estará disponible una máquina de ese tipo. Sí hay un calendario para la
+transición: la propuesta del NIST desaconseja RSA y las curvas elípticas después de 2030 y los excluye
+después de 2035.
 
-## Los que vienen
+## Los nuevos algoritmos
 
-La criptografía **poscuántica** funciona en tu ordenador de siempre. Lo que cambia es el problema en
-el que se apoya. De los que publicó el NIST en 2024, quédate con tres:
+La criptografía **poscuántica** se ejecuta en ordenadores convencionales y se basa en problemas que
+tampoco un ordenador cuántico sabe resolver con eficiencia. El NIST publicó tres estándares en 2024:
 
-| Algoritmo | Para qué | En qué se apoya |
+| Algoritmo | Uso | Fundamento |
 | --- | --- | --- |
 | **ML-KEM** | Acordar claves | Retículos |
 | **ML-DSA** | Firmar | Retículos |
-| **SLH-DSA** | Firmar, con más prudencia y firmas enormes | Solo funciones resumen |
+| **SLH-DSA** | Firmar, con un enfoque más conservador y firmas de gran tamaño | Funciones resumen |
 
-ML-KEM no firma. ML-DSA no acuerda claves. Se confunden mucho, y no se puede poner uno en lugar del
-otro. Lo que pagas es sitio:
+ML-KEM y ML-DSA no son intercambiables: el primero no firma y el segundo no acuerda claves. Su principal
+inconveniente es el tamaño:
 
 <Tamanos
-  titulo="Lo que se envía al acordar una clave"
+  titulo="Datos enviados al acordar una clave"
   medidas={["Navegador", "Servidor"]}
   filas={[["X25519", 32, 32], ["ML-KEM-768", 1184, 1088], ["X25519 y ML-KEM-768 juntos", 1216, 1120]]}
 />
 
-Mira la última fila. Son los dos a la vez, el de siempre y el nuevo, y se mezclan los secretos.
-¿Para qué, si el nuevo ya aguanta? Porque es nuevo. Si mañana le encuentran un fallo, sigue estando
-el otro. Se llama **híbrido**, y tu navegador ya lo usa con muchas webs.
+La última fila corresponde al modo **híbrido**, que combina un algoritmo clásico y uno poscuántico. Si se
+descubriera un fallo en el nuevo, el clásico seguiría protegiendo la conexión. Los navegadores actuales
+ya lo utilizan con muchas webs.
 
-<Aviso titulo="Criptografía cuántica es otra cosa">
-  Suena igual y no tiene nada que ver. La distribución cuántica de claves reparte una clave con
-  fotones, por fibra o por satélite, y hacen falta aparatos especiales. No firma, no llega a tu
-  móvil, y sigues necesitando saber con quién hablas. La poscuántica es un programa que se
-  actualiza.
+<Aviso titulo="Criptografía cuántica y poscuántica">
+  Son conceptos distintos. La distribución cuántica de claves transmite claves mediante fotones y
+  requiere equipos especializados; no firma y sigue necesitando autenticar a la otra parte. La
+  criptografía poscuántica es software y se despliega con una actualización.
 </Aviso>
 
-## Si te toca a ti
+## Cómo preparar la transición
 
-Empieza por saber qué tienes: qué algoritmo se usa, dónde y quién lo lleva. Aburrido, y sin eso no
-hay nada que hacer. Luego ponle plazo a cada cosa, cuánto tiene que durar cada secreto y cada firma.
+1. **Inventario.** Identificar qué algoritmos se utilizan, dónde y quién es el responsable.
+2. **Prioridades.** Determinar cuánto tiempo debe mantenerse cada secreto y cada firma.
+3. **Acuerdo de claves.** Migrar en primer lugar las comunicaciones que deban permanecer secretas
+   durante años.
+4. **Firmas de larga duración.** Migrarlas a continuación.
+5. **Agilidad criptográfica.** Diseñar los sistemas nuevos de modo que se pueda cambiar de algoritmo
+   mediante configuración.
 
-Con la lista delante, primero cambia el acuerdo de claves de lo que deba seguir secreto muchos años,
-y después las firmas largas. Y lo que montes nuevo, que se pueda cambiar. Si el algoritmo es una
-línea de configuración, te adaptas. Si está grabado en el aparato, lo tiras.
+## Practícalo en tu terminal
 
-## Hazlo en tu terminal
-
-Con OpenSSL 3.5 o posterior, y en la terminal de esta web:
+Se necesita OpenSSL 3.5 o posterior. También puedes utilizar la terminal de esta web:
 
 ```bash
 openssl genpkey -algorithm ML-DSA-65 -out futuro.key
@@ -88,10 +91,11 @@ openssl req -x509 -new -key futuro.key -subj "/CN=Raíz de prueba" -days 30 -out
 openssl x509 -in futuro.pem -outform DER | wc -c
 ```
 
-Uno parecido con una curva ocupa unos 400 bytes. ¿Cuánto te ha salido este?
+Compara el resultado con los 400 bytes, aproximadamente, que ocupa un certificado equivalente con curva
+elíptica.
 
-<Pregunta texto="Un proveedor te vende «seguridad cuántica» con claves RSA de 16 384 bits. ¿Qué opinas?">
-  Que no ha entendido el problema, o que espera que no lo entiendas tú. Shor puede también con esa
-  clave, solo necesita una máquina algo mayor. Y mientras llega, cada conexión iría lentísima.
-  Pregúntale por ML-KEM y ML-DSA.
+<Pregunta texto="Un proveedor ofrece «seguridad cuántica» basada en claves RSA de 16 384 bits. ¿Es una solución válida?">
+  No. El algoritmo de Shor también afecta a esa clave y solo requeriría una máquina algo mayor. Además,
+  el rendimiento de las conexiones empeoraría de forma notable. La alternativa adecuada son los
+  algoritmos ML-KEM y ML-DSA.
 </Pregunta>

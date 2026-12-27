@@ -8,7 +8,7 @@ export const torpezasEnRetos: Record<string, [orden: string, dice: RegExp][]> = 
   ],
   "haz-la-lista": [
     ["echo correo > migrar.txt", /Falta alguna/],
-    ["echo programas > migrar.txt", /aguanta/],
+    ["echo programas > migrar.txt", /resiste/],
     ["echo impresora > migrar.txt", /no hay ninguna/],
   ],
   "la-web-no-abre-en-el-movil": [
@@ -17,7 +17,7 @@ export const torpezasEnRetos: Record<string, [orden: string, dice: RegExp][]> = 
   ],
   "el-portatil-se-fia-de-todos": [
     [`awk '/BEGIN/{n++; f="ca" n ".pem"} {print > f}' almacen.pem; cat ca1.pem ca2.pem ca3.pem ca5.pem ca6.pem > almacen.pem`, /mira la huella/],
-    [`awk '/BEGIN/{n++; f="ca" n ".pem"} {print > f}' almacen.pem; cat ca1.pem ca2.pem ca5.pem ca6.pem > almacen.pem`, /falta una de las buenas/],
+    [`awk '/BEGIN/{n++; f="ca" n ".pem"} {print > f}' almacen.pem; cat ca1.pem ca2.pem ca5.pem ca6.pem > almacen.pem`, /falta una de las auténticas/],
   ],
   "siete-certificados-revueltos": [
     ["cat cajon/3.pem cajon/1.pem cajon/2.pem > cadena.pem", /SAN/],
@@ -28,15 +28,15 @@ export const torpezasEnRetos: Record<string, [orden: string, dice: RegExp][]> = 
     ["cat cajon/6.pem cajon/5.pem cajon/2.pem cajon/7.pem > cadena.pem", /no hacen falta/],
   ],
   "lo-renovamos-y-sigue-caducando": [
-    ["sed -i 's#certs/museo.pem#certs/museo-2027.pem#' sitios/museo.conf", /van en pareja/],
-    ["sed -i 's#certs/museo.key#certs/museo-2027.key#' sitios/museo.conf", /certificado sigue siendo el viejo/],
+    ["sed -i 's#certs/museo.pem#certs/museo-2027.pem#' sitios/museo.conf", /deben corresponderse/],
+    ["sed -i 's#certs/museo.key#certs/museo-2027.key#' sitios/museo.conf", /certificado sigue siendo el anterior/],
     ["sed -i 's#certs/museo#certs/tienda#' sitios/museo.conf", /no es de `museo.example`/],
   ],
   "han-copiado-una-clave": [
     ["echo hola > lista.crl", /no es una lista/],
-    ["openssl ca -config ca.cnf -name ca -gencrl -out lista.crl", /no anula a nadie/],
+    ["openssl ca -config ca.cnf -name ca -gencrl -out lista.crl", /está vacía/],
     ["openssl ca -config ca.cnf -name ca -revoke emitidos/prensa.pem -crl_reason keyCompromise; openssl ca -config ca.cnf -name ca -gencrl -out lista.crl", /no era el único/],
-    ["openssl ca -config ca.cnf -name ca -revoke emitidos/blog.pem; openssl ca -config ca.cnf -name ca -gencrl -out lista.crl", /nada que ver/],
+    ["openssl ca -config ca.cnf -name ca -revoke emitidos/blog.pem; openssl ca -config ca.cnf -name ca -gencrl -out lista.crl", /no está afectado/],
     ["for c in prensa tour; do openssl ca -config ca.cnf -name ca -revoke emitidos/$c.pem; done; openssl ca -config ca.cnf -name ca -gencrl -out lista.crl", /falta el motivo/],
   ],
   "quien-mas-tiene-llave": [

@@ -5,9 +5,9 @@ export const firmaUnDocumento: Laboratorio = {
   id: "firma-un-documento",
   titulo: "Firma un documento",
   remate: "un documento",
-  resumen: "Crea tus claves, firma un contrato y mira qué ocurre cuando alguien cambia el precio.",
+  resumen: "Crea tus claves, firma un contrato y comprueba qué ocurre si alguien modifica el precio.",
   minutos: 10,
-  intro: "Ana le vende su bicicleta a Luis. El contrato está en `contrato.txt`. Vas a firmarlo como Ana y a comprobarlo como Luis.",
+  intro: "Ana le vende su bicicleta a Luis. El contrato está en `contrato.txt`. Lo firmarás como Ana y lo comprobarás como Luis.",
   archivos: { "contrato.txt": "Ana vende su bicicleta a Luis por 120 euros.\n" },
   pasos: [
     {
@@ -27,8 +27,8 @@ export const firmaUnDocumento: Laboratorio = {
       },
     },
     {
-      titulo: "Saca la clave pública",
-      texto: "Sale de la privada y se reparte sin miedo. Guárdala en `ana.pub`: es lo único que Ana le da a Luis.",
+      titulo: "Obtén la clave pública",
+      texto: "Se obtiene a partir de la privada y se puede distribuir. Guárdala en `ana.pub`: es lo único que Ana entrega a Luis.",
       orden: "openssl pkey -in ana.key -pubout -out ana.pub",
       partes: [
         ["pkey -in ana.key", "lee la clave privada"],
@@ -37,7 +37,7 @@ export const firmaUnDocumento: Laboratorio = {
       async comprueba(m) {
         const publica = m.texto("ana.pub");
         if (publica === undefined) return;
-        if (publica.includes("PRIVATE KEY")) return "`ana.pub` contiene la clave privada. Si se la das a Luis, podrá firmar como Ana. Te ha faltado `-pubout`.";
+        if (publica.includes("PRIVATE KEY")) return "`ana.pub` contiene la clave privada. Si se entrega a Luis, podrá firmar como Ana. Te ha faltado `-pubout`.";
         return publica.trim() === (await clave(m, "ana.key"))?.publica || "`ana.pub` no es la pareja de `ana.key`.";
       },
     },
@@ -58,7 +58,7 @@ export const firmaUnDocumento: Laboratorio = {
     },
     {
       titulo: "Comprueba la firma como Luis",
-      texto: "Luis tiene el contrato, la firma y la clave pública. Con eso le basta. Tienes que ver `Verified OK`.",
+      texto: "Luis tiene el contrato, la firma y la clave pública. No necesita nada más. El resultado debe ser `Verified OK`.",
       orden: "openssl dgst -sha256 -verify ana.pub -signature contrato.sig contrato.txt",
       partes: [
         ["-verify ana.pub", "comprueba con la clave pública"],
@@ -66,12 +66,12 @@ export const firmaUnDocumento: Laboratorio = {
         ["contrato.txt", "sobre este documento"],
       ],
       async comprueba(m) {
-        return m.salida.includes("Verified OK") || (m.salida.includes("Verification failure") && m.texto("contrato.txt")?.includes("120") ? "La firma no encaja. Repasa que uses `ana.pub` y el mismo algoritmo con el que firmaste." : undefined);
+        return m.salida.includes("Verified OK") || (m.salida.includes("Verification failure") && m.texto("contrato.txt")?.includes("120") ? "La firma no coincide. Comprueba que utilizas `ana.pub` y el mismo algoritmo con el que firmaste." : undefined);
       },
     },
     {
       titulo: "Cambia el precio y vuelve a comprobar",
-      texto: "Ahora haz trampa: pon otro precio en `contrato.txt` y repite la comprobación. Puedes editarlo con `nano contrato.txt`.",
+      texto: "Modifica el precio en `contrato.txt` y repite la comprobación. Puedes editarlo con `nano contrato.txt`.",
       orden: "sed -i 's/120/12/' contrato.txt\nopenssl dgst -sha256 -verify ana.pub -signature contrato.sig contrato.txt",
       partes: [
         ["sed -i 's/120/12/'", "cambia 120 por 12 dentro del archivo"],
@@ -84,12 +84,12 @@ export const firmaUnDocumento: Laboratorio = {
       },
     },
     {
-      titulo: "¿Qué sabe Luis ahora?",
-      texto: "La comprobación falla. ¿Qué puede asegurar Luis?",
+      titulo: "¿Qué puede afirmar Luis?",
+      texto: "La comprobación ha fallado. ¿Qué demuestra ese resultado?",
       opciones: [
-        { texto: "Que este contrato y esta firma no van juntos", bien: true, porque: "Eso es todo lo que dice una firma que falla: el documento, la firma o la clave no son los que se usaron al firmar." },
-        { texto: "Que Ana ha cambiado el precio", porque: "La firma no dice quién ha cambiado nada. Pudo ser Ana, el propio Luis o un error al copiar el archivo." },
-        { texto: "Que el cambio está en el precio", porque: "La huella cambia entera con cualquier cambio. Se sabe que algo es distinto, pero no qué." },
+        { texto: "Que este contrato y esta firma no se corresponden", bien: true, porque: "Es lo único que indica una verificación fallida: el documento, la firma o la clave no son los que se utilizaron al firmar." },
+        { texto: "Que Ana ha cambiado el precio", porque: "La firma no indica quién ha realizado el cambio. Pudo ser Ana, el propio Luis o un error al copiar el archivo." },
+        { texto: "Que el cambio está en el precio", porque: "La huella cambia por completo con cualquier modificación. Se sabe que hay una diferencia, pero no cuál." },
       ],
     },
   ],

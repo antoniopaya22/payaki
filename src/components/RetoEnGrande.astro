@@ -20,12 +20,12 @@ const elegidos = Object.entries(escaparate).map(([id, lineas]) => ({ ...retos.fi
         <div class="flex flex-col items-start justify-between gap-7 px-3 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-5">
           <div>
             <Dificultad nivel={dificultad} sobreLima />
-            <Titulo class="mt-4 text-[clamp(2.1rem,4.6vw,3.2rem)] leading-[1.02]">{titulo}</Titulo>
-            <p class="mt-3 max-w-md text-lg leading-snug sm:text-xl">{gancho}</p>
+            <Titulo class="mt-4 letra-titulo">{titulo}</Titulo>
+            <p class="mt-3 max-w-md letra-entrada leading-snug">{gancho}</p>
           </div>
-          <a href={ruta(`retos/${id}/`)} class="boton boton-botella">Entrar<span class="sr-only"> en {titulo}</span></a>
+          <a href={ruta(`retos/${id}/`)} class="boton boton-botella">Abrir el reto<span class="sr-only"> {titulo}</span></a>
         </div>
-        <pre tabindex="0" aria-label="Un trozo de la terminal" class="sobre-bloque min-h-64 overflow-hidden rounded-2xl bg-[#031411] p-5 font-mono text-[0.85rem] leading-relaxed whitespace-pre-wrap text-white [overflow-wrap:anywhere] sm:p-6">{lineas.map(([orden, respuesta]) => <><span class="text-[#5cc4ae]">~ $</span> {orden}{"\n"}{respuesta && <span class="text-white/75">{respuesta}{"\n"}</span>}</>)}<span class="text-[#5cc4ae]">~ $</span> <span class="bg-lima text-lima" aria-hidden="true">_</span></pre>
+        <pre tabindex="0" aria-label="Un trozo de la terminal" class="sobre-bloque min-h-64 overflow-hidden max-sm:max-h-72 rounded-2xl bg-[#031411] p-5 letra-codigo whitespace-pre-wrap text-white [overflow-wrap:anywhere] sm:p-6">{lineas.map(([orden, respuesta]) => <><span class="text-[#5cc4ae]">~ $</span> {orden}{"\n"}{respuesta && <span class="text-white/75">{respuesta}{"\n"}</span>}</>)}<span class="text-[#5cc4ae]">~ $</span> <span class="bg-lima text-lima" aria-hidden="true">_</span></pre>
       </article>
     ))
   }
