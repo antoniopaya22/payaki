@@ -3,10 +3,12 @@
 // Avisa de lo que pasa en los laboratorios con los eventos «pasos» y «vacia».
 interface Props {
   laboratorio?: string;
+  /** El laboratorio trae archivos, que se crean al arrancar */
+  conArchivos?: boolean;
   class?: string;
 }
 
-const { laboratorio, class: clase } = Astro.props;
+const { laboratorio, conArchivos, class: clase } = Astro.props;
 ---
 
 <terminal-pki
@@ -39,7 +41,7 @@ const { laboratorio, class: clase } = Astro.props;
   <div class="border-t border-bloque-2 px-5 py-3">
     <h3 class="font-texto text-sm font-normal tracking-normal text-white/75">Archivos</h3>
     <ul data-archivos class="mt-1.5 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto"></ul>
-    <p data-sin-archivos class="mt-1.5 text-sm text-white/75">Todavía no hay ninguno.</p>
+    <p data-sin-archivos class="mt-1.5 text-sm text-white/75">{conArchivos ? "Se preparan al usar el terminal." : "Todavía no hay ninguno."}</p>
   </div>
 
   <dialog

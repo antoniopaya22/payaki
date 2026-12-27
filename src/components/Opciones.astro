@@ -1,0 +1,36 @@
+---
+// Las respuestas de una pregunta. Van en orden alfabético para que la buena no caiga siempre en el
+// mismo sitio. Quien la usa decide qué pasa al elegir; aquí solo está lo que se ve.
+import type { Pregunta } from "../practica/laboratorio";
+import Codigo from "./Codigo.astro";
+import Estado from "./Estado.astro";
+
+interface Props {
+  pregunta: Pregunta;
+  class?: string;
+}
+
+const { pregunta, class: clase } = Astro.props;
+const opciones = pregunta.opciones.toSorted((a, b) => a.texto.localeCompare(b.texto, "es"));
+---
+
+<form data-pregunta class={clase}>
+  <fieldset class="grid gap-2">
+    <legend class="sr-only">{pregunta.titulo}</legend>
+    {
+      opciones.map(({ texto, porque, bien }, n) => (
+        <div>
+          <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-relleno px-4 py-3 leading-snug font-medium hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
+            <input type="radio" name="opcion" value={n} data-bien={bien} class="size-4 shrink-0 accent-lima outline-none" />
+            <span><Codigo texto={texto} /></span>
+          </label>
+          <p data-porque hidden class="mt-2 mb-3 flex gap-3 px-4 leading-normal">
+            <Estado tipo={bien ? "valido" : "invalido"} class="mt-0.5 size-5" />
+            <span><Codigo texto={porque} /></span>
+          </p>
+        </div>
+      ))
+    }
+  </fieldset>
+  <p role="status" class="sr-only"></p>
+</form>

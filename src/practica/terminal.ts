@@ -55,6 +55,7 @@ export class TerminalPki extends HTMLElement {
   arranca() {
     if (this.trabajador) return;
     this.ocupado = true;
+    this.avisaDeArchivos("Preparando el terminal…");
     this.trabajador = new Worker(new URL("./terminal.worker.ts", import.meta.url), { type: "module" });
     this.trabajador.addEventListener("message", ({ data }: MessageEvent<Aviso>) => this.recibe(data));
     this.trabajador.addEventListener("error", (e) => this.recibe({ tipo: "fallo", texto: e.message || "no se ha podido cargar" }));
@@ -226,9 +227,14 @@ export class TerminalPki extends HTMLElement {
     this.reinicia();
   }
 
+  avisaDeArchivos(texto: string) {
+    const aviso = this.querySelector<HTMLElement>("[data-sin-archivos]")!;
+    aviso.textContent = texto;
+    aviso.hidden = !texto;
+  }
   pintaArchivos() {
     const nombres = Object.keys(this.archivos).sort((a, b) => a.localeCompare(b, "es"));
-    this.querySelector<HTMLElement>("[data-sin-archivos]")!.hidden = nombres.length > 0;
+    this.avisaDeArchivos(nombres.length ? "" : "Todavía no hay ninguno.");
     this.querySelector("[data-archivos]")!.replaceChildren(
       ...nombres.map((nombre) => {
         const boton = document.createElement("button");

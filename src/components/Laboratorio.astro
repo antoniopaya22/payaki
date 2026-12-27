@@ -3,13 +3,14 @@
 import { esPregunta, type Laboratorio } from "../practica/laboratorio";
 import Codigo from "./Codigo.astro";
 import Estado from "./Estado.astro";
+import Opciones from "./Opciones.astro";
 import Terminal from "./Terminal.astro";
 
 interface Props {
   laboratorio: Laboratorio;
 }
 
-const { id, pasos } = Astro.props.laboratorio;
+const { id, pasos, archivos, antes, viene } = Astro.props.laboratorio;
 ---
 
 <laboratorio-pki data-id={id} class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
@@ -30,24 +31,7 @@ const { id, pasos } = Astro.props.laboratorio;
             <div class="px-5 pb-6 sm:pl-17">
               <p><Codigo texto={paso.texto} /></p>
               {esPregunta(paso) ? (
-                <form data-pregunta class="mt-4">
-                  <fieldset class="grid gap-2">
-                    <legend class="sr-only">{paso.titulo}</legend>
-                    {paso.opciones.map(({ texto, porque, bien }, n) => (
-                      <div>
-                        <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-relleno px-4 py-3 leading-snug font-medium hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
-                          <input type="radio" name="opcion" value={n} data-bien={bien} class="size-4 shrink-0 accent-lima outline-none" />
-                          <span><Codigo texto={texto} /></span>
-                        </label>
-                        <p data-porque hidden class="mt-2 mb-3 flex gap-3 px-4 leading-normal">
-                          <Estado tipo={bien ? "valido" : "invalido"} class="mt-0.5 size-5" />
-                          <span><Codigo texto={porque} /></span>
-                        </p>
-                      </div>
-                    ))}
-                  </fieldset>
-                  <p role="status" class="sr-only" />
-                </form>
+                <Opciones pregunta={paso} class="mt-4" />
               ) : (
                 <>
                   <p data-pega role="status" class="mt-4 rounded-2xl bg-relleno px-4 py-3 leading-normal empty:hidden" />
@@ -78,7 +62,7 @@ const { id, pasos } = Astro.props.laboratorio;
       <slot name="final" />
     </li>
   </ol>
-  <Terminal laboratorio={id} class="lg:sticky lg:top-22 lg:h-[calc(100dvh-7rem)]" />
+  <Terminal laboratorio={id} conArchivos={Boolean(archivos || antes || viene)} class="lg:sticky lg:top-22 lg:h-[calc(100dvh-7rem)]" />
 </laboratorio-pki>
 
 <script>

@@ -50,7 +50,7 @@ cambiarán los casos de los códigos que ya se hayan compartido.
 
 ## Los laboratorios
 
-Cada laboratorio es un archivo de `src/practica/laboratorios/`, apuntado en `todos.ts`. Un paso lleva la
+Cada laboratorio es un archivo de `src/practica/laboratorios/`, apuntado en su tema en `todos.ts`. Un paso lleva la
 orden que lo resuelve y una función que mira los archivos y la salida, no lo que se ha escrito: vale
 cualquier forma de llegar al resultado. Si algo está mal, la función devuelve la explicación.
 
