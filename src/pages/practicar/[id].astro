@@ -1,27 +1,24 @@
 ---
 import Codigo from "../../components/Codigo.astro";
 import Laboratorio from "../../components/Laboratorio.astro";
+import Siguiente from "../../components/Siguiente.astro";
+import Situacion from "../../components/Situacion.astro";
 import Titulo from "../../components/Titulo.astro";
 import Base from "../../layouts/Base.astro";
 import { apartadoDe } from "../../lib/apartados";
 import { ruta } from "../../lib/rutas";
-import { laboratorios, temas } from "../../practica/laboratorios/todos";
+import { laboratorios } from "../../practica/laboratorios/todos";
 
-export const getStaticPaths = () =>
-  laboratorios.map((laboratorio, i) => ({
-    params: { id: laboratorio.id },
-    props: { laboratorio, siguiente: laboratorios[i + 1] },
-  }));
+export const getStaticPaths = () => laboratorios.map((laboratorio) => ({ params: { id: laboratorio.id }, props: { laboratorio } }));
 
-const { laboratorio, siguiente } = Astro.props;
-const { titulo, remate, resumen, intro, minutos } = laboratorio;
-const tema = temas.find((t) => t.laboratorios.includes(laboratorio))!;
+const { laboratorio } = Astro.props;
+const { titulo, remate, resumen, intro } = laboratorio;
 const apartado = await apartadoDe(laboratorio.id);
 ---
 
 <Base ancha titulo={titulo} descripcion={resumen}>
   <div class="mx-auto max-w-(--ancho) px-5 pt-6 pb-20 md:px-8 md:pt-10">
-    <p class="font-medium text-suave"><a class="enlace" href={ruta(`practicar/#${tema.id}`)}>{tema.titulo}</a> · unos {minutos} minutos</p>
+    <Situacion />
     <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]"><Titulo titulo={titulo} remate={remate} /></h1>
     <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
       <Codigo texto={intro} />{" "}
@@ -30,9 +27,7 @@ const apartado = await apartadoDe(laboratorio.id);
     <Laboratorio laboratorio={laboratorio}>
       <Fragment slot="final">
         <p class="mt-2">Los archivos se quedan en tu navegador. También puedes repetir las mismas órdenes en la terminal de tu equipo.</p>
-        <a class="boton mt-5 bg-botella! text-white! hover:bg-[#125247]!" href={ruta(siguiente ? `practicar/${siguiente.id}/` : "practicar/")}>
-          {siguiente ? siguiente.titulo : "Ver todos los laboratorios"}
-        </a>
+        <Siguiente class="mt-5 bg-botella! text-white hover:bg-[#125247]!" />
       </Fragment>
     </Laboratorio>
     <p class="mt-6 text-sm text-suave">

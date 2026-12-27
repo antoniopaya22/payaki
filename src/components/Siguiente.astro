@@ -1,0 +1,22 @@
+---
+// Lo que toca después, según el recorrido.
+import { situa } from "../lib/recorrido";
+
+interface Props {
+  class?: string;
+}
+
+const siguiente = (await situa(Astro.url.pathname))?.siguiente;
+const verbos = { Lee: "Ahora toca leer", Terminal: "Ahora, a la terminal", Fichas: "Ahora, unas fichas", Cuentas: "Ahora, unas cuentas", Reto: "Ahora, un reto" };
+---
+
+{
+  siguiente && (
+    <a href={siguiente.destino} data-siguiente class:list={["block rounded-3xl bg-lima p-6 text-botella hover:bg-lima/85", Astro.props.class]}>
+      <span class="block text-[0.95rem]">
+        {verbos[siguiente.tipo]} · {siguiente.minutos} minutos
+      </span>
+      <span class="mt-1 block font-titulo text-2xl leading-tight font-bold tracking-[-0.02em]">{siguiente.titulo}</span>
+    </a>
+  )
+}

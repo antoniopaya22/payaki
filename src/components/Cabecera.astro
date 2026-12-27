@@ -1,20 +1,16 @@
 ---
 import { ruta } from "../lib/rutas";
+import Cerradura from "./Cerradura.astro";
 import ListaEnlaces from "./ListaEnlaces.astro";
 import Logo from "./Logo.astro";
 import Tema from "./Tema.astro";
+import { secciones, estaEn } from "../lib/secciones";
 
 interface Props {
   class?: string;
 }
 
 const { class: clase } = Astro.props;
-const enlaces = [
-  { texto: "Inicio", destino: ruta() },
-  { texto: "Temas", destino: ruta("temas/") },
-  { texto: "Practicar", destino: ruta("practicar/") },
-  { texto: "Glosario", destino: ruta("glosario/") },
-];
 const aqui = Astro.url.pathname;
 ---
 
@@ -25,14 +21,14 @@ const aqui = Astro.url.pathname;
     <nav aria-label="Principal" class="max-md:hidden">
       <ul class="flex gap-1.5">
         {
-          enlaces.map(({ texto, destino }) => (
+          secciones.map((seccion) => (
             <li>
               <a
-                href={destino}
-                aria-current={aqui === destino ? "page" : destino !== ruta() && aqui.startsWith(destino) ? "true" : undefined}
+                href={seccion.destino}
+                aria-current={estaEn(seccion, aqui)}
                 class="block rounded-full px-4 py-2 font-medium text-suave hover:text-tinta aria-[current]:bg-relleno aria-[current]:text-tinta"
               >
-                {texto}
+                {seccion.texto}
               </a>
             </li>
           ))
@@ -41,7 +37,13 @@ const aqui = Astro.url.pathname;
     </nav>
 
     <div class="flex items-center gap-1.5 justify-self-end">
-      <Tema class="hover:bg-relleno md:-mr-2.5" />
+      <Tema class="hover:bg-relleno" />
+      <a href={ruta("avance/")} aria-current={aqui === ruta("avance/") ? "page" : undefined} class="group flex items-center gap-2.5 rounded-full font-medium max-md:hidden">
+        <span class="max-lg:sr-only">Tu avance</span>
+        <span class="grid size-10 place-items-end justify-center overflow-hidden rounded-full bg-claro group-hover:bg-lima group-aria-[current]:bg-lima">
+          <Cerradura class="h-8.5 text-marca group-hover:text-botella group-aria-[current]:text-botella" />
+        </span>
+      </a>
       <button
         type="button"
         popovertarget="menu"

@@ -1,0 +1,22 @@
+---
+import Dificultad from "../../components/Dificultad.astro";
+import Reto from "../../components/Reto.astro";
+import Situacion from "../../components/Situacion.astro";
+import Base from "../../layouts/Base.astro";
+import { retos } from "../../practica/retos/todos";
+
+export const getStaticPaths = () => retos.map((reto) => ({ params: { id: reto.id }, props: { reto } }));
+
+const { reto } = Astro.props;
+---
+
+<Base ancha oscura titulo={reto.titulo} descripcion={reto.gancho}>
+  <div class="mx-auto max-w-(--ancho) px-5 pt-6 pb-20 md:px-8 md:pt-10">
+    <Situacion />
+    <div class="mt-2 mb-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <h1 class="text-[clamp(2.3rem,5.5vw,3.5rem)]">{reto.titulo}</h1>
+      <Dificultad nivel={reto.dificultad} />
+    </div>
+    <Reto reto={reto} />
+  </div>
+</Base>

@@ -1,0 +1,104 @@
+---
+import Base from "../layouts/Base.astro";
+import { recorrido } from "../lib/recorrido";
+import { ruta } from "../lib/rutas";
+
+const temas = await recorrido();
+const tipos = { Lee: "apartados leídos", Terminal: "laboratorios", Fichas: "mazos de fichas", Cuentas: "cuentas", Reto: "retos" };
+const paradas = temas.flatMap(({ paradas }) => paradas);
+---
+
+<Base titulo="Tu avance" descripcion="Lo que llevas hecho en este navegador, y cómo llevártelo a otro." indexar={false}>
+  <div class="mx-auto max-w-6xl px-5 pt-8 pb-28 md:px-8 md:pt-12">
+    <h1 class="text-[clamp(2.4rem,6vw,3.6rem)]">Lo que <em>llevas hecho</em></h1>
+    <ul class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+      {
+        Object.entries(tipos).map(([tipo, nombre]) => {
+          const suyas = paradas.filter((p) => p.tipo === tipo);
+          return (
+            <li class="rounded-3xl bg-tarjeta p-5 max-lg:last:col-span-2 sm:p-6">
+              <p class="font-titulo text-5xl font-bold tracking-[-0.03em]"><span data-cuenta={suyas.map(({ clave, total }) => `${clave}=${total}`).join(" ")}>0</span><span class="text-2xl text-suave"> de {suyas.length}</span></p>
+              <p class="mt-1 text-suave">{nombre}</p>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div class="mt-4 grid items-start gap-4 lg:grid-cols-2">
+      <section aria-labelledby="pendiente" class="rounded-3xl bg-lima p-7 text-botella sm:p-9">
+        <h2 id="pendiente" class="text-3xl" data-pendientes>No tienes fichas pendientes</h2>
+        <p class="mt-2.5 text-lg">Las que fallas se quedan apuntadas. Salen de aquí cuando las aciertas a la primera.</p>
+        <a class="boton boton-botella mt-6" href={ruta("repaso/")}>Repasar</a>
+      </section>
+
+      <section aria-labelledby="llevatelo" class="rounded-3xl bg-tarjeta p-7 sm:p-9">
+        <h2 id="llevatelo" class="text-3xl">Llévatelo a otro equipo</h2>
+        <p class="mt-2.5 text-lg text-suave">
+          Todo está en este navegador y en ningún sitio más. Descarga un archivo con tu avance y ábrelo desde el otro.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-2.5">
+          <button type="button" data-descarga class="boton">Descargar mi avance</button>
+          <button type="button" data-trae class="boton boton-2 bg-relleno! hover:bg-claro!">Traer uno</button>
+          <input type="file" accept="application/json,.json" aria-label="Archivo con tu avance" hidden />
+        </div>
+        <p data-dice role="status" class="mt-4 empty:hidden"></p>
+      </section>
+    </div>
+    <p class="mt-8 px-1 text-suave">
+      ¿Quieres empezar otra vez desde el principio? <button type="button" data-olvida class="enlace rounded-md">Borrar todo mi avance</button>
+    </p>
+  </div>
+</Base>
+
+<script>
+  import { estadoDe, fallos } from "../practica/avance";
+  import { copia, olvida, recupera } from "../practica/guardado";
+
+  const uno = <T extends HTMLElement>(cual: string) => document.querySelector<T>(cual)!;
+  const archivo = uno<HTMLInputElement>("input[type=file]");
+  const dice = (texto: string) => (uno("[data-dice]").textContent = texto);
+
+  function pinta() {
+    for (const cuenta of document.querySelectorAll<HTMLElement>("[data-cuenta]")) {
+      const hechas = cuenta.dataset.cuenta!.split(" ").filter((par) => {
+        const [clave, total] = par.split("=");
+        return estadoDe(clave, Number(total)) === "hecho";
+      });
+      cuenta.textContent = String(hechas.length);
+    }
+    const pendientes = Object.values(fallos()).flat().length;
+    uno("[data-pendientes]").textContent = !pendientes ? "No tienes fichas pendientes" : pendientes === 1 ? "Tienes una ficha pendiente" : `Tienes ${pendientes} fichas pendientes`;
+  }
+
+  uno("[data-descarga]").addEventListener("click", () => {
+    const enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(new Blob([JSON.stringify(copia())], { type: "application/json" }));
+    enlace.download = `payaki-${new Date().toISOString().slice(0, 10)}.json`;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+  });
+  uno("[data-trae]").addEventListener("click", () => archivo.click());
+  archivo.addEventListener("change", async () => {
+    const elegido = archivo.files?.[0];
+    archivo.value = "";
+    if (!elegido) return;
+    try {
+      const guardado: unknown = JSON.parse(await elegido.text());
+      if (!guardado || typeof guardado !== "object") throw new Error("no es un avance");
+      if (Object.keys(copia()).some((c) => c !== "payaki:tema") && !confirm("Se cambiará lo que tienes en este navegador por lo del archivo. ¿Seguro?")) return;
+      dice(recupera(guardado as Record<string, unknown>) ? "Hecho. Ya puedes seguir por donde ibas." : "Ese archivo no es de PayaKI.");
+    } catch {
+      dice("Ese archivo no es de PayaKI o está estropeado. No se ha cambiado nada.");
+    }
+    pinta();
+  });
+  uno("[data-olvida]").addEventListener("click", () => {
+    if (!confirm("Se borrará todo: lo leído, los laboratorios, los retos y sus archivos. ¿Seguro?")) return;
+    olvida();
+    dice("");
+    pinta();
+  });
+  pinta();
+  addEventListener("pageshow", (e) => e.persisted && pinta());
+</script>

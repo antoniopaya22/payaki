@@ -1,27 +1,21 @@
 ---
 import { render } from "astro:content";
-import ListaPracticas from "../../components/ListaPracticas.astro";
+import ListaParadas from "../../components/ListaParadas.astro";
+import Siguiente from "../../components/Siguiente.astro";
+import Situacion from "../../components/Situacion.astro";
 import Titulo from "../../components/Titulo.astro";
 import Base from "../../layouts/Base.astro";
 import { apartadosOrdenados } from "../../lib/apartados";
 import { practica } from "../../lib/practicas";
 import { ruta } from "../../lib/rutas";
-import { temas } from "../../practica/laboratorios/todos";
 
 export async function getStaticPaths() {
   const apartados = await apartadosOrdenados();
-  return apartados.map((apartado, i) => {
-    const delTema = apartados.filter(({ data }) => data.tema === apartado.data.tema);
-    return {
-      params: { id: apartado.id },
-      props: { apartado, puesto: delTema.indexOf(apartado) + 1, total: delTema.length, anterior: apartados[i - 1], siguiente: apartados[i + 1] },
-    };
-  });
+  return apartados.map((apartado, i) => ({ params: { id: apartado.id }, props: { apartado, anterior: apartados[i - 1] } }));
 }
 
-const { apartado, puesto, total, anterior, siguiente } = Astro.props;
-const { titulo, remate, resumen, tema, practicas } = apartado.data;
-const { titulo: nombreDelTema } = temas.find(({ id }) => id === tema)!;
+const { apartado, anterior } = Astro.props;
+const { titulo, remate, resumen, practicas } = apartado.data;
 const { Content, headings } = await render(apartado);
 const titulares = headings.filter(({ depth }) => depth === 2);
 if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Pract√≠calo" });
@@ -31,7 +25,7 @@ if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Pract√
   <div class="mx-auto grid max-w-[44rem] gap-x-12 px-5 pt-8 pb-24 md:pt-14 lg:max-w-[49rem] lg:px-10 xl:max-w-[67rem] xl:grid-cols-[minmax(0,1fr)_13rem]">
     <article class="min-w-0">
       <header>
-        <p class="font-medium text-suave"><a class="enlace" href={ruta(`temas/#${tema}`)}>{nombreDelTema}</a> ¬∑ {puesto} de {total}</p>
+        <Situacion />
         <h1 class="mt-2 text-[clamp(2.5rem,7vw,3.9rem)] leading-[1.04] tracking-[-0.035em]">
           <Titulo titulo={titulo} remate={remate} />
         </h1>
@@ -46,12 +40,12 @@ if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Pract√
         practicas.length > 0 && (
           <section aria-labelledby="practica" class="mt-14">
             <h2 id="practica" class="text-[1.8rem]">Pract√≠calo</h2>
-            <div class="mt-4"><ListaPracticas practicas={practicas.map(practica)} nivel="h3" /></div>
+            <ListaParadas paradas={practicas.map(practica)} class="mt-4 rounded-3xl bg-tarjeta p-2" />
           </section>
         )
       }
 
-      <nav aria-label="Otros apartados" class="mt-16 grid gap-4 sm:grid-cols-2">
+      <nav data-fin={apartado.id} aria-label="Seguir" class="mt-16 grid gap-4 sm:grid-cols-2">
         {
           anterior && (
             <a href={ruta(`temas/${anterior.id}/`)} class="rounded-3xl bg-tarjeta p-6 hover:bg-relleno">
@@ -60,17 +54,7 @@ if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Pract√
             </a>
           )
         }
-        {
-          siguiente && (
-            <a
-              href={ruta(`temas/${siguiente.id}/`)}
-              class="rounded-3xl bg-lima p-6 text-botella hover:bg-lima/85 sm:col-start-2 sm:text-right"
-            >
-              <span class="block text-[0.95rem]">Siguiente</span>
-              <span class="mt-1 block font-titulo text-xl font-bold tracking-[-0.02em]">{siguiente.data.titulo}</span>
-            </a>
-          )
-        }
+        <Siguiente class="sm:col-start-2" />
       </nav>
     </article>
 
@@ -97,6 +81,20 @@ if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Pract√
 </Base>
 
 <script>
+  import { guarda, lee } from "../../practica/guardado";
+
+  // Quien llega al final lo ha le√≠do.
+  const fin = document.querySelector<HTMLElement>("[data-fin]")!;
+  const clave = `leido:${fin.dataset.fin}`;
+  if (!lee(clave)) {
+    const mira = new IntersectionObserver(([{ isIntersecting }]) => {
+      if (!isIntersecting) return;
+      guarda(clave, true);
+      mira.disconnect();
+    });
+    mira.observe(fin);
+  }
+
   // Marca en el √≠ndice el √∫ltimo apartado que ha pasado por la parte alta de la pantalla.
   const enlaces = [...document.querySelectorAll<HTMLAnchorElement>("[data-indice] a")];
   const titulares = enlaces.map((enlace) => document.getElementById(decodeURIComponent(enlace.hash.slice(1)))!);

@@ -17,7 +17,7 @@ const { class: clase } = Astro.props;
   const botones = document.querySelectorAll<HTMLButtonElement>("[data-tema-boton]");
   const raiz = document.documentElement;
   const sistema = matchMedia("(prefers-color-scheme: dark)");
-  const actual = () => raiz.dataset.tema ?? (sistema.matches ? "oscuro" : "claro");
+  const actual = () => raiz.dataset.tema ?? (sistema.matches || "oscura" in raiz.dataset ? "oscuro" : "claro");
   const rotular = () => {
     const texto = `Usar el tema ${actual() === "oscuro" ? "claro" : "oscuro"}`;
     botones.forEach((boton) => {

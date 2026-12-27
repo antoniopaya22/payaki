@@ -1,0 +1,65 @@
+---
+import Dificultad from "../../components/Dificultad.astro";
+import RetoEnGrande from "../../components/RetoEnGrande.astro";
+import Base from "../../layouts/Base.astro";
+import { ruta } from "../../lib/rutas";
+import { familias } from "../../practica/reto";
+import { retos } from "../../practica/retos/todos";
+---
+
+<Base oscura titulo="Retos" descripcion="Retos de PKI sin pasos: algo está roto, tienes los archivos y una terminal, y lo arreglas. Con pistas, si las pides.">
+  <div class="mx-auto max-w-6xl px-5 pt-6 pb-28 md:px-8 md:pt-8">
+    <h1 class="sr-only">Retos</h1>
+    <RetoEnGrande />
+
+    <div class="mt-7 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+      <div role="group" aria-label="Ver retos de" class="flex flex-wrap gap-2">
+        {
+          Object.entries({ "": "Todos", ...familias }).map(([id, nombre]) => (
+            <button type="button" data-familia={id} aria-pressed={id ? "false" : "true"} class="rounded-full bg-tarjeta px-4.5 py-2 font-semibold hover:bg-relleno aria-pressed:bg-tinta aria-pressed:text-papel">
+              {nombre}
+            </button>
+          ))
+        }
+      </div>
+      <p class="text-suave"><span data-llevas>Son {retos.length}.</span> Aquí no hay pasos: si te atascas, pide una pista.</p>
+    </div>
+
+    <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        retos.map(({ id, titulo, gancho, dificultad, familia }) => (
+          <li data-de={familia} data-clave={`laboratorio:reto-${id}`} data-total="1" class="group relative flex min-h-48 flex-col justify-between gap-5 rounded-3xl bg-tarjeta p-6 hover:bg-relleno">
+            <div>
+              <h2 class="text-2xl">
+                <a href={ruta(`retos/${id}/`)} class="rounded-md after:absolute after:inset-0 after:rounded-3xl">{titulo}</a>
+              </h2>
+              <p class="mt-2 leading-snug text-suave">{gancho}</p>
+            </div>
+            <div class="flex items-center justify-between">
+              <Dificultad nivel={dificultad} />
+              <p class="text-[0.95rem] font-semibold text-suave group-data-[estado=hecho]:text-valido">
+                <span class="group-data-[estado]:hidden">Sin abrir</span>
+                <span class="hidden group-data-[estado=medias]:inline">A medias</span>
+                <span class="hidden group-data-[estado=hecho]:inline">Resuelto</span>
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Base>
+
+<script>
+  import "../../practica/estados";
+
+  const tarjetas = [...document.querySelectorAll<HTMLElement>("[data-de]")];
+  const botones = [...document.querySelectorAll<HTMLElement>("[data-familia]")];
+  for (const boton of botones)
+    boton.addEventListener("click", () => {
+      for (const b of botones) b.setAttribute("aria-pressed", String(b === boton));
+      for (const t of tarjetas) t.hidden = Boolean(boton.dataset.familia) && t.dataset.de !== boton.dataset.familia;
+    });
+  const hechos = tarjetas.filter((t) => t.dataset.estado === "hecho").length;
+  if (hechos) document.querySelector("[data-llevas]")!.textContent = `Llevas ${hechos} de ${tarjetas.length}.`;
+</script>

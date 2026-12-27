@@ -8,9 +8,9 @@ import Tema from "./Tema.astro";
 
 <aside aria-label="Menú" class="sobre-bloque sticky top-0 flex h-dvh flex-col overflow-y-auto bg-bloque p-4 pt-6 text-white max-lg:hidden">
   <a href={ruta()} class="flex self-start rounded-xl px-2.5 text-[1.7rem]"><Logo sobreBloque /></a>
-  <nav aria-label="Temas y consulta" class="mt-2"><ListaEnlaces /></nav>
+  <nav aria-label="Principal" class="mt-1"><ListaEnlaces /></nav>
   <div class="mt-auto flex items-center justify-between pt-6 pl-3.5">
-    <a href={ruta()} class="rounded-md font-medium text-white/80 hover:text-white">Volver al inicio</a>
+    <a href={ruta("glosario/")} class="rounded-md font-medium text-white/80 hover:text-white">Glosario</a>
     <Tema class="hover:bg-bloque-2" />
   </div>
 </aside>

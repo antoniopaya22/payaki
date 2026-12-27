@@ -1,27 +1,28 @@
 ---
 import Cuenta from "../../../components/Cuenta.astro";
+import Siguiente from "../../../components/Siguiente.astro";
+import Situacion from "../../../components/Situacion.astro";
 import Titulo from "../../../components/Titulo.astro";
 import Base from "../../../layouts/Base.astro";
 import { apartadoDe } from "../../../lib/apartados";
 import { ruta } from "../../../lib/rutas";
 import { cuentas } from "../../../practica/cuentas";
-import { temas } from "../../../practica/laboratorios/todos";
 
 export const getStaticPaths = () => cuentas.map(({ id }) => ({ params: { id } }));
 
 const cuenta = cuentas.find(({ id }) => id === Astro.params.id)!;
-const tema = temas.find(({ id }) => id === cuenta.tema)!;
 const apartado = await apartadoDe(cuenta.id);
 ---
 
 <Base titulo={cuenta.titulo} descripcion={cuenta.resumen} estudio>
   <div class="mx-auto max-w-[61rem] px-5 pt-8 pb-24 md:pt-14 lg:px-10">
-    <p class="font-medium text-suave"><a class="enlace" href={ruta(`practicar/#${tema.id}`)}>{tema.titulo}</a> · Cuentas</p>
+    <Situacion />
     <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]"><Titulo titulo={cuenta.titulo} remate={cuenta.remate} /></h1>
     <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
       {cuenta.resumen} Puedes usar una calculadora.{" "}
       {apartado && <>Si te atascas, repasa <a class="enlace" href={ruta(`temas/${apartado.id}/`)}>{apartado.data.titulo}</a>.</>}
     </p>
     <Cuenta id={cuenta.id} />
+    <Siguiente class="mt-8" />
   </div>
 </Base>

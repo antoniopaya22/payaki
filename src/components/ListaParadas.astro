@@ -1,0 +1,35 @@
+---
+// Paradas del recorrido, con lo que hay que hacer en cada una y si ya está hecha.
+import type { Parada } from "../practica/avance";
+import Hecho from "./Hecho.astro";
+
+interface Props {
+  paradas: Parada[];
+  class?: string;
+}
+
+const { paradas, class: clase } = Astro.props;
+---
+
+<ol class:list={["grid gap-0.5 text-base", clase]}>
+  {
+    paradas.map(({ id, tipo, titulo, destino, minutos, clave, total }) => (
+      <li>
+        <a
+          href={destino}
+          data-id={id}
+          data-tipo={tipo}
+          data-minutos={minutos}
+          data-titulo={titulo}
+          data-clave={clave}
+          data-total={total}
+          class="group grid grid-cols-[auto_1fr_auto] items-center gap-3.5 rounded-2xl px-3 py-2.5 leading-snug hover:bg-relleno aria-[current]:bg-lima aria-[current]:text-botella"
+        >
+          <Hecho />
+          <span class="font-semibold">{titulo}<span data-estado-dicho class="sr-only" /></span>
+          <span class="text-[0.95rem] text-suave group-aria-[current]:text-botella"><span class="max-sm:sr-only">{tipo}, </span>{minutos} min</span>
+        </a>
+      </li>
+    ))
+  }
+</ol>

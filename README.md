@@ -38,7 +38,17 @@ Los componentes que se pueden usar dentro están en `src/components/`, y los col
 `src/styles/global.css`. La página [Sistema de diseño](https://antoniopaya22.github.io/payaki/diseno/)
 enseña los principales. Para contar un protocolo mensaje a mensaje está `Conversacion.astro`.
 
-Cada práctica tiene que estar en un solo apartado; lo comprueban las pruebas.
+Cada práctica tiene que estar en un solo apartado, y detrás de la que le deja los archivos. Lo comprueban
+las pruebas.
+
+## El recorrido y el avance
+
+`src/lib/recorrido.ts` junta los apartados, sus prácticas y los retos en el orden en que se hacen. De ahí
+salen la página de temas, el menú lateral y lo que toca después de cada cosa. Las piezas de «Tu PKI», en la
+portada, están en `src/lib/tu-pki.ts`.
+
+Lo que hace cada persona se guarda en su navegador (`guardado.ts`) y `avance.ts` lo interpreta. Desde la
+página «Tu avance» se puede descargar y llevar a otro equipo.
 
 ## El ejercicio de certificados
 
@@ -65,9 +75,19 @@ worker. No hay red ni contraseñas por teclado.
 Las pruebas ejecutan la solución de cada paso y los errores típicos de `pruebas/torpezas.ts`. Al añadir
 un laboratorio, añade también los suyos.
 
+## Los retos
+
+Están en `src/practica/retos/`. Un reto trae unos archivos y un problema, sin pasos. Se resuelve
+contestando a una pregunta o dejando los archivos bien, y las pistas solo salen si se piden. La respuesta
+no va en la página, va su huella.
+
+Las pruebas exigen que la solución funcione, que al abrirlo no esté resuelto y que los errores típicos de
+`pruebas/torpezas-en-retos.ts` se expliquen.
+
 ## Las fichas y las cuentas
 
-- `barajas.ts` tiene las fichas: una situación, la respuesta y su porqué. Las falladas vuelven a salir.
+- `barajas.ts` tiene las fichas: una situación, la respuesta y su porqué. Las falladas vuelven a salir y se
+  quedan apuntadas para el repaso.
 - `cuentas.ts` inventa ejercicios con números pequeños y explica cada solución con los suyos. Las pruebas
   resuelven 300 casos de cada tipo.
 

@@ -18,16 +18,18 @@ interface Props {
   estudio?: boolean;
   /** Con toda la pantalla, para las páginas con terminal. */
   ancha?: boolean;
+  /** Oscura de entrada, para los retos. Quien haya elegido el tema claro la ve clara. */
+  oscura?: boolean;
 }
 
-const { titulo, descripcion, indexar = true, estudio = false, ancha = false } = Astro.props;
+const { titulo, descripcion, indexar = true, estudio = false, ancha = false, oscura = false } = Astro.props;
 const tituloCompleto = titulo.includes("PayaKI") ? titulo : `${titulo} · PayaKI`;
 const direccion = new URL(Astro.url.pathname, Astro.site);
 const imagen = new URL(ruta("compartir.png"), Astro.site);
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" data-oscura={oscura || undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -54,6 +56,8 @@ const imagen = new URL(ruta("compartir.png"), Astro.site);
       try {
         const tema = localStorage.getItem("payaki:tema");
         if (tema) document.documentElement.dataset.tema = tema;
+        // Quien ya ha hecho algo ve su avance en lugar de la bienvenida.
+        if (Object.keys(localStorage).some((c) => /^payaki:(leido|laboratorio|baraja|cuenta):/.test(c))) document.documentElement.dataset.empezado = "";
       } catch {}
     </script>
   </head>

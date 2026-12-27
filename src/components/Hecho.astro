@@ -1,0 +1,17 @@
+---
+// El círculo de cada parada: vacío, a medias o hecho. El estado lo pone el enlace que lo contiene en
+// `data-estado`, según lo guardado en este navegador.
+interface Props {
+  class?: string;
+}
+---
+
+<svg viewBox="0 0 28 28" class:list={["shrink-0", Astro.props.class ?? "size-7"]} aria-hidden="true">
+  <circle cx="14" cy="14" r="14" class="fill-relleno [.sobre-bloque_&]:fill-bloque-2 group-aria-[current]:fill-botella/25! group-data-[estado=hecho]:fill-marca! group-aria-[current]:group-data-[estado=hecho]:fill-botella!"></circle>
+  <path d="M14 0a14 14 0 0 1 0 28Z" class="hidden fill-marca group-aria-[current]:fill-botella group-data-[estado=medias]:block"></path>
+  <path d="m8 14.500 4 4 8-8.500" class="hidden stroke-tarjeta group-aria-[current]:stroke-lima group-data-[estado=hecho]:block" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+
+<script>
+  import "../practica/estados";
+</script>

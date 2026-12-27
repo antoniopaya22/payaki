@@ -34,6 +34,7 @@
 :root[data-tema="claro"] {
   color-scheme: light;
 }
+:root[data-oscura]:not([data-tema="claro"]),
 :root[data-tema="oscuro"] {
   color-scheme: dark;
 }
@@ -110,6 +111,14 @@
   }
 }
 
+@layer base {
+  /* Lo que cambia entre la primera visita y las demás. Lo decide Base.astro antes de pintar. */
+  :root:not([data-empezado]) [data-si-empezado],
+  :root[data-empezado] [data-si-nuevo] {
+    display: none !important;
+  }
+}
+
 @layer components {
   .boton {
     display: inline-flex;
@@ -132,6 +141,32 @@
   }
   .boton-2:hover {
     background: var(--relleno);
+  }
+  .barra {
+    width: 100%;
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: 99px;
+    background: var(--relleno);
+
+    &::-webkit-progress-bar {
+      background: var(--relleno);
+    }
+    &::-webkit-progress-value {
+      border-radius: 99px;
+      background: var(--marca);
+    }
+    &::-moz-progress-bar {
+      border-radius: 99px;
+      background: var(--marca);
+    }
+  }
+  /* Encima de la lima, el botón va al revés */
+  .boton-botella,
+  .boton-botella:hover {
+    background: var(--botella);
+    color: white;
   }
   .enlace {
     color: var(--marca);

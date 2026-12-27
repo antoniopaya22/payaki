@@ -1,0 +1,48 @@
+---
+// Las piezas de tu PKI. Cada una se enciende al acabar su laboratorio.
+import { practica } from "../lib/practicas";
+import { piezas } from "../lib/tu-pki";
+import Cerradura from "./Cerradura.astro";
+
+const altos = ["h-20 sm:h-29", "h-18 sm:h-25", "h-15 sm:h-20"];
+---
+
+<section aria-labelledby="tu-pki" class="sobre-bloque rounded-3xl bg-bloque p-5 pb-7 text-white sm:p-7 sm:pb-9">
+  <div class="flex items-baseline justify-between gap-4 px-1">
+    <h2 id="tu-pki" class="text-2xl">Tu PKI</h2>
+    <p data-cuantas-piezas class="text-[0.95rem] text-[#a7d6c8]">{piezas.length} piezas por montar</p>
+  </div>
+  <div class="relative mt-4">
+    <svg class="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <g class="stroke-bloque-2" fill="none" stroke-width="12" stroke-linecap="round">
+        {["M50 12V80", "M50 48H83", "M17 48V80", "M50 52C50 70 17 62 17 84", "M50 52C50 70 83 62 83 84"].map((d) => <path d={d} vector-effect="non-scaling-stroke" />)}
+      </g>
+    </svg>
+    <ol class="relative grid auto-rows-fr grid-cols-3 gap-y-4">
+      {
+        piezas.map(({ id, nombre, sitio: [fila, columna] }) => {
+          const { destino, clave, total } = practica(id);
+          return (
+            <li style={`grid-area: ${fila} / ${columna}`} class="grid">
+              <a href={destino} data-pieza={id} data-clave={clave} data-total={total} class="group grid content-end justify-items-center gap-2 rounded-2xl text-center">
+                <Cerradura
+                  class={`${altos[columna === 2 ? fila - 1 : 2]} transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none`}
+                  cabeza="fill-[#1a5c50] group-data-[estado]:fill-lima"
+                  cuerpo="fill-[#1a5c50] group-data-[estado=medias]:fill-[#2b7c6c] group-data-[estado=hecho]:fill-lima"
+                />
+                <span class="rounded-lg bg-bloque px-1.5 pb-0.5">
+                  <span class="block font-titulo text-[0.95rem] leading-tight font-bold group-hover:text-lima sm:text-lg">{nombre}</span>
+                  <span data-como-va class="block text-[0.8rem] leading-tight text-[#a7d6c8] sm:text-[0.9rem]">sin empezar</span>
+                </span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+</section>
+
+<script>
+  import "../practica/estados";
+</script>
