@@ -25,13 +25,13 @@ El registro lo gestiona una organización, y es necesario que ni siquiera ella p
 entrada sin que se detecte. Para ello se utiliza un **árbol de Merkle**.
 
 Se calcula la huella de cada certificado, se agrupan de dos en dos y se obtiene la huella de cada
-pareja. El proceso se repite hasta llegar a una única huella, que el registro firma. Modifica un
-certificado y observa qué valores cambian:
+pareja. El proceso se repite hasta llegar a una única huella, que el registro firma. Elige un
+certificado y observa qué huellas hacen falta para demostrar que está inscrito:
 
 <Merkle />
 
-Cualquier modificación altera la huella superior. Además, para demostrar que un certificado está en el
-registro no hace falta mostrar los demás: con ocho certificados bastan 3 huellas, y con mil millones,
+Cualquier modificación altera la huella superior. Además, la demostración no requiere mostrar los demás
+certificados: con ocho certificados bastan 3 huellas, y con mil millones,
 30.
 
 ## Cómo llega la prueba al navegador
