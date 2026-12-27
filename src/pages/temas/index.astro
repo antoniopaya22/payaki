@@ -1,18 +1,18 @@
 ---
-import ListaLecciones from "../../components/ListaLecciones.astro";
+import ListaApartados from "../../components/ListaApartados.astro";
 import Base from "../../layouts/Base.astro";
-import { leccionesOrdenadas } from "../../lib/lecciones";
+import { apartadosOrdenados } from "../../lib/apartados";
 import { temas } from "../../practica/laboratorios/todos";
 
-const { length: cuantas } = await leccionesOrdenadas();
+const { length: cuantas } = await apartadosOrdenados();
 ---
 
-<Base titulo="Lecciones" descripcion="Todas las lecciones de PayaKI, por temas y en el orden recomendado.">
+<Base titulo="Temas" descripcion="Los temas de PayaKI, con sus apartados y en el orden en que conviene verlos.">
   <div class="mx-auto max-w-6xl px-5 pt-10 pb-28 md:px-8 md:pt-16">
-    <h1 class="text-5xl md:text-6xl">{cuantas} lecciones <em>en orden</em></h1>
+    <h1 class="text-5xl md:text-6xl">Los temas, <em>en orden</em></h1>
     <p class="mt-4 max-w-2xl text-[1.3rem] leading-normal text-suave">
-      Cada una se apoya en las anteriores, pero puedes entrar en la que necesites repasar. Al final de cada
-      una tienes con qué practicarla.
+      Son {temas.length} temas y {cuantas} apartados. Si empiezas de cero, ve en orden. Si vienes a repasar, entra
+      directamente en lo que te haga falta: al final de cada apartado tienes con qué practicarlo.
     </p>
     {
       temas.map(({ id, titulo, resumen }) => (
@@ -21,7 +21,7 @@ const { length: cuantas } = await leccionesOrdenadas();
             <h2 id={`titulo-${id}`} class="text-[1.7rem]">{titulo}</h2>
             <p class="mt-2 max-w-xl text-suave">{resumen}</p>
           </div>
-          <ListaLecciones tema={id} />
+          <ListaApartados tema={id} />
         </section>
       ))
     }

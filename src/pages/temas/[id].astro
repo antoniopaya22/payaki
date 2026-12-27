@@ -3,32 +3,35 @@ import { render } from "astro:content";
 import ListaPracticas from "../../components/ListaPracticas.astro";
 import Titulo from "../../components/Titulo.astro";
 import Base from "../../layouts/Base.astro";
-import { leccionesOrdenadas } from "../../lib/lecciones";
+import { apartadosOrdenados } from "../../lib/apartados";
 import { practica } from "../../lib/practicas";
 import { ruta } from "../../lib/rutas";
 import { temas } from "../../practica/laboratorios/todos";
 
 export async function getStaticPaths() {
-  const lecciones = await leccionesOrdenadas();
-  return lecciones.map((leccion, i) => ({
-    params: { id: leccion.id },
-    props: { leccion, total: lecciones.length, anterior: lecciones[i - 1], siguiente: lecciones[i + 1] },
-  }));
+  const apartados = await apartadosOrdenados();
+  return apartados.map((apartado, i) => {
+    const delTema = apartados.filter(({ data }) => data.tema === apartado.data.tema);
+    return {
+      params: { id: apartado.id },
+      props: { apartado, puesto: delTema.indexOf(apartado) + 1, total: delTema.length, anterior: apartados[i - 1], siguiente: apartados[i + 1] },
+    };
+  });
 }
 
-const { leccion, total, anterior, siguiente } = Astro.props;
-const { titulo, remate, resumen, orden, tema, practicas } = leccion.data;
+const { apartado, puesto, total, anterior, siguiente } = Astro.props;
+const { titulo, remate, resumen, tema, practicas } = apartado.data;
 const { titulo: nombreDelTema } = temas.find(({ id }) => id === tema)!;
-const { Content, headings } = await render(leccion);
-const apartados = headings.filter(({ depth }) => depth === 2);
-if (practicas.length) apartados.push({ depth: 2, slug: "practica", text: "Practícalo" });
+const { Content, headings } = await render(apartado);
+const titulares = headings.filter(({ depth }) => depth === 2);
+if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Practícalo" });
 ---
 
 <Base titulo={titulo} descripcion={resumen} estudio>
   <div class="mx-auto grid max-w-[44rem] gap-x-12 px-5 pt-8 pb-24 md:pt-14 lg:max-w-[49rem] lg:px-10 xl:max-w-[67rem] xl:grid-cols-[minmax(0,1fr)_13rem]">
     <article class="min-w-0">
       <header>
-        <p class="font-medium text-suave"><a class="enlace" href={ruta(`lecciones/#${tema}`)}>{nombreDelTema}</a> · Lección {orden} de {total}</p>
+        <p class="font-medium text-suave"><a class="enlace" href={ruta(`temas/#${tema}`)}>{nombreDelTema}</a> · {puesto} de {total}</p>
         <h1 class="mt-2 text-[clamp(2.5rem,7vw,3.9rem)] leading-[1.04] tracking-[-0.035em]">
           <Titulo titulo={titulo} remate={remate} />
         </h1>
@@ -48,11 +51,11 @@ if (practicas.length) apartados.push({ depth: 2, slug: "practica", text: "Pract�
         )
       }
 
-      <nav aria-label="Otras lecciones" class="mt-16 grid gap-4 sm:grid-cols-2">
+      <nav aria-label="Otros apartados" class="mt-16 grid gap-4 sm:grid-cols-2">
         {
           anterior && (
-            <a href={ruta(`lecciones/${anterior.id}/`)} class="rounded-3xl bg-tarjeta p-6 hover:bg-relleno">
-              <span class="block text-[0.95rem] text-suave">Lección anterior</span>
+            <a href={ruta(`temas/${anterior.id}/`)} class="rounded-3xl bg-tarjeta p-6 hover:bg-relleno">
+              <span class="block text-[0.95rem] text-suave">Anterior</span>
               <span class="mt-1 block font-titulo text-xl font-bold tracking-[-0.02em]">{anterior.data.titulo}</span>
             </a>
           )
@@ -60,10 +63,10 @@ if (practicas.length) apartados.push({ depth: 2, slug: "practica", text: "Pract�
         {
           siguiente && (
             <a
-              href={ruta(`lecciones/${siguiente.id}/`)}
+              href={ruta(`temas/${siguiente.id}/`)}
               class="rounded-3xl bg-lima p-6 text-botella hover:bg-lima/85 sm:col-start-2 sm:text-right"
             >
-              <span class="block text-[0.95rem]">Lección siguiente</span>
+              <span class="block text-[0.95rem]">Siguiente</span>
               <span class="mt-1 block font-titulo text-xl font-bold tracking-[-0.02em]">{siguiente.data.titulo}</span>
             </a>
           )
@@ -71,12 +74,12 @@ if (practicas.length) apartados.push({ depth: 2, slug: "practica", text: "Pract�
       </nav>
     </article>
 
-    <nav aria-label="En esta lección" data-indice class="max-xl:hidden">
+    <nav aria-label="En esta página" data-indice class="max-xl:hidden">
       <div class="sticky top-14">
-        <p class="px-3 text-[0.95rem] text-suave">En esta lección</p>
+        <p class="px-3 text-[0.95rem] text-suave">En esta página</p>
         <ul class="mt-2 grid gap-0.5">
           {
-            apartados.map(({ slug, text }) => (
+            titulares.map(({ slug, text }) => (
               <li>
                 <a
                   href={`#${slug}`}
@@ -96,10 +99,10 @@ if (practicas.length) apartados.push({ depth: 2, slug: "practica", text: "Pract�
 <script>
   // Marca en el índice el último apartado que ha pasado por la parte alta de la pantalla.
   const enlaces = [...document.querySelectorAll<HTMLAnchorElement>("[data-indice] a")];
-  const apartados = enlaces.map((enlace) => document.getElementById(decodeURIComponent(enlace.hash.slice(1)))!);
+  const titulares = enlaces.map((enlace) => document.getElementById(decodeURIComponent(enlace.hash.slice(1)))!);
   const marcar = () => {
     const alFinal = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-    const actual = alFinal ? apartados.length - 1 : apartados.findLastIndex((a) => a.getBoundingClientRect().top < innerHeight * 0.35);
+    const actual = alFinal ? titulares.length - 1 : titulares.findLastIndex((a) => a.getBoundingClientRect().top < innerHeight * 0.35);
     enlaces.forEach((enlace, i) => {
       if (i === actual) enlace.setAttribute("aria-current", "true");
       else enlace.removeAttribute("aria-current");

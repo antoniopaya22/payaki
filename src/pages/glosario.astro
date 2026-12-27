@@ -1,10 +1,10 @@
 ---
 import { glosario } from "../data/glosario";
 import Base from "../layouts/Base.astro";
-import { leccionesOrdenadas } from "../lib/lecciones";
+import { apartadosOrdenados } from "../lib/apartados";
 import { ruta } from "../lib/rutas";
 
-const titulos = new Map((await leccionesOrdenadas()).map(({ id, data }) => [id, data.titulo]));
+const titulos = new Map((await apartadosOrdenados()).map(({ id, data }) => [id, data.titulo]));
 const terminos = glosario.toSorted((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 ---
 
@@ -16,14 +16,14 @@ const terminos = glosario.toSorted((a, b) => a.nombre.localeCompare(b.nombre, "e
     </p>
     <dl class="mt-9 grid gap-3">
       {
-        terminos.map(({ id, nombre, definicion, leccion }) => (
+        terminos.map(({ id, nombre, definicion, apartado }) => (
           <div id={id} class="grid gap-x-8 gap-y-1.5 rounded-2xl bg-tarjeta px-6 py-5 target:bg-claro md:grid-cols-[15rem_1fr]">
             <dt class="font-titulo text-xl leading-snug font-bold tracking-[-0.02em]">{nombre}</dt>
             <dd class="text-[1.05rem]">
               {definicion}
-              {leccion && (
-                <a href={ruta(`lecciones/${leccion}/`)} class="enlace mt-1.5 block w-fit">
-                  {titulos.get(leccion)}
+              {apartado && (
+                <a href={ruta(`temas/${apartado}/`)} class="enlace mt-1.5 block w-fit">
+                  {titulos.get(apartado)}
                 </a>
               )}
             </dd>

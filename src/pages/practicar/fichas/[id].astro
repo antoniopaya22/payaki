@@ -2,7 +2,7 @@
 import Baraja from "../../../components/Baraja.astro";
 import Titulo from "../../../components/Titulo.astro";
 import Base from "../../../layouts/Base.astro";
-import { leccionDe } from "../../../lib/lecciones";
+import { apartadoDe } from "../../../lib/apartados";
 import { ruta } from "../../../lib/rutas";
 import { barajas } from "../../../practica/barajas";
 import { temas } from "../../../practica/laboratorios/todos";
@@ -11,7 +11,7 @@ export const getStaticPaths = () => barajas.map((baraja) => ({ params: { id: bar
 
 const { baraja } = Astro.props;
 const tema = temas.find(({ id }) => id === baraja.tema)!;
-const leccion = await leccionDe(baraja.id);
+const apartado = await apartadoDe(baraja.id);
 ---
 
 <Base titulo={baraja.titulo} descripcion={baraja.resumen} estudio>
@@ -20,7 +20,7 @@ const leccion = await leccionDe(baraja.id);
     <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]"><Titulo titulo={baraja.titulo} remate={baraja.remate} /></h1>
     <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
       {baraja.resumen}{" "}
-      {leccion && <>Si dudas, repasa <a class="enlace" href={ruta(`lecciones/${leccion.id}/`)}>{leccion.data.titulo}</a>.</>}
+      {apartado && <>Si dudas, repasa <a class="enlace" href={ruta(`temas/${apartado.id}/`)}>{apartado.data.titulo}</a>.</>}
     </p>
     <Baraja baraja={baraja} />
   </div>

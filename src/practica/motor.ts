@@ -46,7 +46,7 @@ export async function lanza(binario: WebAssembly.Module, { argumentos, disco, ca
   const { FS, callMain } = await openssl({
     noInitialRun: true,
     stdin() {
-      // Una línea por lectura, como un terminal: al acabarla se devuelve «nada más por ahora».
+      // Una línea por lectura, como una terminal: al acabarla se devuelve «nada más por ahora».
       if (respuestas && finDeLinea) {
         finDeLinea = false;
         return null;

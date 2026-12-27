@@ -5,7 +5,7 @@ import type { Aviso, Peticion } from "./terminal.worker.ts";
 
 export class TerminalPki extends HTMLElement {
   trabajador?: Worker;
-  /** Órdenes escritas antes de que el terminal esté listo, o mientras trabaja */
+  /** Órdenes escritas antes de que la terminal esté lista, o mientras trabaja */
   cola: string[] = [];
   ocupado = true;
   /** Quién espera texto: OpenSSL, con una pregunta, o nadie */
@@ -55,7 +55,7 @@ export class TerminalPki extends HTMLElement {
   arranca() {
     if (this.trabajador) return;
     this.ocupado = true;
-    this.avisaDeArchivos("Preparando el terminal…");
+    this.avisaDeArchivos("Preparando la terminal…");
     this.trabajador = new Worker(new URL("./terminal.worker.ts", import.meta.url), { type: "module" });
     this.trabajador.addEventListener("message", ({ data }: MessageEvent<Aviso>) => this.recibe(data));
     this.trabajador.addEventListener("error", (e) => this.recibe({ tipo: "fallo", texto: e.message || "no se ha podido cargar" }));
@@ -107,7 +107,7 @@ export class TerminalPki extends HTMLElement {
         break;
       case "fallo":
         console.warn(aviso.texto);
-        this.escribe("El terminal no ha podido arrancar en este navegador. Comprueba la conexión y recarga la página.");
+        this.escribe("La terminal no ha podido arrancar en este navegador. Comprueba la conexión y recarga la página.");
         this.trabajador?.terminate();
         this.trabajador = undefined;
         this.ocupado = false;
@@ -218,7 +218,7 @@ export class TerminalPki extends HTMLElement {
   }
 
   vacia() {
-    if (!confirm("Se borrarán los archivos y los pasos hechos de este terminal. ¿Seguro?")) return;
+    if (!confirm("Se borrarán los archivos y los pasos hechos de esta terminal. ¿Seguro?")) return;
     borra(`archivos:${this.laboratorio ?? "libre"}`);
     borra(`laboratorio:${this.laboratorio}`);
     this.salida.replaceChildren();

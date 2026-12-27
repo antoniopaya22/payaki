@@ -23,8 +23,8 @@ test("fichas, cuentas y laboratorios tienen nombres distintos, un tema y un tít
   for (const { id, tema } of [...barajas, ...cuentas]) assert.ok(temas.some((t) => t.id === tema), id);
 });
 
-test("a cada práctica se llega desde una sola lección", async () => {
-  const carpeta = new URL("../src/content/lecciones/", import.meta.url);
+test("a cada práctica se llega desde un solo apartado", async () => {
+  const carpeta = new URL("../src/content/apartados/", import.meta.url);
   const enlazadas: string[] = [];
   for (const archivo of await readdir(carpeta)) {
     const [, lista = ""] = (await readFile(new URL(archivo, carpeta), "utf8")).match(/^practicas: \[(.*)\]$/m) ?? [];

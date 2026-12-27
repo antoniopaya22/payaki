@@ -21,7 +21,7 @@ const { laboratorio, conArchivos, class: clase } = Astro.props;
   </div>
 
   <div data-pantalla class="flex-1 overflow-y-auto overscroll-contain px-5 py-4 font-mono text-[0.85rem] leading-relaxed">
-    <div data-salida role="log" aria-label="Respuestas del terminal" class="break-words whitespace-pre-wrap">Escribe una orden y pulsa Intro. Con «ayuda» ves las que hay.</div>
+    <div data-salida role="log" aria-label="Respuestas de la terminal" class="break-words whitespace-pre-wrap">Escribe una orden y pulsa Intro. Con «ayuda» ves las que hay.</div>
     <form class="mt-1 flex gap-2">
       <label for="orden" data-indicador class="shrink-0 whitespace-pre text-lima"><span class="sr-only">Orden en </span>~ $</label>
       <textarea
@@ -41,7 +41,7 @@ const { laboratorio, conArchivos, class: clase } = Astro.props;
   <div class="border-t border-bloque-2 px-5 py-3">
     <h3 class="font-texto text-sm font-normal tracking-normal text-white/75">Archivos</h3>
     <ul data-archivos class="mt-1.5 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto"></ul>
-    <p data-sin-archivos class="mt-1.5 text-sm text-white/75">{conArchivos ? "Se preparan al usar el terminal." : "Todavía no hay ninguno."}</p>
+    <p data-sin-archivos class="mt-1.5 text-sm text-white/75">{conArchivos ? "Se preparan al usar la terminal." : "Todavía no hay ninguno."}</p>
   </div>
 
   <dialog

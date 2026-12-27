@@ -1,13 +1,13 @@
 ---
-// Ilustración de cada lección en las tarjetas. Si una lección no tiene la suya, sale la cerradura.
+// Ilustración de cada apartado en las tarjetas. Si no tiene la suya, sale la cerradura.
 import { createHash } from "node:crypto";
 import Cerradura from "./Cerradura.astro";
 
 interface Props {
-  leccion: string;
+  apartado: string;
 }
 
-const { leccion } = Astro.props;
+const { apartado } = Astro.props;
 const inicio = (texto: string) => createHash("sha256").update(texto).digest("hex").slice(0, 8);
 const antes = inicio("Hola");
 ---
@@ -16,11 +16,11 @@ const antes = inicio("Hola");
   aria-hidden="true"
   class:list={[
     "relative grid h-56 place-items-center overflow-hidden rounded-2xl",
-    leccion === "huella-de-un-documento" ? "bg-claro" : leccion === "firma-digital" ? "bg-lima text-botella" : "bg-bloque text-white",
+    apartado === "huella-de-un-documento" ? "bg-claro" : apartado === "firma-digital" ? "bg-lima text-botella" : "bg-bloque text-white",
   ]}
 >
   {
-    leccion === "huella-de-un-documento" ? (
+    apartado === "huella-de-un-documento" ? (
       <div class="grid gap-3">
         {["Hola", "hola"].map((texto) => (
           <div class="rounded-xl bg-tarjeta p-3">
@@ -35,14 +35,14 @@ const antes = inicio("Hola");
           </div>
         ))}
       </div>
-    ) : leccion === "firma-digital" ? (
+    ) : apartado === "firma-digital" ? (
       <div class="flex items-end gap-6">
         <Cerradura class="h-34" />
         <span class="grid size-34 place-items-center rounded-full bg-botella text-lima">
           <Cerradura class="h-18" />
         </span>
       </div>
-    ) : leccion === "cadena-de-confianza" ? (
+    ) : apartado === "cadena-de-confianza" ? (
       <ol class="grid justify-items-center font-semibold">
         <li class="rounded-xl bg-lima px-5 py-2.5 text-botella">CA raíz</li>
         <li class="h-4 w-1 bg-lima" />

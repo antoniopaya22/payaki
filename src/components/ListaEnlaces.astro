@@ -1,14 +1,14 @@
 ---
-// Navegación completa: las lecciones por temas, la práctica y el resto. La usan el menú lateral y el del móvil.
-import { leccionesOrdenadas } from "../lib/lecciones";
+// Navegación completa: los apartados por temas, la práctica y el resto. La usan el menú lateral y el del móvil.
+import { apartadosOrdenados } from "../lib/apartados";
 import { ruta } from "../lib/rutas";
 import { temas } from "../practica/laboratorios/todos";
 
 const aqui = Astro.url.pathname;
-const lecciones = await leccionesOrdenadas();
+const apartados = await apartadosOrdenados();
 const grupos = temas.map(({ id, titulo }) => ({
   titulo,
-  enlaces: lecciones.filter(({ data }) => data.tema === id).map(({ id, data }) => ({ texto: data.titulo, destino: ruta(`lecciones/${id}/`) })),
+  enlaces: apartados.filter(({ data }) => data.tema === id).map(({ id, data }) => ({ texto: data.titulo, destino: ruta(`temas/${id}/`) })),
 }));
 const resto = [
   { texto: "Practicar", destino: ruta("practicar/") },
@@ -20,7 +20,7 @@ const enlace =
 ---
 
 <div class="mt-6">
-  <p class="px-3.5 text-[0.95rem] text-white/75">Lecciones</p>
+  <p class="px-3.5 text-[0.95rem] text-white/75">Temas</p>
   <div class="mt-1.5 grid gap-0.5">
     {
       grupos.map(({ titulo, enlaces }) => (

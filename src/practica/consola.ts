@@ -1,4 +1,4 @@
-// El terminal de los laboratorios: un bash escrito en JavaScript (just-bash) cuyo comando `openssl`
+// La terminal de los laboratorios: un bash escrito en JavaScript (just-bash) cuyo comando `openssl`
 // es OpenSSL de verdad. No sabe nada de la página; lo usan el worker y las pruebas.
 import { Bash, defineCommand } from "just-bash/browser";
 import { lanza, type Disco } from "./motor.ts";
@@ -74,7 +74,7 @@ Ctrl+C: cancelar. Lo que hagas se guarda solo en este navegador.
 /** Órdenes que necesitan red, que aquí no hay */
 function avisoDeRed([orden, ...resto]: string[]) {
   const usaRed = ["s_server", "s_client", "s_time"].includes(orden) || (orden === "ocsp" && resto.some((a) => ["-port", "-url", "-host"].includes(a)));
-  return usaRed ? `openssl ${orden}: aquí no hay red, así que no se pueden abrir conexiones. Pruébalo en el terminal de tu equipo.\n` : undefined;
+  return usaRed ? `openssl ${orden}: aquí no hay red, así que no se pueden abrir conexiones. Pruébalo en la terminal de tu equipo.\n` : undefined;
 }
 
 /** Bash pasa los datos entre órdenes como texto, con un carácter por byte. */

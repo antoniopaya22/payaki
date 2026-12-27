@@ -18,9 +18,9 @@ npm test         # ejercicios y laboratorios, comprobados con OpenSSL
 npm run build    # genera dist/
 ```
 
-## Añadir una lección
+## Añadir un apartado
 
-Crea un archivo `.mdx` en `src/content/lecciones/` con esta cabecera. El nombre del archivo será su
+Crea un archivo `.mdx` en `src/content/apartados/` con esta cabecera. El nombre del archivo será su
 dirección.
 
 ```yaml
@@ -38,7 +38,7 @@ Los componentes que se pueden usar dentro están en `src/components/`, y los col
 `src/styles/global.css`. La página [Sistema de diseño](https://antoniopaya22.github.io/payaki/diseno/)
 enseña los principales. Para contar un protocolo mensaje a mensaje está `Conversacion.astro`.
 
-Cada práctica tiene que estar en una sola lección; lo comprueban las pruebas.
+Cada práctica tiene que estar en un solo apartado; lo comprueban las pruebas.
 
 ## El ejercicio de certificados
 
@@ -59,7 +59,7 @@ Cada laboratorio es un archivo de `src/practica/laboratorios/`, apuntado en su t
 que se ha escrito: vale cualquier forma de llegar al resultado. Si algo está mal, la función devuelve la
 explicación.
 
-El terminal (`consola.ts`) junta [just-bash](https://github.com/vercel-labs/just-bash) y OpenSSL en un
+La terminal (`consola.ts`) junta [just-bash](https://github.com/vercel-labs/just-bash) y OpenSSL en un
 worker. No hay red ni contraseñas por teclado.
 
 Las pruebas ejecutan la solución de cada paso y los errores típicos de `pruebas/torpezas.ts`. Al añadir

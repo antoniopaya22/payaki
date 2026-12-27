@@ -1,4 +1,4 @@
-// El terminal trabaja aparte para no bloquear la página: aquí viven bash, OpenSSL y la corrección.
+// La terminal trabaja aparte para no bloquear la página: aquí viven bash, OpenSSL y la corrección.
 import binario from "openssl-wasm/bin/openssl-3.5.10/openssl.wasm?url";
 import { CASA, Consola, type Archivos } from "./consola.ts";
 import { esPregunta, prepara } from "./laboratorio.ts";

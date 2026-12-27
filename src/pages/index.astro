@@ -2,21 +2,21 @@
 import Cerradura from "../components/Cerradura.astro";
 import Huella from "../components/Huella.astro";
 import Inspector from "../components/Inspector.astro";
-import TarjetasLecciones from "../components/TarjetasLecciones.astro";
+import TarjetasApartados from "../components/TarjetasApartados.astro";
 import Base from "../layouts/Base.astro";
-import { leccionesOrdenadas } from "../lib/lecciones";
+import { apartadosOrdenados } from "../lib/apartados";
 import { practicas, practicasDe } from "../lib/practicas";
 import { ruta } from "../lib/rutas";
 import { temas } from "../practica/laboratorios/todos";
 
-const lecciones = await leccionesOrdenadas();
-const [primera] = lecciones;
-const empezar = ruta(`lecciones/${primera.id}/`);
+const apartados = await apartadosOrdenados();
+const [primera] = apartados;
+const empezar = ruta(`temas/${primera.id}/`);
 ---
 
 <Base
   titulo="PayaKI: entiende la PKI rompiéndola"
-  descripcion="Lecciones y piezas interactivas para entender los certificados, las firmas digitales y las infraestructuras de clave pública (PKI)."
+  descripcion="Temas explicados y piezas interactivas para entender los certificados, las firmas digitales y las infraestructuras de clave pública (PKI)."
 >
   <section class="mx-auto max-w-6xl px-5 pt-10 text-center md:px-8 md:pt-16">
     <h1 class="text-[clamp(2.7rem,8.2vw,5.4rem)] leading-none tracking-[-0.04em]">
@@ -27,8 +27,8 @@ const empezar = ruta(`lecciones/${primera.id}/`);
       ver qué falla.
     </p>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <a class="boton" href={empezar}>Empezar por la primera</a>
-      <a class="boton boton-2" href={ruta("lecciones/")}>Ver las lecciones</a>
+      <a class="boton" href={empezar}>Empezar</a>
+      <a class="boton boton-2" href={ruta("temas/")}>Ver los temas</a>
     </div>
 
     <div class="relative mt-20 pb-24 text-left md:mt-24 md:pb-40">
@@ -42,30 +42,30 @@ const empezar = ruta(`lecciones/${primera.id}/`);
   </section>
 
   <section class="mx-auto max-w-6xl px-5 pt-24 md:px-8 md:pt-32">
-    <h2 class="text-4xl md:text-5xl">De una huella <em>a la confianza</em></h2>
+    <h2 class="text-4xl md:text-5xl">Empieza <em>por aquí</em></h2>
     <p class="mt-4 mb-10 max-w-xl text-lg text-suave">
-      Tres ideas bastan para empezar. Con ellas sabrás por qué aceptas el certificado de una web que no
-      conoces.
+      Son tres apartados cortos. Con ellos ya se entiende por qué tu navegador se fía de una web que no has
+      visto nunca.
     </p>
-    <TarjetasLecciones nivel="h3" />
+    <TarjetasApartados nivel="h3" />
   </section>
 
   <section class="mx-auto max-w-6xl px-5 pt-24 md:px-8 md:pt-32">
-    <h2 class="text-4xl md:text-5xl">Todo el camino, <em>por temas</em></h2>
+    <h2 class="text-4xl md:text-5xl">Los ocho <em>temas</em></h2>
     <p class="mt-4 mb-10 max-w-2xl text-lg text-suave">
-      {lecciones.length} lecciones y {practicas.length} prácticas. En los laboratorios usas OpenSSL en un terminal que ya está dentro
-      de la página.
+      Hay {apartados.length} apartados para leer y {practicas.length} prácticas. En los laboratorios usas OpenSSL en una terminal
+      que va dentro de la propia página.
     </p>
     <ul class="grid gap-4 sm:grid-cols-2">
       {
         temas.map(({ id, titulo, resumen }) => (
           <li class="relative rounded-3xl bg-tarjeta p-6 transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none sm:p-7">
             <h3 class="text-2xl">
-              <a href={ruta(`lecciones/#${id}`)} class="rounded-md after:absolute after:inset-0 after:rounded-3xl">{titulo}</a>
+              <a href={ruta(`temas/#${id}`)} class="rounded-md after:absolute after:inset-0 after:rounded-3xl">{titulo}</a>
             </h3>
             <p class="mt-2 leading-snug text-suave">{resumen}</p>
             <p class="mt-4 text-[0.95rem] font-medium">
-              {lecciones.filter(({ data }) => data.tema === id).length} lecciones · {practicasDe(id).length} prácticas
+              {apartados.filter(({ data }) => data.tema === id).length} apartados · {practicasDe(id).length} prácticas
             </p>
           </li>
         ))
@@ -80,7 +80,7 @@ const empezar = ruta(`lecciones/${primera.id}/`);
         <p class="mt-4 text-lg text-white/80">
           Así se detecta que alguien ha tocado un documento. Pruébalo: basta con una mayúscula.
         </p>
-        <a class="mt-6 inline-block rounded-md font-semibold text-lima underline underline-offset-4" href={ruta("lecciones/huella-de-un-documento/")}>
+        <a class="mt-6 inline-block rounded-md font-semibold text-lima underline underline-offset-4" href={ruta("temas/huella-de-un-documento/")}>
           Por qué ocurre
         </a>
       </div>
@@ -92,10 +92,10 @@ const empezar = ruta(`lecciones/${primera.id}/`);
     <div class="relative overflow-hidden rounded-3xl bg-lima p-8 text-botella sm:p-14">
       <Cerradura class="absolute -top-10 -right-6 h-[30rem] opacity-10 lg:right-14 lg:opacity-100" />
       <div class="relative max-w-lg">
-        <h2 class="text-4xl md:text-5xl">Vuelve cuando quieras.</h2>
+        <h2 class="text-4xl md:text-5xl">¿Toca repasar?</h2>
         <p class="mt-4 text-lg">
-          Practica con casos nuevos, un terminal y fichas para repasar. No hay que registrarse, y lo que haces
-          no sale de tu navegador.
+          Los casos y los números cambian cada vez, así que puedes repetirlos. No hay que registrarse y nada de lo
+          que haces sale de tu navegador.
         </p>
         <a class="boton mt-7 bg-botella! text-white! hover:bg-[#125247]!" href={ruta("practicar/")}>Practicar</a>
       </div>

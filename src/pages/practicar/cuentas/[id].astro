@@ -2,7 +2,7 @@
 import Cuenta from "../../../components/Cuenta.astro";
 import Titulo from "../../../components/Titulo.astro";
 import Base from "../../../layouts/Base.astro";
-import { leccionDe } from "../../../lib/lecciones";
+import { apartadoDe } from "../../../lib/apartados";
 import { ruta } from "../../../lib/rutas";
 import { cuentas } from "../../../practica/cuentas";
 import { temas } from "../../../practica/laboratorios/todos";
@@ -11,7 +11,7 @@ export const getStaticPaths = () => cuentas.map(({ id }) => ({ params: { id } })
 
 const cuenta = cuentas.find(({ id }) => id === Astro.params.id)!;
 const tema = temas.find(({ id }) => id === cuenta.tema)!;
-const leccion = await leccionDe(cuenta.id);
+const apartado = await apartadoDe(cuenta.id);
 ---
 
 <Base titulo={cuenta.titulo} descripcion={cuenta.resumen} estudio>
@@ -20,7 +20,7 @@ const leccion = await leccionDe(cuenta.id);
     <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]"><Titulo titulo={cuenta.titulo} remate={cuenta.remate} /></h1>
     <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
       {cuenta.resumen} Puedes usar una calculadora.{" "}
-      {leccion && <>Si te atascas, repasa <a class="enlace" href={ruta(`lecciones/${leccion.id}/`)}>{leccion.data.titulo}</a>.</>}
+      {apartado && <>Si te atascas, repasa <a class="enlace" href={ruta(`temas/${apartado.id}/`)}>{apartado.data.titulo}</a>.</>}
     </p>
     <Cuenta id={cuenta.id} />
   </div>

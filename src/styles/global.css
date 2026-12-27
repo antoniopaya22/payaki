@@ -144,7 +144,7 @@
     text-decoration-thickness: 2px;
   }
 
-  /* Texto de las lecciones, que llega de MDX sin clases */
+  /* Texto de los apartados, que llega de MDX sin clases */
   .prosa {
     font-size: 1.125rem;
     line-height: 1.68;
