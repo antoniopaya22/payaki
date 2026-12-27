@@ -179,7 +179,7 @@ const letrero = [
 
     ensena(que: "antes" | "durante" | "despues") {
       for (const parte of ["antes", "durante", "despues"]) this.uno(`[data-${parte}]`).hidden = parte !== que;
-      document.querySelector("[data-cabecera]")!.classList.toggle("sr-only", que !== "antes");
+      document.querySelector("[data-presentacion]")!.classList.toggle("sr-only", que !== "antes");
       if (que === "antes") this.anteriores();
       else scrollTo({ top: 0 });
     }

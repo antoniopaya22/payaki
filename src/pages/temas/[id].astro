@@ -89,7 +89,7 @@ if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Pract√
   import { guarda, lee } from "../../practica/guardado";
 
   // Quien llega al final lo ha le√≠do.
-  const fin = document.querySelector<HTMLElement>("[data-fin]")!;
+  const fin = document.querySelector<HTMLElement>("nav[data-fin]")!;
   const clave = `leido:${fin.dataset.fin}`;
   if (!lee(clave)) {
     const mira = new IntersectionObserver(([{ isIntersecting }]) => {
