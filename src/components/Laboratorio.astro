@@ -1,0 +1,168 @@
+---
+// Un laboratorio: los pasos a un lado y el terminal al otro. Los pasos se marcan solos.
+import { esPregunta, type Laboratorio } from "../practica/laboratorio";
+import Codigo from "./Codigo.astro";
+import Estado from "./Estado.astro";
+import Terminal from "./Terminal.astro";
+
+interface Props {
+  laboratorio: Laboratorio;
+}
+
+const { id, pasos } = Astro.props.laboratorio;
+---
+
+<laboratorio-pki data-id={id} class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+  <ol class="grid min-w-0 gap-3">
+    {
+      pasos.map((paso, i) => (
+        <li>
+          <details data-paso={i} open={i === 0} class="group rounded-3xl bg-tarjeta">
+            <summary class="flex list-none items-center gap-4 rounded-3xl p-5 [&::-webkit-details-marker]:hidden">
+              <span class="relative grid size-8 shrink-0 place-items-center rounded-full bg-relleno font-semibold group-open:bg-lima group-open:text-botella group-data-hecho:bg-transparent!">
+                <span class="group-data-hecho:hidden">{i + 1}</span>
+                <span class="hidden group-data-hecho:block">
+                  <Estado tipo="valido" class="size-8" />
+                </span>
+              </span>
+              <h2 class="text-xl">{paso.titulo}</h2>
+            </summary>
+            <div class="px-5 pb-6 sm:pl-17">
+              <p><Codigo texto={paso.texto} /></p>
+              {esPregunta(paso) ? (
+                <form data-pregunta class="mt-4">
+                  <fieldset class="grid gap-2">
+                    <legend class="sr-only">{paso.titulo}</legend>
+                    {paso.opciones.map(({ texto, porque, bien }, n) => (
+                      <div>
+                        <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-relleno px-4 py-3 leading-snug font-medium hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
+                          <input type="radio" name="opcion" value={n} data-bien={bien} class="size-4 shrink-0 accent-lima outline-none" />
+                          <span><Codigo texto={texto} /></span>
+                        </label>
+                        <p data-porque hidden class="mt-2 mb-3 flex gap-3 px-4 leading-normal">
+                          <Estado tipo={bien ? "valido" : "invalido"} class="mt-0.5 size-5" />
+                          <span><Codigo texto={porque} /></span>
+                        </p>
+                      </div>
+                    ))}
+                  </fieldset>
+                  <p role="status" class="sr-only" />
+                </form>
+              ) : (
+                <>
+                  <p data-pega role="status" class="mt-4 rounded-2xl bg-relleno px-4 py-3 leading-normal empty:hidden" />
+                  <details class="mt-4">
+                    <summary class="w-fit rounded-md font-semibold text-marca">Necesito una pista</summary>
+                    <pre tabindex="0" class="mt-3 overflow-x-auto rounded-2xl bg-relleno p-4 font-mono text-[0.85rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{paso.orden}</pre>
+                    <button type="button" data-orden={paso.orden} class="enlace mt-2.5 rounded-md">Llevar al terminal</button>
+                    {paso.partes && (
+                      <dl class="mt-4 grid gap-2.5 leading-snug">
+                        {paso.partes.map(([parte, significado]) => (
+                          <div>
+                            <dt class="font-mono text-[0.85rem] font-medium [overflow-wrap:anywhere]">{parte}</dt>
+                            <dd class="text-suave">{significado}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </details>
+                </>
+              )}
+            </div>
+          </details>
+        </li>
+      ))
+    }
+    <li data-final hidden class="rounded-3xl bg-lima p-6 text-botella">
+      <h2 class="text-2xl" tabindex="-1">Laboratorio terminado</h2>
+      <slot name="final" />
+    </li>
+  </ol>
+  <Terminal laboratorio={id} class="lg:sticky lg:top-22 lg:h-[calc(100dvh-7rem)]" />
+</laboratorio-pki>
+
+<script>
+  import { guarda, lee } from "../practica/guardado";
+  import type { TerminalPki } from "../practica/terminal";
+
+  class LaboratorioPki extends HTMLElement {
+    clave = `laboratorio:${this.dataset.id}`;
+    pasos = [...this.querySelectorAll<HTMLDetailsElement>("[data-paso]")];
+    hechos = new Set<number>();
+
+    connectedCallback() {
+      const terminal = this.querySelector<TerminalPki>("terminal-pki")!;
+      for (const i of lee<number[]>(this.clave) ?? []) if (this.pasos[i]) this.marca(i);
+      if (this.hechos.size) this.abreElSiguiente();
+
+      terminal.addEventListener("pasos", (e) => {
+        const { hechos, pega } = (e as CustomEvent<{ hechos: number[]; pega?: { paso: number; texto: string } }>).detail;
+        for (const aviso of this.querySelectorAll("[data-pega]")) aviso.replaceChildren();
+        if (hechos.length) this.consigue(hechos);
+        if (pega) this.explica(pega.paso, pega.texto);
+      });
+      terminal.addEventListener("vacia", () => {
+        this.hechos.clear();
+        this.pasos.forEach((paso, i) => {
+          delete paso.dataset.hecho;
+          paso.open = i === 0;
+          paso.querySelector("form")?.reset();
+          paso.querySelectorAll<HTMLElement>("[data-porque]").forEach((p) => (p.hidden = true));
+        });
+        this.querySelector<HTMLElement>("[data-final]")!.hidden = true;
+      });
+
+      this.addEventListener("click", (e) => {
+        const orden = (e.target as HTMLElement).closest<HTMLElement>("[data-orden]")?.dataset.orden;
+        if (orden) terminal.propone(orden);
+      });
+      this.addEventListener("change", (e) => {
+        const opcion = e.target as HTMLInputElement;
+        const formulario = opcion.closest<HTMLElement>("[data-pregunta]");
+        if (!formulario) return;
+        for (const p of formulario.querySelectorAll<HTMLElement>("[data-porque]")) p.hidden = true;
+        const porque = opcion.closest("div")!.querySelector<HTMLElement>("[data-porque]")!;
+        porque.hidden = false;
+        const bien = opcion.dataset.bien !== undefined;
+        formulario.querySelector("[role=status]")!.textContent = `${bien ? "Correcto" : "No es eso"}. ${porque.textContent!.trim()}`;
+        // Queda abierta para que dé tiempo a leer por qué.
+        if (bien) this.consigue([this.pasos.indexOf(opcion.closest<HTMLDetailsElement>("[data-paso]")!)], false);
+      });
+    }
+
+    marca(i: number) {
+      this.hechos.add(i);
+      this.pasos[i].dataset.hecho = "";
+    }
+
+    consigue(nuevos: number[], cierra = true) {
+      for (const i of nuevos) {
+        this.marca(i);
+        if (cierra) this.pasos[i].open = false;
+      }
+      guarda(this.clave, [...this.hechos]);
+      this.abreElSiguiente();
+    }
+
+    abreElSiguiente() {
+      const siguiente = this.pasos.findIndex((_, i) => !this.hechos.has(i));
+      if (siguiente >= 0) this.pasos[siguiente].open = true;
+      else this.querySelector<HTMLElement>("[data-final]")!.hidden = false;
+    }
+
+    explica(i: number, texto: string) {
+      const aviso = this.pasos[i].querySelector("[data-pega]")!;
+      aviso.replaceChildren(
+        ...texto.split("`").map((parte, n) => {
+          if (!(n % 2)) return parte;
+          const codigo = document.createElement("code");
+          codigo.className = "font-mono text-[0.88em] font-medium break-words";
+          codigo.textContent = parte;
+          return codigo;
+        }),
+      );
+      this.pasos[i].open = true;
+    }
+  }
+  customElements.define("laboratorio-pki", LaboratorioPki);
+</script>

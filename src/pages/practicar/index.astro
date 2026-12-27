@@ -1,0 +1,50 @@
+---
+import Base from "../../layouts/Base.astro";
+import { ruta } from "../../lib/rutas";
+import { laboratorios } from "../../practica/laboratorios/todos";
+---
+
+<Base titulo="Practicar" descripcion="Laboratorios y ejercicios de PKI con un terminal y OpenSSL dentro del navegador, sin instalar nada.">
+  <div class="mx-auto max-w-6xl px-5 pt-10 pb-28 md:px-8 md:pt-16">
+    <h1 class="text-5xl md:text-6xl">Practicar <em>sin instalar nada</em></h1>
+    <p class="mt-4 max-w-2xl text-[1.3rem] leading-normal text-suave">
+      El terminal y OpenSSL funcionan dentro de tu navegador. Puedes equivocarte y empezar de cero las
+      veces que quieras.
+    </p>
+
+    <a href={ruta("practicar/certificado/")} class="mt-10 block rounded-3xl bg-lima p-7 text-botella hover:bg-lima/85 sm:p-10">
+      <h2 class="text-3xl md:text-4xl">¿Es válido este certificado?</h2>
+      <p class="mt-3 max-w-xl text-lg">Un caso nuevo cada vez. Mira los certificados, decide si los aceptas y di qué falla.</p>
+    </a>
+
+    <h2 class="mt-16 text-3xl md:text-4xl">Laboratorios</h2>
+    <ul class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {
+        laboratorios.map(({ id, titulo, resumen, minutos, pasos }) => (
+          <li>
+            <a href={ruta(`practicar/${id}/`)} class="flex h-full flex-col rounded-3xl bg-tarjeta p-6 hover:bg-relleno">
+              <h3 class="text-2xl">{titulo}</h3>
+              <p class="mt-2 text-suave">{resumen}</p>
+              <p class="mt-auto pt-5 text-[0.95rem] text-suave">
+                {minutos} minutos<span data-avance={id} data-total={pasos.length} />
+              </p>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-10 text-lg">
+      ¿Prefieres ir por libre? Abre <a class="enlace" href={ruta("practicar/terminal/")}>un terminal vacío</a>.
+    </p>
+  </div>
+</Base>
+
+<script>
+  import { lee } from "../../practica/guardado";
+
+  for (const sitio of document.querySelectorAll<HTMLElement>("[data-avance]")) {
+    const hechos = lee<number[]>(`laboratorio:${sitio.dataset.avance}`)?.length ?? 0;
+    const total = Number(sitio.dataset.total);
+    if (hechos) sitio.textContent = hechos >= total ? " · terminado" : ` · ${hechos} de ${total} pasos`;
+  }
+</script>

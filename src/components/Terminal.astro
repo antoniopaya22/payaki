@@ -1,0 +1,68 @@
+---
+// Terminal con bash y OpenSSL dentro del navegador. Guarda los archivos entre visitas.
+// Avisa de lo que pasa en los laboratorios con los eventos «pasos» y «vacia».
+interface Props {
+  laboratorio?: string;
+  class?: string;
+}
+
+const { laboratorio, class: clase } = Astro.props;
+---
+
+<terminal-pki
+  data-laboratorio={laboratorio}
+  class:list={["sobre-bloque flex min-h-[26rem] flex-col overflow-hidden rounded-3xl bg-bloque text-white", clase]}
+>
+  <div class="flex items-center justify-between gap-3 bg-bloque-2 py-2 pr-2 pl-5">
+    <h2 class="text-base tracking-normal">Terminal</h2>
+    <button type="button" data-vaciar class="rounded-xl px-3 py-1.5 text-[0.95rem] text-white/85 hover:bg-bloque hover:text-white">Empezar de cero</button>
+  </div>
+
+  <div data-pantalla class="flex-1 overflow-y-auto overscroll-contain px-5 py-4 font-mono text-[0.85rem] leading-relaxed">
+    <div data-salida role="log" aria-label="Respuestas del terminal" class="break-words whitespace-pre-wrap">Escribe una orden y pulsa Intro. Con «ayuda» ves las que hay.</div>
+    <form class="mt-1 flex gap-2">
+      <label for="orden" data-indicador class="shrink-0 whitespace-pre text-lima"><span class="sr-only">Orden en </span>~ $</label>
+      <textarea
+        id="orden"
+        rows="1"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="send"
+        aria-describedby="uso-terminal"
+        class="field-sizing-content min-h-[1.65em] w-full min-w-0 resize-none bg-transparent outline-none"></textarea>
+    </form>
+    <p id="uso-terminal" class="sr-only">Intro ejecuta la orden. Tabulador completa nombres de archivo y, si no hay nada que completar, pasa al siguiente control.</p>
+  </div>
+
+  <div class="border-t border-bloque-2 px-5 py-3">
+    <h3 class="font-texto text-sm font-normal tracking-normal text-white/75">Archivos</h3>
+    <ul data-archivos class="mt-1.5 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto"></ul>
+    <p data-sin-archivos class="mt-1.5 text-sm text-white/75">Todavía no hay ninguno.</p>
+  </div>
+
+  <dialog
+    aria-labelledby="titulo-editor"
+    class="m-auto w-[min(46rem,calc(100vw-1.5rem))] rounded-3xl bg-tarjeta p-5 text-tinta backdrop:bg-botella/60 sm:p-7"
+  >
+    <form method="dialog">
+      <h2 id="titulo-editor" class="font-mono text-xl font-semibold tracking-normal break-words"></h2>
+      <textarea
+        aria-labelledby="titulo-editor"
+        rows="14"
+        spellcheck="false"
+        autocapitalize="off"
+        class="mt-4 w-full rounded-2xl bg-relleno p-4 font-mono text-[0.85rem] leading-relaxed"></textarea>
+      <div class="mt-4 flex flex-wrap gap-2.5">
+        <button value="guarda" class="boton">Guardar</button>
+        <button value="cierra" formnovalidate class="boton boton-2 bg-relleno! hover:bg-claro!">Cerrar</button>
+        <a data-descarga class="boton boton-2 ml-auto bg-relleno! hover:bg-claro!">Descargar</a>
+      </div>
+    </form>
+  </dialog>
+</terminal-pki>
+
+<script>
+  import "../practica/terminal";
+</script>

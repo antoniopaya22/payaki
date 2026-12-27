@@ -14,7 +14,7 @@ Requiere Node 22.18 o posterior.
 npm install
 npm run dev      # http://localhost:4321
 npm run check    # tipos y contenido
-npm test         # casos del ejercicio, comprobados con OpenSSL
+npm test         # ejercicios y laboratorios, comprobados con OpenSSL
 npm run build    # genera dist/
 ```
 
@@ -47,6 +47,18 @@ los enseña todos.
 
 Las pruebas exigen que las tres partes coincidan en todas las variantes. Si cambias el generador,
 cambiarán los casos de los códigos que ya se hayan compartido.
+
+## Los laboratorios
+
+Cada laboratorio es un archivo de `src/practica/laboratorios/`, apuntado en `todos.ts`. Un paso lleva la
+orden que lo resuelve y una función que mira los archivos y la salida, no lo que se ha escrito: vale
+cualquier forma de llegar al resultado. Si algo está mal, la función devuelve la explicación.
+
+El terminal (`consola.ts`) junta [just-bash](https://github.com/vercel-labs/just-bash) y OpenSSL en un
+worker. No hay red ni contraseñas por teclado.
+
+Las pruebas ejecutan la solución de cada paso y los errores típicos de `pruebas/torpezas.ts`. Al añadir
+un laboratorio, añade también los suyos.
 
 ## Publicación
 

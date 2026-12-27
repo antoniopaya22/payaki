@@ -16,9 +16,11 @@ interface Props {
   indexar?: boolean;
   /** Con el menú lateral de lecciones, para las páginas de estudio. */
   estudio?: boolean;
+  /** Con toda la pantalla, para las páginas con terminal. */
+  ancha?: boolean;
 }
 
-const { titulo, descripcion, indexar = true, estudio = false } = Astro.props;
+const { titulo, descripcion, indexar = true, estudio = false, ancha = false } = Astro.props;
 const tituloCompleto = titulo.includes("PayaKI") ? titulo : `${titulo} · PayaKI`;
 const direccion = new URL(Astro.url.pathname, Astro.site);
 const imagen = new URL(ruta("compartir.png"), Astro.site);
@@ -54,7 +56,7 @@ const imagen = new URL(ruta("compartir.png"), Astro.site);
       } catch {}
     </script>
   </head>
-  <body class:list={[estudio && "lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]"]}>
+  <body class:list={[estudio && "lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]", ancha ? "[--ancho:84rem]" : "[--ancho:72rem]"]}>
     <a
       href="#contenido"
       class="boton fixed top-3 left-3 z-30 -translate-y-24 focus:translate-y-0"

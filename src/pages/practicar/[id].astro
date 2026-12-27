@@ -1,0 +1,37 @@
+---
+import Codigo from "../../components/Codigo.astro";
+import Laboratorio from "../../components/Laboratorio.astro";
+import Titulo from "../../components/Titulo.astro";
+import Base from "../../layouts/Base.astro";
+import { ruta } from "../../lib/rutas";
+import { laboratorios } from "../../practica/laboratorios/todos";
+
+export const getStaticPaths = () =>
+  laboratorios.map((laboratorio, i) => ({
+    params: { id: laboratorio.id },
+    props: { laboratorio, siguiente: laboratorios[i + 1] },
+  }));
+
+const { laboratorio, siguiente } = Astro.props;
+const { titulo, remate, resumen, intro, minutos } = laboratorio;
+---
+
+<Base ancha titulo={titulo} descripcion={resumen}>
+  <div class="mx-auto max-w-(--ancho) px-5 pt-6 pb-20 md:px-8 md:pt-10">
+    <p class="font-medium text-suave"><a class="enlace" href={ruta("practicar/")}>Practicar</a> · unos {minutos} minutos</p>
+    <h1 class="mt-2 text-[clamp(2.3rem,5.5vw,3.5rem)]"><Titulo titulo={titulo} remate={remate} /></h1>
+    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave"><Codigo texto={intro} /></p>
+    <Laboratorio laboratorio={laboratorio}>
+      <Fragment slot="final">
+        <p class="mt-2">Los archivos se quedan en tu navegador. También puedes repetir las mismas órdenes en el terminal de tu equipo.</p>
+        <a class="boton mt-5 bg-botella! text-white! hover:bg-[#125247]!" href={ruta(siguiente ? `practicar/${siguiente.id}/` : "practicar/")}>
+          {siguiente ? siguiente.titulo : "Ver todos los laboratorios"}
+        </a>
+      </Fragment>
+    </Laboratorio>
+    <p class="mt-6 text-sm text-suave">
+      El terminal usa <a class="enlace" href={ruta("licencias/openssl.txt")}>OpenSSL</a> y <a class="enlace" href={ruta("licencias/just-bash.txt")}>just-bash</a>, los dos con licencia Apache 2.0. Son
+      claves para practicar: no pegues aquí ninguna de verdad.
+    </p>
+  </div>
+</Base>

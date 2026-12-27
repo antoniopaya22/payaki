@@ -9,7 +9,10 @@ const grupos = [
     nombre: "Lecciones",
     enlaces: (await leccionesOrdenadas()).map(({ id, data }) => ({ texto: data.titulo, destino: ruta(`lecciones/${id}/`) })),
   },
-  { nombre: "Práctica", enlaces: [{ texto: "¿Es válido este certificado?", destino: ruta("practicar/certificado/") }] },
+  { nombre: "Práctica", enlaces: [
+      { texto: "¿Es válido este certificado?", destino: ruta("practicar/certificado/") },
+      { texto: "Laboratorios", destino: ruta("practicar/") },
+    ] },
   { nombre: "Consulta", enlaces: [{ texto: "Glosario", destino: ruta("glosario/") }] },
 ];
 ---

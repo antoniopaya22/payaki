@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { after, test } from "node:test";
 import { codigoAlAzar, creaCaso, leeCodigo, motivos, variantes, type Caso, type Respuesta } from "../src/practica/caso.ts";
 import { motor } from "../src/practica/motor.ts";
 import { errorEsperado, verifica } from "../src/practica/openssl.ts";
 import { revisa } from "../src/practica/revisa.ts";
+import { binario } from "./openssl.ts";
 
 // OpenSSL deja su código de salida en el proceso, y eso haría fallar la prueba entera.
 after(() => void (process.exitCode = undefined));
@@ -61,8 +61,7 @@ test("salen todos los motivos, y más o menos uno de cada cinco es válido", () 
 });
 
 test("OpenSSL da el mismo veredicto y por el mismo motivo", async (t) => {
-  const ruta = new URL(import.meta.resolve("openssl-wasm/bin/openssl-3.5.10/openssl.wasm"));
-  const ejecuta = motor(await WebAssembly.compile(await readFile(ruta)));
+  const ejecuta = motor(await binario);
   for (const [respuesta, formas] of Object.entries(variantes) as [Respuesta, readonly string[]][]) {
     for (const variante of formas) {
       await t.test(`${respuesta}/${variante}`, async () => {

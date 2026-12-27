@@ -12,14 +12,14 @@ const { class: clase } = Astro.props;
 const enlaces = [
   { texto: "Inicio", destino: ruta() },
   { texto: "Lecciones", destino: ruta("lecciones/") },
-  { texto: "Practicar", destino: ruta("practicar/certificado/") },
+  { texto: "Practicar", destino: ruta("practicar/") },
   { texto: "Glosario", destino: ruta("glosario/") },
 ];
 const aqui = Astro.url.pathname;
 ---
 
 <header class:list={["sticky top-0 z-20 bg-papel/85 backdrop-blur-md", clase]}>
-  <div class="mx-auto grid h-18 max-w-6xl grid-cols-[1fr_auto] items-center gap-2 px-5 md:grid-cols-[1fr_auto_1fr] md:px-8">
+  <div class="mx-auto grid h-18 max-w-(--ancho) grid-cols-[1fr_auto] items-center gap-2 px-5 md:grid-cols-[1fr_auto_1fr] md:px-8">
     <a href={ruta()} class="flex justify-self-start rounded-xl py-1.5 text-[1.6rem]"><Logo /></a>
 
     <nav aria-label="Principal" class="max-md:hidden">
@@ -29,7 +29,7 @@ const aqui = Astro.url.pathname;
             <li>
               <a
                 href={destino}
-                aria-current={aqui === destino ? "page" : undefined}
+                aria-current={aqui === destino ? "page" : destino !== ruta() && aqui.startsWith(destino) ? "true" : undefined}
                 class="block rounded-full px-4 py-2 font-medium text-suave hover:text-tinta aria-[current]:bg-relleno aria-[current]:text-tinta"
               >
                 {texto}
