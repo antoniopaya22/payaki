@@ -6,6 +6,7 @@ import type { Consola } from "./consola.ts";
 export interface Mesa {
   orden: string;
   salida: string;
+  nombres: string[];
   texto(nombre: string): string | undefined;
   openssl(...argumentos: string[]): Promise<{ bien: boolean; texto: string }>;
 }
@@ -44,13 +45,15 @@ export interface Laboratorio {
   viene?: string;
   /** Archivos que ya están en la carpeta al empezar */
   archivos?: Record<string, string>;
+  /** Lo que se ejecuta en la carpeta, sin que se vea, antes de empezar */
+  antes?: string;
   /** Archivos que aprovecha el laboratorio siguiente */
   deja?: string[];
   pasos: Paso[];
 }
 
 /** Deja la carpeta como al empezar el laboratorio, resolviendo antes los anteriores si hace falta. */
-export async function prepara(consola: Consola, laboratorios: Laboratorio[], { viene, archivos = {} }: Laboratorio) {
+export async function prepara(consola: Consola, laboratorios: Laboratorio[], { viene, archivos = {}, antes }: Laboratorio) {
   const anterior = laboratorios.find(({ id }) => id === viene);
   if (anterior) {
     await prepara(consola, laboratorios, anterior);
@@ -60,4 +63,5 @@ export async function prepara(consola: Consola, laboratorios: Laboratorio[], { v
     }
   }
   for (const [nombre, contenido] of Object.entries(archivos)) await consola.escribe(nombre, contenido);
+  if (antes) await consola.ejecuta(antes);
 }

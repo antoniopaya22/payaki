@@ -120,10 +120,10 @@ export class Consola {
           else respuestas.push(linea);
           continue;
         }
-        for (const ruta of antes.keys()) if (!disco.has(ruta)) await fs.rm(ruta);
+        for (const ruta of antes.keys()) if (!disco.has(ruta)) await fs.rm(ruta, { recursive: true, force: true });
         for (const [ruta, contenido] of disco) {
           await fs.mkdir(ruta.slice(0, ruta.lastIndexOf("/")) || "/", { recursive: true });
-          await fs.writeFile(ruta, contenido);
+          if (!ruta.endsWith("/")) await fs.writeFile(ruta, contenido);
         }
         const pista = /problems? getting password|empty password/i.test(r.errores)
           ? "\nAquí OpenSSL no puede pedirte la contraseña. Dísela en la orden con -passout pass:TU_CLAVE al crear\nel archivo, o con -passin pass:TU_CLAVE al leerlo.\n"
@@ -141,12 +141,17 @@ export class Consola {
         return { stdout: "", stderr: "", exitCode: 0 };
       });
     const xxd = defineCommand("xxd", async (argumentos, { fs, cwd, stdin }) => {
-      const archivo = argumentos.find((a) => !a.startsWith("-"));
+      const columnas = argumentos.indexOf("-c");
+      const archivo = argumentos.find((a, i) => !a.startsWith("-") && i !== columnas + 1 + (columnas < 0 ? argumentos.length : 0));
       if (archivo && !(await fs.exists(fs.resolvePath(cwd, archivo)))) return { stdout: "", stderr: `xxd: ${archivo}: No such file or directory\n`, exitCode: 2 };
       const bytes = archivo ? await fs.readFileBuffer(fs.resolvePath(cwd, archivo)) : (enBytes(stdin) ?? new Uint8Array());
+      if (argumentos.includes("-r")) {
+        const cifras = new TextDecoder().decode(bytes).replace(/[^0-9a-f]/gi, "");
+        return { stdout: (cifras.match(/../g) ?? []).map((b) => String.fromCharCode(parseInt(b, 16))).join(""), stdoutKind: "bytes", stderr: "", exitCode: 0 };
+      }
       const hexadecimal = Array.from(bytes, (b) => b.toString(16).padStart(2, "0"));
       const seguido = argumentos.includes("-p");
-      const ancho = seguido ? 30 : 16;
+      const ancho = columnas >= 0 ? Number(argumentos[columnas + 1]) || bytes.length || 1 : seguido ? 30 : 16;
       let texto = "";
       for (let i = 0; i < bytes.length; i += ancho) {
         const fila = hexadecimal.slice(i, i + ancho).join("");
@@ -155,12 +160,29 @@ export class Consola {
       }
       return { stdout: texto, stderr: "", exitCode: 0 };
     });
+    const cmp = defineCommand("cmp", async (argumentos, { fs, cwd, stdin }) => {
+      const nombres = argumentos.filter((a) => a === "-" || !a.startsWith("-"));
+      const callado = argumentos.includes("-s");
+      const contenidos: Uint8Array[] = [];
+      for (const nombre of nombres.length === 1 ? [...nombres, "-"] : nombres) {
+        const ruta = fs.resolvePath(cwd, nombre);
+        if (nombre !== "-" && !(await fs.exists(ruta))) return { stdout: "", stderr: callado ? "" : `cmp: ${nombre}: No such file or directory\n`, exitCode: 2 };
+        contenidos.push(nombre === "-" ? (enBytes(stdin) ?? new Uint8Array()) : await fs.readFileBuffer(ruta));
+      }
+      const [a, b] = contenidos;
+      let i = 0;
+      while (i < a.length && a[i] === b[i]) i++;
+      if (i === a.length && i === b.length) return { stdout: "", stderr: "", exitCode: 0 };
+      const linea = a.subarray(0, i).filter((c) => c === 10).length + 1;
+      const texto = i === a.length || i === b.length ? `cmp: EOF on ${nombres[i === a.length ? 0 : 1]} after byte ${i}\n` : `${nombres.join(" ")} differ: byte ${i + 1}, line ${linea}\n`;
+      return { stdout: callado ? "" : texto, stderr: "", exitCode: 1 };
+    });
     const ayuda = (nombre: string) => defineCommand(nombre, async () => ({ stdout: AYUDA, stderr: "", exitCode: 0 }));
 
     this.bash = new Bash({
       cwd: CASA,
       env: this.entorno,
-      customCommands: [openssl, xxd, ...["nano", "vi", "vim"].map(nano), ...["ayuda", "man"].map(ayuda)],
+      customCommands: [openssl, xxd, cmp, ...["nano", "vi", "vim"].map(nano), ...["ayuda", "man"].map(ayuda)],
       executionLimits: { maxExecutionTimeMs: 180_000 },
     });
     this.lista = this.bash.fs.mkdir(CASA, { recursive: true });
@@ -172,12 +194,13 @@ export class Consola {
     for (const ruta of fs.getAllPaths()) {
       if (!/^\/(home|tmp)\//.test(ruta)) continue;
       if ((await fs.stat(ruta)).isFile) disco.set(ruta, await fs.readFileBuffer(ruta));
+      else disco.set(`${ruta}/`, new Uint8Array());
     }
     return disco;
   }
 
   async archivos(): Promise<Archivos> {
-    const propios = [...(await this.disco())].filter(([ruta]) => ruta.startsWith(`${CASA}/`));
+    const propios = [...(await this.disco())].filter(([ruta]) => ruta.startsWith(`${CASA}/`) && !ruta.endsWith("/"));
     return Object.fromEntries(propios.map(([ruta, contenido]) => [ruta.slice(CASA.length + 1), contenido]));
   }
 
@@ -196,7 +219,10 @@ export class Consola {
     if (/^\s*help\s*$/.test(orden)) orden = "ayuda"; // bash ya tiene un «help», en inglés y sin OpenSSL
     await this.lista;
     try {
-      const { stdout, stderr, exitCode, env } = await this.bash.exec(orden, { cwd: this.carpeta, env: this.entorno, rawScript: true });
+      // Las dos salidas juntas se leen en el orden en que se escribieron. Este bash no lo hace bien con
+      // tuberías ni con $(…): los errores entrarían en ellas.
+      const junta = !/\||\$\(|`|[<>]\(|2>/.test(orden.replaceAll("||", "")) ? "exec 2>&1; " : "";
+      const { stdout, stderr, exitCode, env } = await this.bash.exec(junta + orden, { cwd: this.carpeta, env: this.entorno, rawScript: true });
       if (exitCode === 2 && /unexpected EOF while|got EOF/.test(stderr)) return { texto: "", codigo: 0, incompleta: true };
       this.entorno = env;
       this.carpeta = env.PWD ?? this.carpeta;
@@ -212,6 +238,7 @@ export class Consola {
     return {
       orden,
       salida,
+      nombres: [...disco.keys()].filter((ruta) => ruta.startsWith(`${CASA}/`) && !ruta.endsWith("/")).map((ruta) => ruta.slice(CASA.length + 1)),
       texto: (nombre) => {
         const contenido = disco.get(`${CASA}/${nombre}`);
         return contenido && new TextDecoder().decode(contenido);

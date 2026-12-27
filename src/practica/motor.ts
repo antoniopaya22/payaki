@@ -3,7 +3,7 @@
 import openssl from "openssl-wasm";
 import type { Ejecuta } from "./openssl.ts";
 
-/** Archivos por su ruta completa */
+/** Archivos por su ruta completa. Las carpetas acaban en «/». */
 export type Disco = Map<string, string | Uint8Array>;
 
 export interface Orden {
@@ -31,7 +31,7 @@ const letras = new TextDecoder();
 // línea, algo normal en datos binarios. Con `-out /dev/stdout` la cierra como un archivo y no falta nada.
 const CON_OUT = "base64 cms crl crl2pkcs7 dgst ec ecparam enc genpkey kdf mac pkcs12 pkcs7 pkcs8 pkey pkeyutl rand req rsa smime spkac x509".split(" ");
 const conSalida = ([orden, ...resto]: string[]) =>
-  CON_OUT.includes(orden) && !resto.includes("-out") && !resto.includes("-help") ? [orden, "-out", "/dev/stdout", ...resto] : [orden, ...resto];
+  CON_OUT.includes(orden) && !["-out", "-help", "-decap"].some((o) => resto.includes(o)) ? [orden, "-out", "/dev/stdout", ...resto] : [orden, ...resto];
 const RAIZ_DEL_SISTEMA = /^\/(dev|proc|usr|home\/web_user)(\/|$)/;
 
 export async function lanza(binario: WebAssembly.Module, { argumentos, disco, carpeta, entrada, respuestas }: Orden): Promise<Resultado> {
@@ -85,7 +85,7 @@ export async function lanza(binario: WebAssembly.Module, { argumentos, disco, ca
   FS.mkdirTree(carpeta);
   for (const [ruta, contenido] of disco) {
     FS.mkdirTree(ruta.slice(0, ruta.lastIndexOf("/")) || "/");
-    FS.writeFile(ruta, contenido);
+    if (!ruta.endsWith("/")) FS.writeFile(ruta, contenido);
   }
   chdir(carpeta);
   const estado = callMain(conSalida(argumentos));
@@ -97,8 +97,10 @@ export async function lanza(binario: WebAssembly.Module, { argumentos, disco, ca
     for (const nombre of readdir(padre || "/")) {
       const ruta = `${padre}/${nombre}`;
       if (nombre === "." || nombre === ".." || RAIZ_DEL_SISTEMA.test(ruta)) continue;
-      if (isDir(stat(ruta).mode)) recorre(ruta);
-      else disco.set(ruta, FS.readFile(ruta));
+      if (isDir(stat(ruta).mode)) {
+        disco.set(`${ruta}/`, "");
+        recorre(ruta);
+      } else disco.set(ruta, FS.readFile(ruta));
     }
   };
   recorre("");
