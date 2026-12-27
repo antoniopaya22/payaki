@@ -16,6 +16,11 @@ Las contraseñas se repiten, se adivinan y se escriben en webs falsas. Pedirlas 
 símbolos no arregla lo último: la contraseña más compleja del mundo se entrega entera a quien imite
 bien la página.
 
+Si todavía dependes de ellas, el NIST recomienda desde 2025 lo contrario de lo que se ha hecho
+siempre: que sean largas, de al menos 15 caracteres si no hay otro factor; que se rechacen las que
+ya se han filtrado; y nada de exigir símbolos ni de caducarlas cada tres meses. Se cambian cuando
+hay indicios de robo.
+
 ## Una passkey es una pareja de claves
 
 Tu móvil, tu ordenador o una llave USB crean una pareja de claves **para cada web**. La web guarda
@@ -47,13 +52,14 @@ nada, pero no llega a tanto:
 | Qué guarda la web | El mismo secreto que tú | Solo tu clave pública |
 | Si roban la base de datos | Pueden generar tus códigos | No pueden hacer nada con ella |
 | En una web falsa | Lo escribes y lo usan al momento | No hay clave para ese dominio |
-| Sustituye a la contraseña | No, la acompaña | Sí |
+| ¿Es entrar sin contraseña? | No, la acompaña | Sí |
 
 ## Tu huella no es una contraseña
 
 La biometría se usa para **desbloquear la clave que hay en tu aparato**. No conviene enviarla a
 ningún sitio: no es secreta, porque dejas huellas en todas partes, y si se filtra no te puedes poner
-otra. Además, un lector nunca dice sí o no, sino cuánto se parece:
+otra. La voz, además, ya se imita con inteligencia artificial. Y un lector nunca
+dice sí o no, sino cuánto se parece:
 
 <Umbral />
 

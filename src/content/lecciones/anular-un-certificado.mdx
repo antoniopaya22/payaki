@@ -20,6 +20,7 @@ persona ya no trabaja allí o se emitió por error.
 | **Caduca** | Llega su fecha y deja de valer solo | No avisa a nadie |
 | **Se renueva** | Se emite otro certificado | No anula el anterior, que sigue valiendo hasta su fecha |
 | **Se anula** | La CA declara que ya no hay que fiarse | No borra las copias que haya por ahí |
+| **Se suspende** | Queda en pausa y puede volver a valer | No vale para webs públicas, donde está prohibido |
 
 ## Cómo se entera el resto
 
@@ -30,8 +31,9 @@ también dice cuándo saldrá la siguiente. Se puede guardar y consultar sin red
 copia de ayer no sabe lo que ha pasado hoy.
 
 **La pregunta (OCSP).** El cliente pregunta por un certificado y recibe una respuesta firmada:
-`good`, `revoked` o `unknown`. Es pequeña, pero le cuenta a la CA qué web visitas. Se evita si es la
-propia web la que adjunta la respuesta, lo que se llama *stapling*.
+`good`, `revoked` o `unknown`. Es pequeña, pero le cuenta a la CA qué web visitas, salvo
+que sea la propia web la que adjunte la respuesta, lo que se llama *stapling*. Tampoco es información
+al instante: las respuestas suelen estar firmadas de antemano y valen horas o días.
 
 <Conversacion
   titulo="Con la respuesta adjunta"

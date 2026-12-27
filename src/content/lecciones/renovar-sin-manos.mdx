@@ -12,9 +12,9 @@ import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Renovaciones from "../../components/Renovaciones.astro";
 
-Hasta 2015, un certificado web podía durar cinco años. En 2026 el máximo bajó a 200 días, en 2027 baja
-a 100 y en 2029 serán 47. No es un capricho: cuanto menos dura, menos tiempo sirve una clave robada y
-menos depende todo de que alguien consulte si está anulado.
+Hasta 2015, un certificado web podía durar cinco años. En 2026 el máximo bajó a 200 días, en 2027
+baja a 100 y en 2029 serán 47. No es un capricho: cuanto menos dura, menos tiempo sirve una clave
+robada y menos depende todo de que alguien consulte si está anulado.
 
 <Renovaciones />
 
@@ -38,8 +38,9 @@ en tu servidor lo hace todo:
 
 En una red de Windows, lo equivalente es la **inscripción automática**: una directiva de grupo hace
 que cada equipo pida y renueve su certificado a la CA de la empresa. Qué lleva cada uno y quién
-puede pedirlo se define en una **plantilla**. Revisa quién puede usar cada plantilla: las demasiado
-abiertas son una de las formas más comunes de hacerse con un dominio entero.
+puede pedirlo se define en una **plantilla**. Revisa quién puede usar cada plantilla: si deja
+escribir el nombre a quien lo pide, una persona cualquiera puede conseguir un certificado a nombre
+de la administradora y quedarse con el dominio entero.
 
 ## Lo que la automatización no hace
 

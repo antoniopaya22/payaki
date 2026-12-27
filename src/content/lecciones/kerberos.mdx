@@ -43,6 +43,9 @@ resguardo de que ya has escrito la contraseña.
 
 Un ticket sin su clave de sesión no sirve. Por eso, quien lo vea pasar por la red no puede usarlo.
 
+La clave de cada persona sale de su contraseña y de una sal, con una función lenta, y es de tipo
+AES. El método antiguo usaba directamente el *hash* NTLM con RC4, y Windows lo está retirando.
+
 ## Por qué importa el reloj
 
 Cada petición lleva la hora, y se rechaza si se aleja más de unos minutos. Así, lo que alguien grabe

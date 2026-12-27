@@ -39,7 +39,9 @@ y se usa una biblioteca que ya los tenga bien hechos.
   nota="Un certificado lleva una clave y una firma, y en cada conexión se envían varios."
 />
 
-DSA, a secas, ya es historia: el NIST lo retiró en 2023 para crear firmas nuevas.
+DSA, a secas, ya es historia: el NIST lo retiró en 2023 para crear firmas nuevas. A las demás
+también les ha puesto fecha: RSA y las curvas quedan desaconsejadas después de 2030 y fuera de sus
+normas después de 2035. Tenlo en cuenta si creas hoy algo que deba durar, como una CA raíz.
 
 <Aviso titulo="HMAC no es una firma">
   HMAC protege un mensaje con una clave compartida. Detecta cambios y es muy rápido, pero los dos

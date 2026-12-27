@@ -21,7 +21,7 @@ gigantesco no hace falta escribirlo entero.
 <Escalones pasos={[
   ["Elige dos primos", "`p` y `q`, enormes, al azar y secretos."],
   ["Multiplícalos", "`n = p · q`. Este número se publica."],
-  ["Elige el exponente público", "`e`, casi siempre 65537. La clave pública es la pareja `n` y `e`."],
+  ["Elige el exponente público", "`e`, casi siempre 65537. No puede compartir factores con `(p − 1) · (q − 1)`, y se comprueba. La clave pública es la pareja `n` y `e`."],
   ["Calcula el privado", "`d` es el número que deshace a `e`. Para hallarlo hacen falta `p` y `q`."],
 ]} />
 

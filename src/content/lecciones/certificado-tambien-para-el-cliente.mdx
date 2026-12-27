@@ -55,8 +55,12 @@ Delante de una aplicación suele haber un balanceador. Ahí hay que decidir:
   decidir según el contenido.
 
 El certificado y su clave viven donde termina el cifrado. Si termina en el balanceador y usas mTLS,
-es él quien comprueba al cliente. La aplicación recibe el resultado en una cabecera, y solo puede
-fiarse si nadie más puede llegar hasta ella y escribirla.
+es él quien comprueba al cliente. Y tiene que mirar también si el certificado del cliente está
+anulado. En nginx son dos opciones: `ssl_verify_client on` y `ssl_crl`. Lo que no hace el servidor
+es comprobar la anulación del suyo: eso es cosa de quien se conecta.
+
+La aplicación recibe el resultado en una cabecera, y solo puede fiarse si nadie más puede llegar
+hasta ella y escribirla.
 
 ## Hazlo en tu terminal
 

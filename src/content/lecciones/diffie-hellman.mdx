@@ -24,6 +24,9 @@ hacer. Se llama **logaritmo discreto**.
 Quien escucha conoce *p*, *g* y los dos números enviados, y con eso no llega al secreto. El secreto
 nunca ha pasado por el canal.
 
+El tamaño importa. Con primos de 1024 bits ya no basta: se cree que un Estado podría con ellos. El
+mínimo es 2048, y para claves que vayan a durar, 3072 o una curva.
+
 ## Escuchar no basta, pero ponerse en medio sí
 
 Diffie-Hellman no dice con quién estás hablando. Si alguien puede cambiar los mensajes, hace un
@@ -47,8 +50,9 @@ hace TLS con el certificado del servidor.
 
 ## Del secreto a las claves
 
-El número acordado no se usa directamente. Pasa por una función que deriva claves, como HKDF, y
-salen varias: una para cada sentido y cada tarea. Así, un problema con una no arrastra a las demás.
+El número acordado no se usa directamente, ni entero ni quedándose con los primeros bits. Pasa por
+una función que deriva claves, como HKDF, y salen varias: una para cada sentido y cada tarea. Así,
+un problema con una no arrastra a las demás.
 
 Si además cada conexión usa valores nuevos y después los borra, robar mañana la clave del servidor
 no permite descifrar lo que se grabó ayer. Es el **secreto hacia adelante**, y en TLS 1.3 es lo

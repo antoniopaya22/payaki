@@ -28,6 +28,9 @@ Una clave de 256 bits elegida de una lista de mil es una clave de mil posibilida
 2008, un cambio en Debian dejó a OpenSSL casi sin azar: solo podía crear 32 768 claves distintas de
 cada tipo. Bastaba con generarlas todas y probar.
 
+Bloquear tras varios intentos protege un PIN, pero aquí no sirve de nada: con la clave pública en la
+mano, el atacante prueba en su casa y sin límite. Lo único que lo frena es el tamaño y el azar.
+
 Usa siempre el generador del sistema. Y desconfía de aparatos recién encendidos o máquinas virtuales
 clonadas, que pueden no tener azar suficiente.
 
@@ -37,7 +40,7 @@ clonadas, que pueden no tener azar suficiente.
 | --- | --- | --- |
 | Archivo con contraseña | Quien copie el archivo no puede usarlo sin ella | Equipos personales, pruebas |
 | Gestor de claves en la nube | Permisos, registro de usos y cambio automático | Servicios y aplicaciones |
-| HSM | La clave se usa dentro y no sale | La clave de una CA, pagos, firma de programas |
+| HSM | La clave se usa dentro y nunca sale en claro | La clave de una CA, pagos, firma de programas |
 
 Un HSM es un aparato que genera y usa claves sin enseñarlas. Tu navegador puede hacer algo parecido
 en pequeño:
@@ -47,7 +50,7 @@ en pequeño:
 <Aviso titulo="Que no se pueda copiar no significa que no se pueda usar">
   Quien consiga permiso para pedir firmas las tendrá, aunque nunca vea la clave. Un HSM se protege
   con personas y permisos, no solo con metal. Y necesita copia de seguridad: si se estropea el único
-  que hay, la clave se pierde.
+  que hay, la clave se pierde. Por eso muchos permiten sacarla cifrada, para llevarla a otro HSM.
 </Aviso>
 
 ## Claves que protegen claves
@@ -66,7 +69,11 @@ esté, de lo que proteja y de lo que cueste cambiarla:
 - La de una **CA intermedia**, unos pocos años.
 - La de un **servidor web**, semanas o meses, y se cambia sola.
 
-El orden importa: primero funciona la nueva, luego se retira la vieja.
+La raíz no dura más por ser más importante, sino porque casi no se usa. Con la misma exposición,
+cuanto más daño haga perderla, antes hay que cambiarla o mejor hay que protegerla.
+
+El orden importa: primero funciona la nueva, luego se retira la vieja. Y cambiar una clave no
+arregla lo anterior: lo que ya se cifró o se copió con la vieja sigue como estaba.
 
 ## Perder y que te roben no es lo mismo
 
