@@ -138,16 +138,9 @@ const ficha =
 
 <script>
   import { creaCaso, leeCodigo, motivos, siguienteCodigo, usos, type Caso, type Certificado, type Motivo, type Respuesta } from "../practica/caso";
+  import { crea, type Hijo } from "../practica/crea";
   import type { Mensaje } from "../practica/openssl.worker";
   import { fecha, firmante, lista, nombreDe, remedios, revisa, type Comprobacion } from "../practica/revisa";
-
-  type Hijo = Node | string;
-  const crea = <K extends keyof HTMLElementTagNameMap>(etiqueta: K, clase: string, ...hijos: Hijo[]) => {
-    const elemento = document.createElement(etiqueta);
-    elemento.className = clase;
-    elemento.append(...hijos);
-    return elemento;
-  };
 
   const GUARDADO = "payaki:certificado";
   const respuestas: Record<Respuesta, string> = { ...motivos, valido: "Es válido" };

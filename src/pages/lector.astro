@@ -1,0 +1,17 @@
+---
+import Lector from "../components/Lector.astro";
+import Base from "../layouts/Base.astro";
+import { apartadosOrdenados } from "../lib/apartados";
+
+const apartados = await apartadosOrdenados();
+---
+
+<Base titulo="Lector de certificados" descripcion="Pega un certificado de verdad y te cuento qué pone en cada campo y en qué hay que fijarse. Se lee en tu navegador.">
+  <div class="mx-auto max-w-6xl px-5 pt-8 pb-28 md:px-8 md:pt-12">
+    <h1 class="text-[clamp(2.4rem,6vw,3.6rem)]">Trae un certificado y <em>lo leemos</em></h1>
+    <p class="mt-4 mb-8 max-w-3xl text-[1.2rem] leading-normal text-suave">
+      El de una web, el de tu empresa o una solicitud antes de firmarla. Se lee en tu navegador y no se envía a ningún sitio.
+    </p>
+    <Lector apartados={apartados} />
+  </div>
+</Base>

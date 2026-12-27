@@ -1,6 +1,6 @@
 // La terminal trabaja aparte para no bloquear la página: aquí viven bash, OpenSSL y la corrección.
-import binario from "openssl-wasm/bin/openssl-3.5.10/openssl.wasm?url";
 import { CASA, Consola, type Archivos } from "./consola.ts";
+import { descargaOpenssl } from "./descarga.ts";
 import { esPregunta, prepara } from "./laboratorio.ts";
 import { laboratorios } from "./laboratorios/todos.ts";
 import { comoLaboratorio } from "./reto.ts";
@@ -37,14 +37,8 @@ let consola: Consola;
 let pasos: (typeof laboratorios)[number]["pasos"] = [];
 let hechos = new Set<number>();
 
-async function descarga() {
-  const respuesta = await fetch(binario);
-  if (!respuesta.ok) throw new Error(`${respuesta.status} al descargar OpenSSL`);
-  return WebAssembly.compile(await respuesta.arrayBuffer());
-}
-
 async function abre({ laboratorio: id, archivos, hechos: ya }: Extract<Peticion, { tipo: "abre" }>) {
-  consola = new Consola(await descarga(), {
+  consola = new Consola(await descargaOpenssl(), {
     pregunta: (texto) => espera({ tipo: "pregunta", texto }),
     edita: (nombre, contenido) => espera({ tipo: "edita", nombre, contenido }),
   });

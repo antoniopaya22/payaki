@@ -6,6 +6,7 @@ import { ruta } from "../lib/rutas";
 const herramientas = [
   { titulo: "Una terminal para ti", texto: "Bash y OpenSSL, sin pasos ni correcciones. Para probar lo que se te ocurra.", destino: "practicar/terminal/", boton: "Abrir la terminal", clase: "bg-bloque text-white sobre-bloque lg:col-span-2", suave: "text-white/80" },
   { titulo: "Simulacro", texto: "Diez preguntas, media hora y sin apuntes. Al final sale qué tema llevas peor.", destino: "simulacro/", boton: "Ponerme a prueba", clase: "bg-lima text-botella", suave: "" },
+  { titulo: "Trae un certificado", texto: "Lo pegas y te cuento qué pone en cada campo y en qué me fijaría. Vale el de cualquier web, y no sale de tu navegador.", destino: "lector/", boton: "Leer uno", clase: "bg-claro lg:col-span-2", suave: "" },
   { titulo: "¿Es válido este certificado?", texto: "Un caso nuevo cada vez. Lo miras, decides si lo aceptas y dices qué falla.", destino: "practicar/certificado/", boton: "Dame un caso", clase: "bg-tarjeta", suave: "text-suave" },
   { titulo: "Glosario", texto: "CRL, OCSP, SAN, HSM… Las siglas, explicadas en una o dos frases.", destino: "glosario/", boton: "Buscar un término", clase: "bg-tarjeta", suave: "text-suave" },
 ];
@@ -26,7 +27,7 @@ const herramientas = [
           </li>
         ))
       }
-      <li><Instalar class="block h-full" /></li>
+      <li class="lg:col-span-2"><Instalar class="block h-full" /></li>
     </ul>
   </div>
 </Base>

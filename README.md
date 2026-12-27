@@ -91,6 +91,12 @@ Cada una apunta al apartado donde está explicada, y de ahí sale su tema. `simu
 como poco, y antes las que no han salido) y las corrige. Las pruebas vigilan que todos los apartados tengan alguna
 y que la buena no se adivine por ser la más larga.
 
+## El lector de certificados
+
+`src/practica/lector.ts` recibe lo que se pegue (PEM, un archivo binario, un paquete o una solicitud), se lo
+pasa a OpenSSL y cuenta el resultado: `campos()` va campo por campo, `avisos()` dice en qué fijarse y
+`cuentaCadena()`, quién firma a quién. Todo se hace en el navegador. Si llega una clave privada, se borra sin leerla.
+
 ## Las fichas y las cuentas
 
 - `barajas.ts` tiene las fichas: una situación, la respuesta y su porqué. Las falladas vuelven a salir y se

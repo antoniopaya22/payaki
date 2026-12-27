@@ -11,7 +11,7 @@ export const secciones: Seccion[] = [
   { texto: "Inicio", destino: ruta() },
   { texto: "Temas", destino: ruta("temas/"), incluye: [ruta("practicar/")] },
   { texto: "Retos", destino: ruta("retos/") },
-  { texto: "Herramientas", destino: ruta("herramientas/"), incluye: [ruta("glosario/"), ruta("simulacro/")] },
+  { texto: "Herramientas", destino: ruta("herramientas/"), incluye: [ruta("glosario/"), ruta("simulacro/"), ruta("lector/")] },
 ];
 
 /** El valor de `aria-current` de una sección cuando se está en `aqui`. */
