@@ -15,7 +15,7 @@ const { titulo, quienes, mensajes } = Astro.props;
 
 <conversacion-pki class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
   <p class="font-titulo text-xl font-bold tracking-[-0.02em]">{titulo}</p>
-  <div aria-hidden="true" class="mt-4 grid gap-3 text-center font-semibold max-sm:hidden" style={`grid-template-columns: repeat(${quienes.length}, 1fr)`}>
+  <div data-quienes aria-hidden="true" class="mt-4 grid gap-3 text-center font-semibold max-sm:hidden" style={`grid-template-columns: repeat(${quienes.length}, 1fr)`}>
     {quienes.map((quien) => <p class="rounded-xl bg-lima px-3 py-2 text-botella">{quien}</p>)}
   </div>
   <ol class="mt-4 grid gap-4">

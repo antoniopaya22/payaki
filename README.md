@@ -113,6 +113,12 @@ pasa a OpenSSL y cuenta el resultado: `campos()` va campo por campo, `avisos()` 
 - `cuentas.ts` inventa ejercicios con números pequeños y explica cada solución con los suyos. Las pruebas
   resuelven 300 casos de cada tipo.
 
+## El modo clase
+
+`src/components/Clase.astro` enseña un apartado figura a figura, a pantalla completa, para proyectarlo. No hay que
+preparar nada: coge la cabecera, las figuras (`.figura`) y las tablas que ya tenga el apartado, y busca la letra más
+grande con la que cabe cada una. Se entra con el botón del apartado, desde `/clase/` o con `?clase=0` en la dirección.
+
 ## Sin conexión
 
 La web se puede instalar. `sin-conexion/integracion.mjs` escribe `sw.js` al construirla, con la lista de

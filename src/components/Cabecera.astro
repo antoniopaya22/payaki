@@ -14,7 +14,7 @@ const { class: clase } = Astro.props;
 const aqui = Astro.url.pathname;
 ---
 
-<header class:list={["sticky top-0 z-20 bg-papel/85 backdrop-blur-md", clase]}>
+<header data-cabecera class:list={["sticky top-0 z-20 bg-papel/85 backdrop-blur-md", clase]}>
   <div class="mx-auto grid h-18 max-w-(--ancho) grid-cols-[1fr_auto] items-center gap-2 px-5 md:grid-cols-[1fr_auto_1fr] md:px-8">
     <a href={ruta()} class="flex justify-self-start rounded-xl py-1.5 text-[1.6rem]"><Logo /></a>
 

@@ -10,6 +10,7 @@ const herramientas = [
   { titulo: "Trae un certificado", texto: "Lo pegas y te cuento qué pone en cada campo y en qué me fijaría. Vale el de cualquier web, y no sale de tu navegador.", destino: "lector/", boton: "Leer uno", clase: "bg-claro lg:col-span-2", suave: "" },
   { titulo: "¿Es válido este certificado?", texto: "Un caso nuevo cada vez. Lo miras, decides si lo aceptas y dices qué falla.", destino: "practicar/certificado/", boton: "Dame un caso", clase: "bg-tarjeta", suave: "text-suave" },
   { titulo: "Glosario", texto: "CRL, OCSP, SAN, HSM… Las siglas, explicadas en una o dos frases.", destino: "glosario/", boton: "Buscar un término", clase: "bg-tarjeta", suave: "text-suave" },
+  { titulo: "Modo clase", texto: "Las figuras de cada apartado, en grande y de una en una. Para proyectarlas.", destino: "clase/", boton: "Elegir apartado", clase: "bg-tarjeta", suave: "text-suave" },
 ];
 ---
 
@@ -28,7 +29,7 @@ const herramientas = [
           </li>
         ))
       }
-      <li class="lg:col-span-2"><Instalar class="block h-full" /></li>
+      <li class="lg:col-span-3"><Instalar class="block h-full" /></li>
     </ul>
   </div>
 </Base>
