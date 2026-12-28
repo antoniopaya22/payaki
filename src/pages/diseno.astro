@@ -114,7 +114,11 @@ const colores = [
         <Claves />
         <Cadena />
         <Aviso titulo="Aviso">Para destacar una idea importante, como máximo una vez por apartado.</Aviso>
-        <Pregunta texto="¿Qué función tiene una pregunta al final del apartado?">
+        <Pregunta
+          texto="¿Qué función tiene una pregunta al final del apartado?"
+          opciones={["Puntuar al alumno", "Comprobar lo aprendido", "Repetir el resumen"]}
+          correcta={1}
+        >
           Permite comprobar lo aprendido antes de continuar. La respuesta incluye siempre una explicación.
         </Pregunta>
       </div>

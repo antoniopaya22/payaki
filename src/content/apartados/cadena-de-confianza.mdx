@@ -9,6 +9,7 @@ practicas: [ca-intermedia, certificado-de-web]
 
 import Cadena from "../../components/Cadena.astro";
 import Inspector from "../../components/Inspector.astro";
+import MontaCadena from "../../components/MontaCadena.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import { ruta } from "../../lib/rutas";
 
@@ -28,7 +29,10 @@ cualquiera puede copiarlo; esa firma demuestra que el servidor es su titular.
 
 El servidor envía su certificado y el de la CA intermedia. No es necesario que envíe la raíz: la
 confianza en ella procede de que ya estaba instalada en el equipo, no de que la presente el propio
-servidor.
+servidor. Cambia lo que envía el servidor y las raíces del equipo, y observa dónde se detiene el
+navegador:
+
+<MontaCadena />
 
 ## Provoca un fallo en la cadena
 
@@ -47,7 +51,11 @@ propia solución:
 - **Falta la intermedia.** El servidor está mal configurado. Es un fallo difícil de detectar, porque
   puede funcionar en unos equipos y fallar en otros.
 
-<Pregunta texto="Una web envía su certificado, el de la intermedia y el de la raíz. Tu equipo no conoce esa raíz. ¿Debe aceptarse la conexión?">
+<Pregunta
+  texto="Una web envía su certificado, el de la intermedia y el de la raíz. Tu equipo no conoce esa raíz. ¿Debe aceptarse la conexión?"
+  opciones={["No, la raíz tiene que estar ya en tu equipo", "Sí, porque la cadena está completa", "Sí, siempre que las tres firmas sean correctas"]}
+  correcta={0}
+>
   No. Las tres firmas pueden ser correctas, pero terminan en una autoridad que no es de confianza. Si
   bastara con enviar la raíz, cualquiera podría crear una propia y suplantar a un banco.
 </Pregunta>

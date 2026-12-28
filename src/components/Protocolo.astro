@@ -1,0 +1,44 @@
+---
+// Un protocolo mensaje a mensaje. Puede tener varios casos: el mismo intercambio, con y sin un atacante.
+import ComoSeLee from "./ComoSeLee.astro";
+import Mensajes, { type Caso } from "./Mensajes.astro";
+
+type Props = { titulo: string } & (Caso | { casos: Caso[] });
+
+const { titulo, ...datos } = Astro.props;
+const casos = "casos" in datos ? datos.casos : [datos];
+const todos = casos.flatMap(({ mensajes }) => mensajes);
+---
+
+<casos-protocolo class="figura block rounded-3xl bg-tarjeta p-4 text-base leading-normal sm:p-7">
+  <p class="letra-figura">{titulo}</p>
+  {casos.length > 1 && (
+    <fieldset class="mt-3 flex flex-wrap gap-2">
+      <legend class="sr-only">Situación</legend>
+      {casos.map(({ nombre }, i) => (
+        <label class="pildora"><input type="radio" name="caso-protocolo" value={i} checked={!i} class="sr-only" />{nombre}</label>
+      ))}
+    </fieldset>
+  )}
+  {casos.map((caso, i) => <Mensajes {...caso} hidden={i > 0} />)}
+  <ComoSeLee>
+    Cada flecha es un mensaje, y se puede pulsar para volver a él.
+    {todos.some(({ de, a, cifrado }) => de !== a && !cifrado) && " Los de color lima no van cifrados."}
+    {todos.some(({ cifrado }) => cifrado) && " Los oscuros, con la cerradura, van cifrados: quien observe la red verá que existen, pero no su contenido."}
+    {todos.some(({ de, a }) => de === a) && " Las etiquetas verdes son operaciones que una parte hace en su equipo, sin enviar nada."}
+    En los recuadros de abajo se acumula lo que tiene cada parte; lo último que ha obtenido aparece en lima.
+  </ComoSeLee>
+</casos-protocolo>
+
+<script>
+  class CasosProtocolo extends HTMLElement {
+    connectedCallback() {
+      const casos = [...this.querySelectorAll<HTMLElement>("[data-caso]")];
+      this.addEventListener("change", (e) => {
+        const elegido = Number((e.target as HTMLInputElement).value);
+        casos.forEach((caso, i) => (caso.hidden = i !== elegido));
+      });
+    }
+  }
+  customElements.define("casos-protocolo", CasosProtocolo);
+</script>

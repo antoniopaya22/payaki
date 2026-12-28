@@ -1,20 +1,89 @@
 ---
-// Pregunta para comprobar lo aprendido. La respuesta explica el porqué, no solo si acertaste.
+// Pregunta para comprobar lo aprendido. Primero se elige; la explicación aparece después.
+import Codigo from "./Codigo.astro";
+
 interface Props {
   texto: string;
+  opciones: string[];
+  /** Posición de la correcta */
+  correcta: number;
 }
 
-const { texto } = Astro.props;
+const { texto, opciones, correcta } = Astro.props;
+if (!opciones?.[correcta]) throw new Error(`Pregunta sin respuesta correcta: ${texto}`);
 ---
 
-<div class="figura sobre-bloque rounded-3xl bg-bloque p-6 text-white sm:p-8">
-  <p class="letra-nota text-white/75">Pregunta de comprobación</p>
-  <p class="mt-2 letra-tarjeta text-balance">{texto}</p>
-  <details class="group mt-5">
-    <summary class="boton bg-bloque-2! text-white! hover:bg-[#1d6a5c]! list-none [&::-webkit-details-marker]:hidden">
-      <span class="group-open:hidden">Ver la respuesta</span>
-      <span class="hidden group-open:inline">Ocultar la respuesta</span>
-    </summary>
-    <div class="mt-5 [&_p+p]:mt-2"><slot /></div>
-  </details>
-</div>
+<pregunta-pki data-correcta={correcta} class="figura sobre-bloque block rounded-3xl bg-bloque p-6 text-white sm:p-8">
+  <fieldset>
+    <legend class="contents">
+      <span class="block letra-nota text-white/75">Pregunta de comprobación</span>
+      <span class="mt-2 block letra-tarjeta text-balance">{texto}</span>
+    </legend>
+    <div class="mt-5 grid gap-2 text-base">
+      {
+        opciones.map((opcion) => (
+          <button type="button" data-opcion class="opcion flex min-h-12 items-center gap-3 rounded-2xl bg-bloque-2 px-4 py-2.5 text-left leading-snug font-medium hover:bg-[#1d6a5c] [&_code]:bg-bloque">
+            <svg viewBox="0 0 20 20" aria-hidden="true" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10" cy="10" r="7.5" stroke-width="2" />
+              <path data-si d="m3.5 10.8 4.2 4.2 8.8-9.8" />
+              <path data-no d="m4.5 4.5 11 11m0-11-11 11" />
+            </svg>
+            <span><Codigo texto={opcion} /></span>
+          </button>
+        ))
+      }
+    </div>
+  </fieldset>
+  <p data-veredicto role="status" class="mt-5 letra-figura empty:hidden"></p>
+  <div data-explicacion hidden class="mt-1.5 [&_code]:bg-bloque-2! [&_p+p]:mt-2"><slot /></div>
+  <noscript><style is:inline>@layer theme { [data-explicacion][hidden] { display: block !important } }</style></noscript>
+</pregunta-pki>
+
+<style>
+  .opcion :is([data-si], [data-no]) {
+    display: none;
+  }
+  .opcion:is([data-buena], [data-mala]) circle {
+    display: none;
+  }
+  .opcion[data-buena] {
+    background: var(--lima);
+    color: var(--botella);
+
+    & [data-si] {
+      display: inline;
+    }
+  }
+  .opcion[data-mala] {
+    background: var(--invalido-fondo);
+    color: var(--invalido);
+
+    & [data-no] {
+      display: inline;
+    }
+  }
+  .opcion:is([data-buena], [data-mala]) :global(code) {
+    background: transparent;
+  }
+</style>
+
+<script>
+  class PreguntaPki extends HTMLElement {
+    connectedCallback() {
+      const opciones = [...this.querySelectorAll<HTMLElement>("[data-opcion]")];
+      const buena = opciones[Number(this.dataset.correcta)];
+      for (const opcion of opciones) {
+        opcion.addEventListener("click", () => {
+          for (const otra of opciones) {
+            otra.setAttribute("aria-pressed", String(otra === opcion));
+            otra.toggleAttribute("data-mala", otra === opcion && otra !== buena);
+          }
+          buena.setAttribute("data-buena", "");
+          this.querySelector("[data-veredicto]")!.textContent = opcion === buena ? "Respuesta correcta" : "No es correcto";
+          this.querySelector<HTMLElement>("[data-explicacion]")!.hidden = false;
+        });
+      }
+    }
+  }
+  customElements.define("pregunta-pki", PreguntaPki);
+</script>

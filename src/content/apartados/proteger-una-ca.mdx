@@ -66,7 +66,11 @@ La única solución es retirar la raíz de todos los equipos, crear una nueva y 
 certificados. Es un proceso que debe planificarse de antemano: quién toma la decisión, a quién se
 comunica y cómo se distribuye la nueva raíz.
 
-<Pregunta texto="La clave de una CA está en un HSM y un atacante accede al servidor que le envía las peticiones. ¿Está protegida la CA?">
+<Pregunta
+  texto="La clave de una CA está en un HSM y un atacante accede al servidor que le envía las peticiones. ¿Está protegida la CA?"
+  opciones={["La clave sí, pero el atacante puede solicitar firmas", "Sí, por completo", "No, el atacante puede copiar la clave"]}
+  correcta={0}
+>
   La clave sí, porque no se puede extraer. Sin embargo, mientras conserve el acceso, el atacante puede
   solicitar firmas. Al expulsarlo termina el riesgo: se revisa qué se ha firmado en ese periodo y se
   revoca lo que no corresponda. Si hubiera copiado la clave, no sería posible.

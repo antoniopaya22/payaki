@@ -1,0 +1,158 @@
+---
+// Un certificado por dentro: cada campo se abre, se explica y se puede falsificar para ver que la firma deja de valer.
+import Cerradura from "./Cerradura.astro";
+import Codigo from "./Codigo.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+import Estado from "./Estado.astro";
+
+interface Campo {
+  id: string;
+  nombre: string;
+  valor: string;
+  texto: string;
+  /** Lo que pondría un atacante y qué conseguiría si la firma no lo impidiera */
+  falso: [valor: string, ganancia: string];
+}
+
+const grupos: [string, Campo[]][] = [
+  ["De quién es", [
+    { id: "nombres", nombre: "Nombres (SAN)", valor: "tienda.example, www.tienda.example", texto: "Los nombres para los que es válido. El navegador busca aquí el de la web que has escrito, y si no está rechaza la conexión.", falso: ["tienda.example, banco.example", "el certificado serviría también para suplantar al banco"] },
+    { id: "sujeto", nombre: "Sujeto", valor: "CN=tienda.example", texto: "El titular. En los certificados de web, los navegadores ya no lo utilizan para comprobar el nombre: solo miran el SAN.", falso: ["CN=Banco Central", "el certificado se mostraría a nombre de otra entidad"] },
+    { id: "clave", nombre: "Clave pública", valor: "EC P-256, 04:7A:E1:…", texto: "La del titular. En cada conexión, el servidor demuestra que tiene la privada correspondiente.", falso: ["EC P-256, 04:C3:09:…", "el atacante podría suplantar a la tienda con su propia clave"] },
+  ]],
+  ["Quién lo garantiza", [
+    { id: "emisor", nombre: "Emisor", valor: "CN=CA Intermedia", texto: "La CA que lo ha firmado. Debe coincidir con el sujeto del certificado de esa CA: así se construye la cadena.", falso: ["CN=Otra CA", "la comprobación buscaría la clave de una CA distinta"] },
+    { id: "serie", nombre: "Número de serie", valor: "5E:91:0C:A7:…", texto: "Lo asigna la CA y no lo repite. Es el dato que figura en la lista de revocados.", falso: ["11:22:33:44:…", "un certificado revocado dejaría de aparecer en la lista"] },
+    { id: "revocacion", nombre: "Consulta de revocación", valor: "http://ca.example/lista.crl", texto: "Dónde se puede consultar si la CA lo ha revocado después de emitirlo.", falso: ["http://atacante.example/lista.crl", "el estado se consultaría en una dirección del atacante"] },
+  ]],
+  ["Hasta dónde llega", [
+    { id: "validez", nombre: "Validez", valor: "1 oct 2026 – 30 dic 2026", texto: "Fechas de inicio y fin. Se comparan con el reloj del equipo que realiza la comprobación.", falso: ["1 oct 2026 – 30 dic 2036", "una clave robada seguiría sirviendo diez años más"] },
+    { id: "usos", nombre: "Usos", valor: "Firma digital, servidor web", texto: "Para qué se puede utilizar la clave. El certificado de una web no sirve para firmar programas.", falso: ["Firma de programas", "se podrían firmar programas maliciosos con él"] },
+    { id: "basicas", nombre: "Restricciones básicas", valor: "CA:FALSE", texto: "Indica si puede firmar otros certificados. En una web, lo correcto es `FALSE`.", falso: ["CA:TRUE", "la tienda podría emitir certificados para cualquier otra web"] },
+  ]],
+];
+---
+
+<certificado-abierto class="figura block text-base leading-normal">
+  <div class="overflow-hidden rounded-3xl bg-tarjeta">
+    <div class="flex items-center gap-4 bg-lima p-5 text-botella sm:px-7">
+      <Cerradura class="h-14 shrink-0" />
+      <div class="min-w-0">
+        <p class="letra-tarjeta">Certificado de tienda.example</p>
+        <p class="mt-0.5 leading-snug">Selecciona un campo para ver qué función tiene.</p>
+      </div>
+    </div>
+
+    <div class="grid gap-5 p-3 pt-5 sm:p-5">
+      {
+        grupos.map(([grupo, campos]) => (
+          <div>
+            <p class="px-3 letra-figura">{grupo}</p>
+            <ul class="mt-1.5 grid gap-1">
+              {campos.map(({ id, nombre, valor, texto, falso }) => (
+                <li class="campo rounded-2xl" data-campo={id} data-ganancia={falso[1]}>
+                  <button type="button" aria-expanded="false" aria-controls={`campo-${id}`} class="grid w-full gap-x-4 rounded-2xl px-3 py-2.5 text-left hover:bg-relleno sm:grid-cols-[11.5rem_1fr]">
+                    <span class="font-semibold">{nombre}</span>
+                    <span data-valor data-bueno={valor} data-falso={falso[0]} class="letra-codigo font-medium text-marca [overflow-wrap:anywhere]">{valor}</span>
+                  </button>
+                  <div id={`campo-${id}`} hidden class="px-3 pb-4 sm:pl-[13.25rem]">
+                    <p><Codigo texto={texto} /></p>
+                    <button type="button" data-falsifica class="boton boton-figura mt-3 min-h-11! px-5!">Falsificar este campo</button>
+                    <p data-efecto role="status" class="mt-3 rounded-xl bg-invalido-fondo px-4 py-3 font-medium text-invalido empty:hidden"></p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+
+    <div data-firma class="m-3 mt-0 rounded-2xl bg-valido-fondo p-4 sm:m-5 sm:mt-0 sm:p-5">
+      <div class="flex items-start gap-3.5">
+        <span data-bien><Estado tipo="valido" class="size-8" /></span>
+        <span data-mal hidden><Estado tipo="invalido" class="size-8" /></span>
+        <div class="min-w-0">
+          <p data-resultado class="letra-figura">Firma de la CA válida</p>
+          <p data-porque class="mt-1">Protege todos los campos anteriores. La ha calculado la CA con su clave privada.</p>
+        </div>
+      </div>
+      <p data-bytes class="mt-3 letra-codigo [overflow-wrap:anywhere]" aria-hidden="true"></p>
+    </div>
+  </div>
+  <ComoSeLee>
+    La firma se comprueba de verdad en tu navegador, con ECDSA y SHA-256 y una clave de CA creada al abrir la página. Un
+    certificado real contiene los mismos campos, aunque codificados en binario.
+  </ComoSeLee>
+</certificado-abierto>
+
+<style>
+  .campo:has([aria-expanded="true"]) {
+    background: var(--relleno);
+  }
+  .campo[data-falsificado] [data-valor] {
+    color: var(--invalido);
+  }
+</style>
+
+<script>
+  const algoritmo = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" };
+
+  class CertificadoAbierto extends HTMLElement {
+    campos = [...this.querySelectorAll<HTMLElement>("[data-campo]")];
+    uno = (cual: string) => this.querySelector<HTMLElement>(`[data-${cual}]`)!;
+    clave?: CryptoKey;
+    firma?: ArrayBuffer;
+
+    connectedCallback() {
+      this.addEventListener("click", (e) => {
+        const boton = (e.target as HTMLElement).closest("button");
+        const campo = boton?.closest<HTMLElement>("[data-campo]");
+        if (!boton || !campo) return;
+        if (boton.matches("[data-falsifica]")) void this.falsifica(campo);
+        else this.abre(campo);
+      });
+      void this.firmalo();
+    }
+
+    abre(campo: HTMLElement) {
+      for (const otro of this.campos) {
+        const boton = otro.querySelector("button")!;
+        const abierto = otro === campo && boton.getAttribute("aria-expanded") === "false";
+        boton.setAttribute("aria-expanded", String(abierto));
+        boton.nextElementSibling!.toggleAttribute("hidden", !abierto);
+      }
+    }
+
+    /** Todo lo que firma la CA, tal como está en este momento */
+    contenido() {
+      return new TextEncoder().encode(this.campos.map((c) => `${c.dataset.campo}=${c.querySelector("[data-valor]")!.textContent}`).join("\n"));
+    }
+
+    async firmalo() {
+      const ca = (await crypto.subtle.generateKey(algoritmo, false, ["sign", "verify"])) as CryptoKeyPair;
+      this.firma = await crypto.subtle.sign(algoritmo, ca.privateKey, this.contenido());
+      this.clave = ca.publicKey;
+      this.uno("bytes").textContent = `${[...new Uint8Array(this.firma)].slice(0, 24).map((b) => b.toString(16).padStart(2, "0")).join(":").toUpperCase()}:…`;
+    }
+
+    async falsifica(campo: HTMLElement) {
+      if (!this.clave || !this.firma) return;
+      const falso = campo.toggleAttribute("data-falsificado");
+      const valor = campo.querySelector<HTMLElement>("[data-valor]")!;
+      valor.textContent = falso ? valor.dataset.falso! : valor.dataset.bueno!;
+      campo.querySelector("[data-falsifica]")!.textContent = falso ? "Restaurar el valor" : "Falsificar este campo";
+
+      const vale = await crypto.subtle.verify(algoritmo, this.clave, this.firma, this.contenido());
+      campo.querySelector("[data-efecto]")!.textContent = falso && !vale ? `La firma ya no es válida. Si nadie la comprobara, ${campo.dataset.ganancia}.` : "";
+      this.uno("bien").hidden = !vale;
+      this.uno("mal").hidden = vale;
+      this.uno("firma").className = this.uno("firma").className.replace(/bg-\w+-fondo/, vale ? "bg-valido-fondo" : "bg-invalido-fondo");
+      this.uno("resultado").textContent = vale ? "Firma de la CA válida" : "La firma no corresponde a estos datos";
+      this.uno("porque").textContent = vale
+        ? "Protege todos los campos anteriores. La ha calculado la CA con su clave privada."
+        : "Para firmar los datos nuevos hace falta la clave privada de la CA, que el atacante no tiene.";
+    }
+  }
+  customElements.define("certificado-abierto", CertificadoAbierto);
+</script>

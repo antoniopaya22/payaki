@@ -8,8 +8,8 @@ practicas: [una-passkey-por-dentro, un-codigo-de-un-solo-uso]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 import Umbral from "../../components/Umbral.astro";
 
 Durante años se exigieron contraseñas con mayúsculas, números y símbolos, renovadas cada tres meses. El
@@ -28,15 +28,36 @@ Una **passkey** es un par de claves que genera el dispositivo del usuario, disti
 web almacena únicamente la clave pública, por lo que el robo de su base de datos no permite suplantar a
 los usuarios.
 
-<Conversacion
+<Protocolo
   titulo="Inicio de sesión con una passkey"
-  quienes={["Móvil", "Navegador", "Web"]}
-  mensajes={[
-    { de: 2, a: 1, nombre: "Reto", texto: "Un número aleatorio nuevo." },
-    { de: 1, a: 0, nombre: "Reto y dominio", texto: "El navegador añade el dominio en el que se encuentra. No lo determinan ni el usuario ni la página." },
-    { de: 0, a: 0, nombre: "Desbloqueo", texto: "Con la huella, el rostro o el PIN. Ese dato permanece en el dispositivo y la web no lo recibe." },
-    { de: 0, a: 1, nombre: "Firma", texto: "Se realiza con la clave asociada a ese dominio. Si no existe ninguna, no se puede firmar." },
-    { de: 1, a: 2, nombre: "Firma", texto: "La web la comprueba con la clave pública registrada." },
+  casos={[
+    {
+      nombre: "Web auténtica",
+      quienes: ["Móvil", "Navegador", "Web"],
+      tienen: [["Clave privada para tienda.example"], [], ["Clave pública de la usuaria"], []],
+      pregunta: { antes: 3, texto: "La usuaria se ha desbloqueado con la huella dactilar. ¿Qué recibe la web de esa huella?", opciones: ["Una copia cifrada", "Nada"], correcta: 1, porque: "La huella dactilar solo desbloquea la clave dentro del móvil. La web recibe una firma." },
+      mensajes: [
+        { de: 2, a: 1, nombre: "Reto", texto: "Un número aleatorio nuevo.", cifrado: true, gana: [[], ["Reto"], [], ["Mensajes que no puede leer"]] },
+        { de: 1, a: 0, nombre: "Reto y dominio", texto: "El navegador añade el dominio en el que se encuentra. No lo determinan ni el usuario ni la página.", cifrado: true, gana: [["Reto", "Dominio: tienda.example"], [], [], []] },
+        { de: 0, a: 0, nombre: "Desbloqueo", texto: "Con la huella, el rostro o el PIN. Ese dato permanece en el dispositivo y la web no lo recibe.", gana: [["Clave desbloqueada"], [], [], []] },
+        { de: 0, a: 1, nombre: "Firma", texto: "Se realiza con la clave asociada a ese dominio. Si no existe ninguna, no se puede firmar.", cifrado: true, gana: [[], ["Firma del reto y del dominio"], [], []] },
+        { de: 1, a: 2, nombre: "Firma", texto: "La web la comprueba con la clave pública registrada.", cifrado: true, gana: [[], [], ["Identidad comprobada"], []] },
+      ],
+    },
+    {
+      nombre: "Web falsa",
+      quienes: ["Móvil", "Navegador", "Web falsa"],
+      atacante: 2,
+      tienen: [["Clave privada para tienda.example"], [], ["Copia de la tienda", "Reto de la tienda auténtica"]],
+      pregunta: { antes: 2, texto: "La usuaria no se ha dado cuenta del engaño. ¿Qué hará el móvil?", opciones: ["Firmar con la clave de la tienda", "No firmar"], correcta: 1, porque: "Busca una clave para el dominio que le indica el navegador, y para `tlenda.example` no tiene ninguna." },
+      mensajes: [
+        { de: 2, a: 1, nombre: "Reto", texto: "Es el de la tienda auténtica: el atacante lo ha pedido haciéndose pasar por la usuaria.", cifrado: true, gana: [[], ["Reto"], []] },
+        { de: 1, a: 0, nombre: "Reto y dominio", texto: "El navegador añade `tlenda.example`, que es donde está realmente.", cifrado: true, gana: [["Reto", "Dominio: tlenda.example"], [], []] },
+        { de: 0, a: 0, nombre: "Busca la clave", texto: "No hay ninguna para `tlenda.example`.", gana: [["Ninguna clave para ese dominio"], [], []] },
+        { de: 0, a: 1, nombre: "Sin firma", texto: "El inicio de sesión no puede continuar.", cifrado: true, gana: [[], [], []] },
+        { de: 1, a: 2, nombre: "Error", texto: "El atacante no obtiene ningún dato que pueda utilizar en la tienda auténtica.", cifrado: true, gana: [[], [], ["Nada que pueda utilizar"]] },
+      ],
+    },
   ]}
 />
 
@@ -75,7 +96,11 @@ lector más preciso. Por eso existe siempre una alternativa, como el PIN.
   utilizan llaves físicas, cuya clave no se puede copiar, y conviene disponer de dos.
 </Aviso>
 
-<Pregunta texto="Una empresa sustituye las contraseñas por passkeys, pero permite recuperar la cuenta con un SMS. ¿Es una solución adecuada?">
+<Pregunta
+  texto="Una empresa sustituye las contraseñas por passkeys, pero permite recuperar la cuenta con un SMS. ¿Es una solución adecuada?"
+  opciones={["Sí, porque la recuperación se usa pocas veces", "Sí, porque el SMS es un segundo factor", "No, porque el atacante usará la recuperación"]}
+  correcta={2}
+>
   No. La seguridad del sistema es la de su punto más débil, y un atacante utilizará la recuperación por
   SMS. El procedimiento de recuperación debe ofrecer garantías equivalentes a las del acceso, como una
   segunda llave o una nueva comprobación de identidad.

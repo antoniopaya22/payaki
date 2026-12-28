@@ -7,6 +7,7 @@ tema: mensaje
 practicas: [que-ha-fallado, que-herramienta-uso]
 ---
 
+import Ataques from "../../components/Ataques.astro";
 import Aviso from "../../components/Aviso.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
@@ -25,6 +26,11 @@ una disputa, se pueda demostrar quién ordenó cada operación. Son cuatro objet
 Estos objetivos son independientes. Una conexión cifrada con un estafador es confidencial, porque
 nadie más puede leerla, pero no está autenticada. Un contrato firmado y publicado en internet
 conserva su integridad, aunque no sea confidencial.
+
+Cada protección cubre unos objetivos y deja otros sin cubrir. Compruébalo con un mensaje que tiene que
+cruzar una red controlada por un atacante:
+
+<Ataques />
 
 Al analizar un incidente conviene identificar qué objetivo se ha perdido y cuáles se mantienen. Esa
 distinción indica qué hay que corregir.
@@ -61,7 +67,11 @@ Un protocolo combina varias de estas herramientas. HTTPS, por ejemplo, comprueba
 identidad del servidor, acuerda un secreto con él y cifra con ese secreto el resto de la
 comunicación.
 
-<Pregunta texto="Te roban el portátil encendido y con la sesión abierta. El disco está cifrado con AES-256. ¿Están protegidos tus archivos?">
+<Pregunta
+  texto="Te roban el portátil encendido y con la sesión abierta. El disco está cifrado con AES-256. ¿Están protegidos tus archivos?"
+  opciones={["Sí, porque AES-256 no se puede romper", "No, el sistema ya los está descifrando", "Sí, mientras no conozcan tu contraseña"]}
+  correcta={1}
+>
   No. El cifrado del disco protege la información cuando el equipo está apagado. Con la sesión
   abierta, el propio sistema descifra los archivos para quien lo esté utilizando.
 </Pregunta>

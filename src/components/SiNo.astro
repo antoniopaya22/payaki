@@ -1,0 +1,9 @@
+---
+// Los dos resultados posibles de algo que cambia. Se ve uno u otro según el `data-va` del `group/va` que lo contiene.
+import Estado from "./Estado.astro";
+
+const { class: clase = "size-6" } = Astro.props;
+---
+
+<Estado tipo="valido" class={`${clase} group-data-[va=no]/va:hidden`} />
+<Estado tipo="invalido" class={`${clase} group-data-[va=si]/va:hidden`} />

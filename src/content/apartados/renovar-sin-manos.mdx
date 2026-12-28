@@ -8,8 +8,8 @@ practicas: [renueva-a-tiempo, demuestra-que-es-tuyo]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 import Renovaciones from "../../components/Renovaciones.astro";
 
 Hasta 2015, un certificado de web podía durar cinco años. En marzo de 2026, el máximo se redujo a 200
@@ -23,16 +23,37 @@ utilizarse una clave robada, aunque la revocación no llegue a todos los equipos
 Con estos plazos es necesario automatizar el proceso. El protocolo más extendido es **ACME**, que
 popularizó Let's Encrypt:
 
-<Conversacion
+<Protocolo
   titulo="Emisión automática con ACME"
-  quienes={["Servidor", "CA"]}
-  mensajes={[
-    { de: 0, a: 1, nombre: "Pedido para tienda.example", texto: "La petición está firmada con la clave de la cuenta en la CA." },
-    { de: 1, a: 0, nombre: "Reto", texto: "Un código que debe publicarse en una dirección de esa web o en su DNS." },
-    { de: 0, a: 0, nombre: "Publicación del código", texto: "Solo puede hacerlo quien controla el dominio. Incluye la huella de la clave de la cuenta, para que no sirva a un tercero." },
-    { de: 1, a: 0, nombre: "Comprobación", texto: "Se realiza desde varios puntos de internet, para dificultar los ataques a la red." },
-    { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Con la nueva clave pública." },
-    { de: 1, a: 0, nombre: "Certificado", texto: "El programa lo instala, recarga el servidor y repite el proceso cuando queda un tercio del plazo." },
+  casos={[
+    {
+      nombre: "Controlas el dominio",
+      quienes: ["Servidor", "CA"],
+      tienen: [["Clave de la cuenta", "Control de tienda.example"], ["Clave privada de la CA"], []],
+      pregunta: { antes: 3, texto: "El código publicado lo puede leer cualquiera. ¿Podría usarlo otra persona para conseguir el certificado?", opciones: ["Sí", "No"], correcta: 1, porque: "Incluye la huella de la clave de la cuenta, así que solo vale para los pedidos de esa cuenta." },
+      mensajes: [
+        { de: 0, a: 1, nombre: "Pedido", texto: "Para `tienda.example`. La petición está firmada con la clave de la cuenta en la CA.", cifrado: true, gana: [[], ["Pedido para tienda.example"], ["Mensajes que no puede leer"]] },
+        { de: 1, a: 0, nombre: "Reto", texto: "Un código que debe publicarse en una dirección de esa web o en su DNS.", cifrado: true, gana: [["Código del reto"], [], []] },
+        { de: 0, a: 0, nombre: "Publica el código", texto: "Solo puede hacerlo quien controla el dominio. Incluye la huella de la clave de la cuenta, para que no sirva a un tercero.", gana: [[], [], ["Código publicado"]] },
+        { de: 1, a: 0, nombre: "Comprobación", texto: "Se realiza desde varios puntos de internet, para dificultar los ataques a la red.", gana: [[], ["Control del dominio comprobado"], []] },
+        { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Con la nueva clave pública.", cifrado: true, gana: [[], ["Clave pública nueva"], []] },
+        { de: 1, a: 0, nombre: "Certificado", texto: "El programa lo instala, recarga el servidor y repite el proceso cuando queda un tercio del plazo.", cifrado: true, gana: [["Certificado de tienda.example"], [], []] },
+      ],
+    },
+    {
+      nombre: "Pides el de otro",
+      quienes: ["Atacante", "CA", "banco.example"],
+      atacante: 0,
+      tienen: [["Clave de su cuenta"], ["Clave privada de la CA"], ["Su propia web"]],
+      pregunta: { antes: 3, texto: "¿Dónde buscará la CA el código?", opciones: ["En el servidor de quien lo pide", "En `banco.example`"], correcta: 1, porque: "Lo busca siempre en el dominio que figura en el pedido. Ahí el atacante no puede publicar nada." },
+      mensajes: [
+        { de: 0, a: 1, nombre: "Pedido", texto: "Para `banco.example`. Cualquiera puede pedir cualquier nombre.", cifrado: true, gana: [[], ["Pedido para banco.example"], []] },
+        { de: 1, a: 0, nombre: "Reto", texto: "La CA responde igual que a cualquier otro pedido.", cifrado: true, gana: [["Código del reto"], [], []] },
+        { de: 0, a: 0, nombre: "No lo puede publicar", texto: "Tiene el código, pero no controla ni la web ni el DNS del banco.", gana: [[], [], []] },
+        { de: 1, a: 2, nombre: "Comprobación", texto: "El código no está en la web del banco.", gana: [[], ["Comprobación fallida"], []] },
+        { de: 1, a: 0, nombre: "Rechazo", texto: "No se emite ningún certificado.", cifrado: true, gana: [["Pedido rechazado"], [], []] },
+      ],
+    },
   ]}
 />
 
@@ -81,7 +102,11 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout w.k
 openssl x509 -in w.pem -noout -checkend $((30 * 86400)) || echo 'Hay que renovar'
 ```
 
-<Pregunta texto="Algunos certificados duran 6 días y no indican ninguna lista de revocación. ¿Se trata de un error?">
+<Pregunta
+  texto="Algunos certificados duran 6 días y no indican ninguna lista de revocación. ¿Se trata de un error?"
+  opciones={["Sí, todos los certificados deben indicar una lista", "No, la corta duración sustituye a la revocación", "No, porque la clave de esos certificados no se puede robar"]}
+  correcta={1}
+>
   No, es una decisión de diseño. Si se roba la clave, el certificado caduca antes de que la revocación
   hubiera llegado a la mayoría de los equipos. A cambio, si la renovación falla, el margen para
   resolverlo es de muy pocos días.

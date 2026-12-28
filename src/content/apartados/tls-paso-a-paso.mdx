@@ -8,25 +8,27 @@ practicas: [tls-mensaje-a-mensaje, una-conexion-segura-a-mano]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 TLS es el protocolo que protege las conexiones HTTPS. Combina todos los elementos anteriores: acuerdo
 de claves, firma digital, certificados y cifrado simétrico. La negociación dura unas milésimas de
 segundo; aquí puedes recorrerla mensaje a mensaje:
 
-<Conversacion
-  titulo="TLS 1.3"
+<Protocolo
+  titulo="TLS 1.3, mensaje a mensaje"
   quienes={["Navegador", "Servidor"]}
+  tienen={[["CA raíz de confianza"], ["Certificado", "Clave privada"], []]}
+  pregunta={{ antes: 2, texto: "El siguiente mensaje lleva el certificado del servidor. ¿Podrá leerlo quien observa la red?", opciones: ["Sí", "No"], correcta: 1, porque: "Las dos partes ya tienen el secreto compartido y cifran a partir de aquí. En TLS 1.2, en cambio, el certificado viajaba a la vista." }}
   mensajes={[
-    { de: 0, a: 1, nombre: "ClientHello", texto: "Indica las versiones y algoritmos que admite, la web solicitada y su valor público para acordar la clave. Nada de ello es secreto." },
-    { de: 1, a: 0, nombre: "ServerHello", texto: "Elige los algoritmos y envía su valor público. Ambas partes pueden calcular ya el mismo secreto." },
-    { de: 1, a: 0, nombre: "Certificate", texto: "Acredita a quién pertenece la clave pública. Incluye las CA intermedias, pero no la raíz.", cifrado: true },
-    { de: 1, a: 0, nombre: "CertificateVerify", texto: "Una firma sobre toda la negociación. Demuestra que el servidor posee la clave privada y solo es válida para esta conexión.", cifrado: true },
-    { de: 1, a: 0, nombre: "Finished", texto: "Un código calculado a partir de todos los mensajes anteriores. Permite detectar cualquier alteración.", cifrado: true },
-    { de: 0, a: 0, nombre: "Comprobación", texto: "Nombre, fechas, usos, cadena hasta una raíz de confianza, firma y código." },
-    { de: 0, a: 1, nombre: "Finished", texto: "El código del navegador. Finaliza la negociación.", cifrado: true },
-    { de: 0, a: 1, nombre: "Datos", texto: "`GET /` y el resto de la comunicación, cifrada y protegida frente a modificaciones.", cifrado: true },
+    { de: 0, a: 1, nombre: "ClientHello", texto: "Indica las versiones y algoritmos que admite, la web solicitada y su valor público para acordar la clave. Nada de ello es secreto.", gana: [[], ["Valor público del navegador"], ["Nombre de la web", "Valor público del navegador"]] },
+    { de: 1, a: 0, nombre: "ServerHello", texto: "Elige los algoritmos y envía su valor público. Cada parte calcula ya el mismo secreto, que no se ha transmitido.", gana: [["Valor público del servidor", "Secreto compartido"], ["Secreto compartido"], ["Valor público del servidor"]] },
+    { de: 1, a: 0, nombre: "Certificate", texto: "Acredita a quién pertenece la clave pública. Incluye las CA intermedias, pero no la raíz.", cifrado: true, gana: [["Certificado del servidor"], [], ["Mensajes que no puede leer"]] },
+    { de: 1, a: 0, nombre: "CertificateVerify", texto: "Una firma sobre toda la negociación. Demuestra que el servidor posee la clave privada y solo es válida para esta conexión.", cifrado: true, gana: [["Firma de la negociación"], [], []] },
+    { de: 1, a: 0, nombre: "Finished", texto: "Un código calculado a partir de todos los mensajes anteriores. Permite detectar cualquier alteración.", cifrado: true, gana: [["Código del servidor"], [], []] },
+    { de: 0, a: 0, nombre: "Comprobación", texto: "Nombre, fechas, usos, cadena hasta una raíz de confianza, firma y código.", gana: [["Identidad comprobada"], [], []] },
+    { de: 0, a: 1, nombre: "Finished", texto: "El código del navegador. Finaliza la negociación.", cifrado: true, gana: [[], ["Código del navegador"], []] },
+    { de: 0, a: 1, nombre: "Datos", texto: "`GET /` y el resto de la comunicación, cifrada y protegida frente a modificaciones.", cifrado: true, gana: [[], ["Petición de la página"], ["Tamaño y hora de cada envío"]] },
   ]}
 />
 
@@ -76,7 +78,11 @@ Localiza la versión, el algoritmo de firma y el texto `Verification: OK`. Despu
 en `-verify_hostname` y compara el resultado. Sin esa opción, OpenSSL comprueba la cadena, pero no el
 nombre.
 
-<Pregunta texto="Un atacante graba tus conexiones durante un año y después roba la clave privada del servidor. ¿Qué puede leer?">
+<Pregunta
+  texto="Un atacante graba tus conexiones durante un año y después roba la clave privada del servidor. ¿Qué puede leer?"
+  opciones={["Todo lo grabado", "Solo las contraseñas", "Nada de lo grabado con TLS 1.3"]}
+  correcta={2}
+>
   Nada de lo grabado, si las conexiones utilizaban TLS 1.3. A partir de ese momento sí podría suplantar
   al servidor, por lo que hay que revocar el certificado y cambiar la clave.
 </Pregunta>

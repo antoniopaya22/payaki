@@ -8,24 +8,14 @@ practicas: [que-campo-miro, revisa-una-solicitud]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Campos from "../../components/Campos.astro";
+import CertificadoAbierto from "../../components/CertificadoAbierto.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
 Un certificado es un conjunto de datos firmado por una CA. El formato se denomina X.509 y es el mismo
-para una web, una persona o una CA. Estos son sus campos principales y la función de cada uno:
+para una web, una persona o una CA. Abre cada campo para ver qué función tiene y qué ocurre si alguien lo
+modifica:
 
-<Campos campos={[
-  ["Número de serie", "5E:91:0C:A7:…", "Lo asigna la CA y no lo repite. Es el dato que figura en la lista de revocados. Otra CA puede utilizar el mismo número."],
-  ["Emisor", "CN=CA Intermedia", "Quién ha firmado el certificado. Debe coincidir con el sujeto del certificado de esa CA."],
-  ["Validez", "1 oct 2026 – 30 dic 2026", "Fechas de inicio y fin. Se comparan con el reloj del equipo que realiza la comprobación."],
-  ["Sujeto", "CN=tienda.example", "El titular. En los certificados de web, los navegadores ya no lo utilizan para comprobar el nombre."],
-  ["Clave pública", "EC, 256 bits", "La del titular, junto con su algoritmo."],
-  ["Nombres (SAN)", "DNS:tienda.example, DNS:www.tienda.example", "Los nombres para los que es válido. Es el campo que comprueba el navegador."],
-  ["Restricciones básicas", "CA:FALSE", "Indica si puede firmar otros certificados. En una web, el valor correcto es FALSE."],
-  ["Usos", "digitalSignature, serverAuth", "Para qué se puede utilizar la clave. El certificado de una web no sirve para firmar programas."],
-  ["Revocación", "http://ca.example/lista.crl", "Dónde se puede consultar si sigue siendo válido."],
-  ["Firma de la CA", "30:45:02:21:…", "Protege todos los campos anteriores. Cualquier cambio hace que la verificación falle."],
-]} />
+<CertificadoAbierto />
 
 El campo que más confusión genera es el sujeto. Aunque contenga `tienda.example`, el navegador
 comprueba únicamente el **SAN**. Si el nombre no aparece en ese campo, el certificado se rechaza.
@@ -62,7 +52,11 @@ Puedes sustituir `example.com` por otra web y localizar los campos anteriores. P
 parte, utiliza `-dates`, `-issuer` o `-ext subjectAltName` en lugar de `-text`. Ejecútalo en tu equipo,
 porque la terminal de esta web no tiene conexión a internet.
 
-<Pregunta texto="El certificado de una web indica CA:FALSE. ¿Significa que no lo ha emitido una CA reconocida?">
+<Pregunta
+  texto="El certificado de una web indica CA:FALSE. ¿Significa que no lo ha emitido una CA reconocida?"
+  opciones={["No, indica que con él no se pueden firmar otros", "Sí, es un certificado sin autoridad", "Sí, salvo que figure en el almacén del equipo"]}
+  correcta={0}
+>
   No. Significa que con ese certificado no se pueden firmar otros, que es lo correcto en una web. Si
   indicara TRUE, su titular podría emitir certificados para cualquier otro dominio.
 </Pregunta>

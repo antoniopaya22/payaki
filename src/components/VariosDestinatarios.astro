@@ -1,0 +1,79 @@
+---
+// Un archivo cifrado para varias personas: el contenido va una vez y la clave AES, una por destinatario.
+import Casilla from "./Casilla.astro";
+import Cerradura from "./Cerradura.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+
+const personas = [["ana", "Ana, que lo envía"], ["bruno", "Bruno"], ["carla", "Carla"], ["diego", "Diego"]];
+const corto = (nombre: string) => nombre.split(",")[0];
+---
+
+<varios-destinatarios class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <fieldset>
+    <legend class="letra-figura">Ana cifra un vídeo de 800 MB. ¿Quién podrá abrirlo?</legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {personas.map(([id, nombre]) => <Casilla name="destinatario" value={id} checked={id === "bruno"}>{nombre}</Casilla>)}
+    </div>
+  </fieldset>
+
+  <p class="mt-5 font-semibold">El archivo que se envía</p>
+  <div class="mt-2 grid gap-2 rounded-2xl bg-bloque p-3 text-white">
+    <div class="flex min-h-24 items-center gap-4 rounded-xl bg-bloque-2 px-4 py-3">
+      <Cerradura class="h-12 shrink-0 text-lima" />
+      <p class="leading-snug"><span class="block letra-figura">El vídeo, cifrado con una clave AES</span><span class="text-white/80">800 MB, una sola vez</span></p>
+    </div>
+    <ul class="grid gap-2 sm:grid-cols-2">
+      {personas.map(([id, nombre]) => (
+        <li data-copia={id} hidden={id !== "bruno"} class="flex items-center gap-3 rounded-xl bg-lima px-4 py-2.5 leading-snug text-botella">
+          <Cerradura class="h-7 shrink-0" />
+          <p><span class="block font-semibold">Clave AES para {corto(nombre)}</span><span class="letra-nota">Cifrada con su clave pública, 384 bytes</span></p>
+        </li>
+      ))}
+    </ul>
+    <p data-tamano class="px-2 pt-1 pb-0.5 text-white/85"></p>
+  </div>
+
+  <fieldset class="mt-5">
+    <legend class="font-semibold">¿Quién intenta abrirlo?</legend>
+    <div class="mt-2 flex flex-wrap gap-2">
+      {[...personas, ["red", "Alguien que lo intercepta"]].map(([id, nombre], i) => (
+        <label class="pildora"><input type="radio" name="abre" value={id} data-nombre={corto(nombre)} checked={i === 1} class="sr-only" />{corto(nombre)}</label>
+      ))}
+    </div>
+  </fieldset>
+  <p data-abre role="status" data-va="si" class="mt-3 min-h-[5em] rounded-2xl px-4 py-3.5 data-[va=no]:bg-invalido-fondo data-[va=si]:bg-valido-fondo sm:min-h-[3.5em]"></p>
+  <ComoSeLee>
+    El archivo contiene el vídeo cifrado una sola vez y, en lima, una copia de la clave AES por cada destinatario. Los
+    tamaños corresponden a claves RSA de 3072 bits. Para añadir a alguien no hay que volver a cifrar el vídeo.
+  </ComoSeLee>
+</varios-destinatarios>
+
+<script>
+  class VariosDestinatarios extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("change", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const para = new Set([...this.querySelectorAll<HTMLInputElement>("[name=destinatario]:checked")].map((x) => x.value));
+      for (const copia of this.querySelectorAll<HTMLElement>("[data-copia]")) copia.hidden = !para.has(copia.dataset.copia!);
+      this.querySelector("[data-tamano]")!.textContent = para.size
+        ? `Las claves añaden ${(para.size * 384).toLocaleString("es-ES")} bytes. ${para.size > 1 ? `Cifrar el vídeo por separado para cada persona ocuparía ${(para.size * 800).toLocaleString("es-ES")} MB.` : "En comparación con el vídeo, no son nada."}`
+        : "Sin destinatarios, nadie podrá recuperar la clave AES.";
+
+      const { value, dataset } = this.querySelector<HTMLInputElement>("[name=abre]:checked")!;
+      const puede = para.has(value);
+      const sale = this.querySelector<HTMLElement>("[data-abre]")!;
+      sale.dataset.va = puede ? "si" : "no";
+      sale.textContent = puede
+        ? `${dataset.nombre} descifra su copia de la clave AES con su clave privada y, con ella, abre el vídeo.`
+        : value === "ana"
+          ? "Ana no puede abrirlo, aunque lo haya cifrado ella: no hay ninguna copia de la clave AES para la suya. Si borra el original, lo pierde."
+          : value === "red"
+            ? "Tiene el archivo completo, pero todas las copias de la clave AES están cifradas para otras personas."
+            : `${dataset.nombre} no puede abrirlo: ninguna de las copias de la clave AES está cifrada con su clave pública.`;
+    }
+  }
+  customElements.define("varios-destinatarios", VariosDestinatarios);
+</script>

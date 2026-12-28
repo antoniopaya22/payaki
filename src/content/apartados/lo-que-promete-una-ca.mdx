@@ -71,7 +71,11 @@ Symantec, una de las mayores CA, la perdió en 2018 por emitir certificados sin 
 exigidas. Entrust la perdió en 2024 tras años de incumplimientos y respuestas tardías. En ninguno de los
 dos casos hubo robo de claves.
 
-<Pregunta texto="Una empresa crea una CA para sus empleados. ¿Necesita toda esta documentación?">
+<Pregunta
+  texto="Una empresa crea una CA para sus empleados. ¿Necesita toda esta documentación?"
+  opciones={["Sí, la misma que una CA pública", "No tanta, pero sí unas reglas por escrito", "No, al ser interna no necesita ninguna"]}
+  correcta={1}
+>
   No con la misma extensión, pero sí un documento breve que indique quién puede solicitar un
   certificado, quién lo aprueba, cuánto dura, dónde se custodia la clave y qué se hace cuando alguien
   deja la empresa. Sin esas reglas no se puede saber qué garantiza cada certificado.

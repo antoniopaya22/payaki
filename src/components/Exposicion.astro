@@ -1,0 +1,112 @@
+---
+// Cuánto tiempo sirve un certificado robado: del robo a la revocación, y de ahí hasta que cada equipo lo rechaza.
+import ComoSeLee from "./ComoSeLee.astro";
+import Casilla from "./Casilla.astro";
+
+const equipos = [
+  ["exige", "Exige una lista vigente"],
+  ["permisivo", "Continúa si no consigue la lista"],
+  ["nunca", "No comprueba la revocación"],
+];
+const mandos = [
+  { id: "revoca", nombre: "Tiempo hasta que se detecta y se revoca", inicial: 3 },
+  { id: "publica", nombre: "La CA publica una lista cada", inicial: 5 },
+  { id: "caduca", nombre: "Al certificado le quedan", inicial: 4 },
+];
+---
+
+<exposicion-pki class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="letra-figura">Cuánto tiempo sirve un certificado robado</p>
+  <div class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+    {
+      mandos.map(({ id, nombre, inicial }) => (
+        <div class="flex flex-col justify-between">
+          <label for={`exposicion-${id}`} class="leading-snug"><span class="block text-suave">{nombre}</span><strong data-valor={id} class="font-semibold" /></label>
+          <input id={`exposicion-${id}`} data-mando={id} type="range" min="0" max="6" value={inicial} class="mt-1 h-8 w-full accent-marca" />
+        </div>
+      ))
+    }
+  </div>
+  <div class="mt-3"><Casilla name="bloqueada">El atacante impide descargar la lista</Casilla></div>
+
+  <ul class="mt-5 grid gap-5">
+    {
+      equipos.map(([id, nombre]) => (
+        <li data-equipo={id}>
+          <p class="flex flex-wrap items-baseline justify-between gap-x-4"><span class="font-semibold">{nombre}</span><strong data-total class="font-semibold tabular-nums" /></p>
+          <div aria-hidden="true" class="mt-1.5 flex h-9 overflow-hidden rounded-xl bg-relleno">
+            <span data-antes class="shrink-0 bg-invalido transition-[width] duration-200" />
+            <span data-despues class="tramo shrink-0 transition-[width] duration-200" />
+          </div>
+          <p data-porque class="mt-1.5 leading-snug text-suave" />
+        </li>
+      ))
+    }
+  </ul>
+  <div aria-hidden="true" class="mt-3 flex justify-between letra-nota text-suave"><span>Robo de la clave</span><span>14 días</span></div>
+  <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 letra-nota">
+    <span class="flex items-center gap-2"><span class="size-4 rounded bg-invalido" aria-hidden="true" />Todavía no se ha revocado</span>
+    <span class="flex items-center gap-2"><span class="tramo size-4 rounded" aria-hidden="true" />Revocado, pero este equipo lo acepta</span>
+  </p>
+  <p data-conclusion role="status" class="mt-4 min-h-[3em] font-medium"></p>
+  <ComoSeLee>
+    Cada barra empieza en el momento del robo y termina cuando ese equipo deja de aceptar el certificado, en el peor de los
+    casos. Las que superan los 14 días llegan hasta el borde; el plazo completo figura a la derecha.
+  </ComoSeLee>
+</exposicion-pki>
+
+<style>
+  .tramo {
+    background: repeating-linear-gradient(-45deg, var(--invalido) 0 5px, var(--invalido-fondo) 5px 10px);
+  }
+</style>
+
+<script>
+  import { exposicion, tiempo, type Comprueba } from "../practica/figuras";
+
+  const plazos: Record<string, number[]> = {
+    revoca: [1, 4, 12, 24, 48, 96, 168],
+    publica: [1, 4, 12, 24, 48, 96, 168],
+    caduca: [6, 14, 30, 47, 90, 150, 200].map((dias) => dias * 24),
+  };
+  const EJE = 14 * 24;
+
+  class ExposicionPki extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const lee = (cual: string) => {
+        const mando = this.querySelector<HTMLInputElement>(`[data-mando=${cual}]`)!;
+        const horas = plazos[cual][Number(mando.value)];
+        this.querySelector(`[data-valor=${cual}]`)!.textContent = tiempo(horas);
+        mando.setAttribute("aria-valuetext", tiempo(horas));
+        return horas;
+      };
+      const datos = { revoca: lee("revoca"), publica: lee("publica"), caduca: lee("caduca"), bloqueada: this.querySelector<HTMLInputElement>("[name=bloqueada]")!.checked };
+      const ancho = (horas: number) => `${(Math.min(horas, EJE) / EJE) * 100}%`;
+      for (const fila of this.querySelectorAll<HTMLElement>("[data-equipo]")) {
+        const { horas, porque } = exposicion(fila.dataset.equipo as Comprueba, datos);
+        const antes = Math.min(datos.revoca, horas);
+        fila.querySelector("[data-total]")!.textContent = tiempo(horas);
+        fila.querySelector("[data-porque]")!.textContent = porque;
+        fila.querySelector<HTMLElement>("[data-antes]")!.style.width = ancho(antes);
+        fila.querySelector<HTMLElement>("[data-despues]")!.style.width = ancho(horas - antes);
+      }
+      const conLista = datos.revoca + datos.publica;
+      this.querySelector("[data-conclusion]")!.textContent =
+        datos.caduca <= conLista
+          ? "El certificado caduca antes de que la revocación haga efecto. Es la idea de los certificados de corta duración: no necesitan lista."
+          : datos.bloqueada
+            ? "Bloquear la descarga basta para anular la comprobación de quien continúa sin la lista."
+            : datos.publica > datos.revoca * 2
+              ? "Casi toda la espera se debe a la frecuencia de la lista. Publicarla más a menudo reduce el plazo, a cambio de más descargas."
+              : datos.revoca > datos.publica * 2
+                ? "Casi toda la espera se debe a que nadie ha detectado el robo. Publicar la lista más a menudo apenas lo mejora."
+                : "Influyen por igual la detección del robo y la frecuencia de la lista.";
+    }
+  }
+  customElements.define("exposicion-pki", ExposicionPki);
+</script>

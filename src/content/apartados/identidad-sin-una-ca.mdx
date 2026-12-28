@@ -8,8 +8,8 @@ practicas: [verdad-o-mito]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 Una PKI depende de un número reducido de autoridades, y el fallo de una de ellas afecta a todos los que
 confían en ella. Por ese motivo se han propuesto modelos sin una autoridad central.
@@ -47,14 +47,16 @@ esa persona: para ello se necesita que un tercero lo certifique.
 Ese tercero emite una **credencial verificable**. Por ejemplo, una universidad firma que una persona ha
 obtenido el título de Enfermería. La titular guarda la credencial y decide a quién la muestra:
 
-<Conversacion
+<Protocolo
   titulo="Un título universitario en el móvil"
   quienes={["Universidad", "Titular", "Hospital"]}
+  tienen={[["Clave privada de la universidad", "Expediente académico"], ["Clave privada de la titular"], ["Claves de las universidades reconocidas"], []]}
+  pregunta={{ antes: 3, texto: "¿Tiene que preguntar el hospital a la universidad si el título es auténtico?", opciones: ["Sí", "No"], correcta: 1, porque: "Le basta con la clave pública de la universidad. De este modo, la universidad no sabe dónde se presenta la credencial." }}
   mensajes={[
-    { de: 0, a: 1, nombre: "Credencial firmada", texto: "Indica la titulación y la clave de su titular, que la guarda en su cartera digital." },
-    { de: 2, a: 1, nombre: "Solicitud del título", texto: "Incluye un reto nuevo, para que no sirva una respuesta grabada." },
-    { de: 1, a: 2, nombre: "Presentación", texto: "La credencial, completa o parcial, y una firma con la clave de la titular." },
-    { de: 2, a: 2, nombre: "Comprobación", texto: "Verifica las dos firmas y que la credencial no esté revocada, sin contactar con la universidad." },
+    { de: 0, a: 1, nombre: "Credencial firmada", texto: "Indica la titulación y la clave de su titular, que la guarda en su cartera digital.", cifrado: true, gana: [[], ["Credencial firmada"], [], ["Mensajes que no puede leer"]] },
+    { de: 2, a: 1, nombre: "Solicitud del título", texto: "Incluye un reto nuevo, para que no sirva una respuesta grabada.", cifrado: true, gana: [[], ["Reto del hospital"], [], []] },
+    { de: 1, a: 2, nombre: "Presentación", texto: "La credencial, completa o parcial, y una firma del reto con la clave de la titular.", cifrado: true, gana: [[], [], ["Credencial", "Firma del reto"], []] },
+    { de: 2, a: 2, nombre: "Comprobación", texto: "Verifica las dos firmas y que la credencial no figure en la lista de revocadas, sin contactar con la universidad.", gana: [[], [], ["Titulación comprobada"], []] },
   ]}
 />
 
@@ -77,7 +79,11 @@ modelo.
 - **Sistemas basados en DID:** hay que revisar cómo resuelve cada método la pérdida o el robo de la
   clave, porque algunos no contemplan ninguna solución.
 
-<Pregunta texto="Una empresa quiere guardar los certificados de sus empleados en una cadena de bloques para aumentar la seguridad. ¿Qué habría que valorar?">
+<Pregunta
+  texto="Una empresa quiere guardar los certificados de sus empleados en una cadena de bloques para aumentar la seguridad. ¿Qué habría que valorar?"
+  opciones={["Qué cadena de bloques es más rápida", "Si no basta con un registro firmado y una copia externa", "Cuántos empleados tiene la empresa"]}
+  correcta={1}
+>
   Qué problema se pretende resolver. Si la empresa emite y comprueba los certificados, no necesita el
   consenso de terceros. Si le preocupa la alteración del historial, basta con un registro firmado y una
   copia externa. Además, tendrá que prever cómo atender las solicitudes de supresión de datos

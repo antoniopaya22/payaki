@@ -1,0 +1,124 @@
+---
+// Un mensaje, un atacante y cuatro protecciones que se combinan. Lo que viaja por la red se calcula de verdad.
+import { ataques, type Ataque, type Proteccion } from "../practica/figuras";
+import Casilla from "./Casilla.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const protecciones: [Proteccion, string][] = [
+  ["cifrado", "Cifrado (AES)"],
+  ["huella", "Huella (SHA-256)"],
+  ["codigo", "Código con clave compartida (HMAC)"],
+  ["firma", "Firma digital"],
+];
+const intentos: [Ataque, string, string][] = [
+  ["leer", "Leer el mensaje", "Confidencialidad"],
+  ["modificar", "Cambiar el importe", "Integridad"],
+  ["suplantar", "Hacerse pasar por Ana", "Autenticación"],
+  ["negar", "Ana niega haberlo enviado", "No repudio"],
+];
+const mensaje = "Paga 100 euros a Carla";
+const inicial = ataques(new Set());
+---
+
+<ataques-mensaje data-mensaje-claro={mensaje} class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <fieldset>
+    <legend class="letra-figura text-balance">Ana envía una orden de pago a Bruno. Elige cómo protegerla</legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {protecciones.map(([id, nombre]) => <Casilla name="proteccion" value={id}>{nombre}</Casilla>)}
+    </div>
+  </fieldset>
+
+  <div class="mt-4 rounded-2xl bg-bloque p-4 text-white sm:p-5">
+    <p class="letra-nota text-white/75">Lo que viaja por la red</p>
+    <dl class="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-[7rem_1fr]">
+      {[["mensaje", "Mensaje", mensaje], ["huella", "Huella"], ["codigo", "Código"], ["firma", "Firma"]].map(([id, nombre, valor]) => (
+        <div class="contents" data-viaja={id} hidden={id !== "mensaje"}>
+          <dt class="font-semibold">{nombre}</dt>
+          <dd class="min-w-0 letra-codigo [overflow-wrap:anywhere] text-lima max-sm:mb-1.5">{valor}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+
+  <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+    {
+      intentos.map(([id, nombre, objetivo]) => (
+        <li data-ataque={id} data-va="no" class="group/va flex gap-3.5 rounded-2xl bg-relleno p-4 data-[va=si]:bg-valido-fondo">
+          <span class="contents"><SiNo class="mt-0.5 size-7" /></span>
+          <div>
+            <p class="font-semibold">{nombre}</p>
+            <p class="letra-nota text-suave group-data-[va=si]/va:text-valido">{objetivo}: <span data-queda>sin proteger</span></p>
+            <p data-porque class="mt-1.5 leading-snug">{inicial[id].porque}</p>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  <p data-resumen role="status" class="mt-4 font-medium">El atacante puede leer, modificar y falsificar el mensaje. Se puede detener todo con solo dos protecciones: encuéntralas.</p>
+
+  <ComoSeLee>
+    El atacante controla la red: puede leer, cambiar y crear mensajes, pero no tiene ninguna clave. El último caso es
+    distinto, porque es la propia Ana quien niega el envío. La huella se calcula sobre lo que se envía y acompaña al
+    mensaje. El cifrado se utiliza sin autenticación, para ver qué aporta cada protección por separado.
+  </ComoSeLee>
+</ataques-mensaje>
+
+<script>
+  import { ataques, type Ataque, type Proteccion } from "../practica/figuras";
+
+  const hex = (datos: ArrayBuffer | Uint8Array) => [...new Uint8Array(datos)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const corta = (texto: string) => (texto.length > 48 ? `${texto.slice(0, 48)}…` : texto);
+
+  class AtaquesMensaje extends HTMLElement {
+    turno = 0;
+    claves?: Promise<{ aes: CryptoKey; hmac: CryptoKey; firma: CryptoKeyPair }>;
+
+    connectedCallback() {
+      this.addEventListener("change", () => void this.pinta());
+    }
+
+    creaClaves = async () => ({
+      aes: await crypto.subtle.generateKey({ name: "AES-CTR", length: 128 }, false, ["encrypt"]),
+      hmac: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+      firma: (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign"])) as CryptoKeyPair,
+    });
+
+    async pinta() {
+      const turno = ++this.turno;
+      const puestas = new Set([...this.querySelectorAll<HTMLInputElement>("input:checked")].map((x) => x.value as Proteccion));
+      const resultado = ataques(puestas);
+      for (const [id, { evitado, porque }] of Object.entries(resultado) as [Ataque, { evitado: boolean; porque: string }][]) {
+        const ficha = this.querySelector<HTMLElement>(`[data-ataque=${id}]`)!;
+        ficha.dataset.va = evitado ? "si" : "no";
+        ficha.querySelector("[data-porque]")!.textContent = porque;
+        ficha.querySelector("[data-queda]")!.textContent = evitado ? "protegida" : "sin proteger";
+        if (id === "negar" && evitado) ficha.querySelector("[data-queda]")!.textContent = "garantizado";
+      }
+      const faltan = Object.values(resultado).filter(({ evitado }) => !evitado).length;
+      this.querySelector("[data-resumen]")!.textContent = !faltan
+        ? puestas.size === 2
+          ? "Con el cifrado y la firma basta para los cuatro objetivos."
+          : "Los cuatro objetivos están cubiertos, pero sobra algo: prueba a quitar lo que no cambie el resultado."
+        : `${faltan === 1 ? "Queda un ataque" : `Quedan ${faltan} ataques`} sin detener.${puestas.size === 1 && puestas.has("huella") ? " Una huella sola no protege de un atacante: solo sirve si la de referencia llega por un canal fiable." : ""}`;
+
+      this.claves ??= this.creaClaves();
+      const { aes, hmac, firma } = await this.claves;
+      const claro = new TextEncoder().encode(this.dataset.mensajeClaro);
+      const viaja = puestas.has("cifrado") ? new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CTR", counter: new Uint8Array(16), length: 64 }, aes, claro)) : claro;
+      const sale: Record<string, string | false> = {
+        mensaje: puestas.has("cifrado") ? hex(viaja) : this.dataset.mensajeClaro!,
+        huella: puestas.has("huella") && hex(await crypto.subtle.digest("SHA-256", viaja)),
+        codigo: puestas.has("codigo") && hex(await crypto.subtle.sign("HMAC", hmac, viaja)),
+        firma: puestas.has("firma") && hex(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, firma.privateKey, viaja)),
+      };
+      if (turno !== this.turno) return;
+      for (const [id, valor] of Object.entries(sale)) {
+        const fila = this.querySelector<HTMLElement>(`[data-viaja=${id}]`)!;
+        fila.hidden = !valor;
+        fila.querySelector("dd")!.textContent = valor ? corta(valor) : "";
+      }
+    }
+  }
+  customElements.define("ataques-mensaje", AtaquesMensaje);
+</script>

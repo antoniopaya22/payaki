@@ -1,0 +1,15 @@
+---
+// Algo que se puede poner o quitar dentro de una figura. A diferencia de las píldoras, se pueden marcar varias.
+interface Props {
+  name: string;
+  value?: string;
+  checked?: boolean;
+}
+
+const { name, value, checked } = Astro.props;
+---
+
+<label class="pildora gap-2.5 rounded-2xl! leading-snug">
+  <input type="checkbox" name={name} value={value} checked={checked} class="size-4.5 shrink-0 accent-lima outline-none" />
+  <span><slot /></span>
+</label>

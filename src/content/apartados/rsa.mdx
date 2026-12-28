@@ -63,7 +63,11 @@ divisor de las dos proporciona el primo de forma inmediata. Lo comprobarás en u
   no cifra textos: protege una clave AES, una sola vez y con relleno.
 </Aviso>
 
-<Pregunta texto="Un compañero cifra un texto letra a letra con RSA de 4096 bits y sostiene que es más seguro que con 2048. ¿Tiene razón?">
+<Pregunta
+  texto="Un compañero cifra un texto letra a letra con RSA de 4096 bits y sostiene que es más seguro que con 2048. ¿Tiene razón?"
+  opciones={["Sí, 4096 bits son más difíciles de factorizar", "Sí, mientras nadie conozca la clave privada", "No, basta con cifrar el abecedario"]}
+  correcta={2}
+>
   No. Cada letra produce siempre el mismo número, de modo que basta con cifrar el abecedario y
   construir una tabla para leer el texto. El tamaño de la clave protege frente a la factorización,
   no frente a un uso incorrecto del algoritmo.

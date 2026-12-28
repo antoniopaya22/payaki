@@ -1,0 +1,117 @@
+---
+// Firmar un documento de verdad y estropearlo: qué hace que la comprobación falle y qué no demuestra aunque acierte.
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const personas = [["ana", "Ana"], ["mallory", "Mallory"]];
+---
+
+<firma-viva class="figura @container block overflow-hidden rounded-3xl bg-tarjeta text-base leading-normal">
+  <noscript><p class="p-5">La firma se calcula en tu navegador, así que esta figura necesita JavaScript.</p></noscript>
+  <div class="grid @2xl:grid-cols-2">
+    <div class="p-5 sm:p-7 @2xl:pr-5">
+      <p class="letra-figura">Quien firma</p>
+      <fieldset class="mt-3 flex flex-wrap gap-2">
+        <legend class="mb-2 text-suave">Clave privada con la que se firma</legend>
+        {personas.map(([id, nombre], i) => <label class="pildora"><input type="radio" name="firma-con" value={id} checked={!i} class="sr-only" />La de {nombre}</label>)}
+      </fieldset>
+      <label for="documento-firmado" class="mt-4 block font-semibold">Documento</label>
+      <textarea id="documento-firmado" rows="3" maxlength="300" spellcheck="false" class="mt-1.5 block w-full resize-none rounded-xl bg-relleno px-4 py-3 text-lg leading-snug">El precio del equipo es de 200 euros.</textarea>
+      <p class="mt-3 text-suave">Firma, calculada con la huella y la clave privada</p>
+      <p data-firma class="mt-1 min-h-[5em] rounded-xl bg-relleno px-4 py-3 letra-codigo [overflow-wrap:anywhere]" aria-live="off"></p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" data-firmar class="boton boton-figura min-h-11! px-5!">Volver a firmar</button>
+        <button type="button" data-altera class="boton boton-2 min-h-11! bg-relleno! px-5! hover:bg-claro!">Alterar la firma</button>
+      </div>
+    </div>
+
+    <div data-resultado data-va="si" class="group/va flex flex-col bg-valido-fondo p-5 data-[va=no]:bg-invalido-fondo sm:p-7 @2xl:pl-6">
+      <p class="letra-figura">Quien comprueba</p>
+      <fieldset class="mt-3 flex flex-wrap gap-2 [&_.pildora:not(:has(:checked))]:bg-tarjeta">
+        <legend class="mb-2">Clave pública con la que se comprueba</legend>
+        {personas.map(([id, nombre], i) => <label class="pildora"><input type="radio" name="comprueba-con" value={id} checked={!i} class="sr-only" />La de {nombre}</label>)}
+      </fieldset>
+      <div class="mt-6 flex items-start gap-3.5">
+        <span class="contents"><SiNo class="size-9" /></span>
+        <p data-veredicto class="pt-0.5 letra-tarjeta group-data-[va=no]/va:text-invalido group-data-[va=si]/va:text-valido"></p>
+      </div>
+      <p data-porque role="status" class="mt-3"></p>
+    </div>
+  </div>
+  <div class="px-5 pb-5 sm:px-7 sm:pb-6">
+    <ComoSeLee>
+      Las dos parejas de claves se crean al abrir la página y las firmas se calculan y se comprueban de verdad, con ECDSA y
+      SHA-256. Al modificar el documento, la firma no cambia: se queda como estaba hasta que se vuelve a firmar.
+    </ComoSeLee>
+  </div>
+</firma-viva>
+
+<script>
+  const algoritmo = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" };
+  const nombres: Record<string, string> = { ana: "Ana", mallory: "Mallory" };
+
+  class FirmaViva extends HTMLElement {
+    claves!: Record<string, CryptoKeyPair>;
+    firma = new Uint8Array();
+    /** Quién la hizo y sobre qué texto, para explicar por qué falla */
+    hecha = { quien: "ana", texto: "", alterada: false };
+    turno = 0;
+    documento = this.querySelector("textarea")!;
+    uno = (cual: string) => this.querySelector<HTMLElement>(`[data-${cual}]`)!;
+    elegida = (cual: string) => this.querySelector<HTMLInputElement>(`[name=${cual}]:checked`)!.value;
+
+    connectedCallback() {
+      this.documento.addEventListener("input", () => void this.comprueba());
+      this.addEventListener("change", (e) => {
+        const { name } = e.target as HTMLInputElement;
+        if (name === "firma-con") void this.firmalo();
+        if (name === "comprueba-con") void this.comprueba();
+      });
+      this.uno("firmar").addEventListener("click", () => void this.firmalo());
+      this.uno("altera").addEventListener("click", () => {
+        this.firma[8] ^= 1;
+        this.hecha.alterada = !this.hecha.alterada;
+        void this.comprueba();
+      });
+      void this.empieza();
+    }
+
+    async empieza() {
+      const crea = () => crypto.subtle.generateKey(algoritmo, false, ["sign", "verify"]) as Promise<CryptoKeyPair>;
+      this.claves = { ana: await crea(), mallory: await crea() };
+      await this.firmalo();
+    }
+
+    async firmalo() {
+      if (!this.claves) return;
+      const [quien, texto] = [this.elegida("firma-con"), this.documento.value];
+      this.firma = new Uint8Array(await crypto.subtle.sign(algoritmo, this.claves[quien].privateKey, new TextEncoder().encode(texto)));
+      this.hecha = { quien, texto, alterada: false };
+      await this.comprueba();
+    }
+
+    async comprueba() {
+      if (!this.claves) return;
+      const turno = ++this.turno;
+      const con = this.elegida("comprueba-con");
+      const vale = await crypto.subtle.verify(algoritmo, this.claves[con].publicKey, this.firma, new TextEncoder().encode(this.documento.value));
+      if (turno !== this.turno) return;
+      const { quien, texto, alterada } = this.hecha;
+      const razones = [
+        this.documento.value !== texto && "el documento no es el que se firmó",
+        alterada && "la firma se ha modificado",
+        quien !== con && `la firma se hizo con la clave de ${nombres[quien]}`,
+      ].filter(Boolean);
+      this.uno("firma").textContent = `${[...this.firma].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+      this.uno("altera").textContent = alterada ? "Restaurar la firma" : "Alterar la firma";
+      this.uno("resultado").dataset.va = vale ? "si" : "no";
+      this.uno("veredicto").textContent = vale ? "La firma es válida" : "La firma no es válida";
+      this.uno("porque").textContent = !vale
+        ? `En este caso, ${razones.join(" y ")}. Quien comprueba solo ve que algo no coincide: la verificación no indica qué ha fallado.`
+        : con === "ana"
+          ? "El documento es el que se firmó y se ha utilizado la clave privada de Ana."
+          : "Es correcta, pero la ha hecho Mallory. Si alguien te entrega esta clave y te dice que es la de Ana, no notarás la diferencia: la verificación no indica de quién es la clave.";
+    }
+  }
+  customElements.define("firma-viva", FirmaViva);
+</script>

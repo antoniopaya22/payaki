@@ -1,0 +1,112 @@
+---
+// Montar la cadena: qué envía el servidor y qué raíces tiene el equipo. El recorrido se detiene donde falla.
+import { conclusion, recorre, type Pieza } from "../practica/figuras";
+import Casilla from "./Casilla.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const nombres = { web: "tienda.example", intermedia: "CA Intermedia", raiz: "CA Raíz" };
+const envia = new Set<Pieza>();
+const almacen = new Set<Pieza>(["raiz", "otra-raiz"]);
+const pasos = recorre(envia, almacen);
+const final = conclusion(envia, almacen);
+---
+
+<monta-cadena class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="letra-figura">Consigue que el navegador acepte la conexión</p>
+  <div class="mt-4 grid gap-3 @xl:grid-cols-2">
+    <fieldset data-grupo="envia" class="rounded-2xl bg-relleno p-4 [&_.pildora:not(:has(:checked))]:bg-tarjeta">
+      <legend class="contents"><span class="font-semibold">Qué envía el servidor</span></legend>
+      <div class="mt-2.5 grid justify-items-start gap-2">
+        <p class="flex min-h-10 items-center rounded-2xl bg-lima px-4 font-[550] text-botella">tienda.example, siempre</p>
+        <Casilla name="envia" value="intermedia">CA Intermedia</Casilla>
+        <Casilla name="envia" value="raiz">CA Raíz</Casilla>
+      </div>
+    </fieldset>
+    <fieldset data-grupo="almacen" class="rounded-2xl bg-relleno p-4 [&_.pildora:not(:has(:checked))]:bg-tarjeta">
+      <legend class="contents"><span class="font-semibold">Qué raíces tiene tu equipo</span></legend>
+      <div class="mt-2.5 grid justify-items-start gap-2">
+        <Casilla name="almacen" value="raiz" checked>CA Raíz</Casilla>
+        <Casilla name="almacen" value="otra-raiz" checked>Otra raíz</Casilla>
+      </div>
+    </fieldset>
+  </div>
+
+  <p class="mt-6 font-semibold">El recorrido del navegador</p>
+  <ol class="mt-2.5">
+    {
+      (["web", "intermedia", "raiz"] as const).map((quien, i) => {
+        const paso = pasos.find((p) => p.quien === quien);
+        return (
+          <li data-paso={quien} data-va={paso?.bien ? "si" : "no"} data-sin={paso ? undefined : ""} class="paso group/va relative flex gap-4 pb-6 last:pb-0">
+            {i < 2 && <span aria-hidden="true" class="raya absolute top-9 bottom-1 left-[1.0625rem] w-1 rounded-full bg-claro" />}
+            <span class="relative grid size-9.5 shrink-0 place-items-center">
+              <span class="contents group-data-sin/va:hidden"><SiNo class="size-8" /></span>
+              <span aria-hidden="true" class="hidden size-8 rounded-full border-3 border-dashed border-claro group-data-sin/va:block" />
+            </span>
+            <div class="min-w-0 pt-1">
+              <p class="letra-figura">{nombres[quien]}</p>
+              <p data-porque class="mt-0.5">{paso?.porque ?? "No se llega a comprobar."}</p>
+            </div>
+          </li>
+        );
+      })
+    }
+  </ol>
+  <p data-final role="status" data-va={final.acepta ? "si" : "no"} class="mt-5 rounded-xl px-5 py-3.5 leading-snug data-[va=no]:bg-invalido-fondo data-[va=no]:text-invalido data-[va=si]:bg-valido-fondo data-[va=si]:text-valido">
+    <strong class="font-bold">{final.acepta ? "Conexión aceptada." : "Conexión rechazada."}</strong> <span>{final.texto}</span>
+  </p>
+  <ComoSeLee>
+    El navegador empieza por el certificado de la web y busca a su emisor, primero entre lo que ha enviado el servidor y
+    después en su almacén. Repite el proceso hasta llegar a una raíz del almacén o hasta que no encuentra el siguiente.
+    Aquí todas las firmas, fechas y nombres son correctos: solo cambia qué certificados tiene a mano.
+  </ComoSeLee>
+</monta-cadena>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .paso[data-cambia] {
+      animation: entra 0.3s ease-out;
+    }
+  }
+  @keyframes entra {
+    from {
+      opacity: 0.2;
+      transform: translateY(-6px);
+    }
+  }
+</style>
+
+<script>
+  import { conclusion, recorre, type Pieza } from "../practica/figuras";
+
+  class MontaCadena extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("change", () => this.pinta());
+    }
+
+    marcadas(grupo: string) {
+      return new Set([...this.querySelectorAll<HTMLInputElement>(`[data-grupo=${grupo}] input:checked`)].map((x) => x.value as Pieza));
+    }
+
+    pinta() {
+      const [envia, almacen] = [this.marcadas("envia"), this.marcadas("almacen")];
+      const pasos = recorre(envia, almacen);
+      for (const fila of this.querySelectorAll<HTMLElement>("[data-paso]")) {
+        const paso = pasos.find(({ quien }) => quien === fila.dataset.paso);
+        const porque = fila.querySelector("[data-porque]")!;
+        const texto = paso?.porque ?? "No se llega a comprobar.";
+        fila.toggleAttribute("data-cambia", porque.textContent !== texto);
+        porque.textContent = texto;
+        fila.dataset.va = paso?.bien ? "si" : "no";
+        fila.toggleAttribute("data-sin", !paso);
+      }
+      const { acepta, texto } = conclusion(envia, almacen);
+      const final = this.querySelector<HTMLElement>("[data-final]")!;
+      final.dataset.va = acepta ? "si" : "no";
+      final.querySelector("strong")!.textContent = acepta ? "Conexión aceptada." : "Conexión rechazada.";
+      final.querySelector("span")!.textContent = texto;
+    }
+  }
+  customElements.define("monta-cadena", MontaCadena);
+</script>

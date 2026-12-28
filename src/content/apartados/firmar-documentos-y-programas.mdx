@@ -8,8 +8,8 @@ practicas: [cinco-contratos, un-programa-que-durara]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 Cuando un programa indica que la firma de un contrato es correcta, confirma que se corresponde con el
 documento. Antes de aceptarlo hay que comprobar cuatro aspectos más:
@@ -36,14 +36,16 @@ La fecha de una firma la establece quien firma. Alguien cuyo certificado se revo
 firmar en junio e indicar una fecha de febrero. Para evitarlo interviene una **autoridad de sellado de
 tiempo**, que acredita el momento:
 
-<Conversacion
+<Protocolo
   titulo="Obtención de un sello de tiempo"
   quienes={["Firmante", "Autoridad de tiempo"]}
+  tienen={[["Documento", "Clave privada", "Certificado"], ["Clave de sellado", "Reloj sincronizado"], []]}
+  pregunta={{ antes: 2, texto: "¿Sabe la autoridad qué documento se ha firmado?", opciones: ["Sí", "No"], correcta: 1, porque: "Solo recibe una huella, y a partir de ella no se puede reconstruir ni la firma ni el documento." }}
   mensajes={[
-    { de: 0, a: 0, nombre: "Firma", texto: "Firma el documento con su clave privada." },
-    { de: 0, a: 1, nombre: "Huella de la firma", texto: "Envía únicamente la huella: la autoridad no accede al documento." },
-    { de: 1, a: 0, nombre: "Sello", texto: "La huella y la hora, firmadas con la clave de la autoridad." },
-    { de: 0, a: 0, nombre: "Conservación", texto: "Guarda el documento, la firma, el certificado, el sello y la prueba de que no estaba revocado." },
+    { de: 0, a: 0, nombre: "Firma", texto: "Firma el documento con su clave privada.", gana: [["Firma"], [], []] },
+    { de: 0, a: 1, nombre: "Huella de la firma", texto: "Envía únicamente la huella: la autoridad no accede al documento.", gana: [[], ["Huella de la firma"], ["Huella de la firma"]] },
+    { de: 1, a: 0, nombre: "Sello", texto: "La huella y la hora, firmadas con la clave de la autoridad.", gana: [["Sello de tiempo"], [], ["Sello de tiempo"]] },
+    { de: 0, a: 0, nombre: "Conservación", texto: "Guarda el documento, la firma, el certificado, el sello y la prueba de que no estaba revocado.", gana: [["Prueba de no revocación"], [], []] },
   ]}
 />
 
@@ -76,7 +78,11 @@ openssl cms -verify -content contrato.txt -in contrato.p7s -inform PEM -CAfile a
 
 Modifica el importe en `contrato.txt` y repite la verificación.
 
-<Pregunta texto="A Ana le roban la clave en mayo y revoca su certificado. ¿Qué ocurre con los contratos que firmó en febrero?">
+<Pregunta
+  texto="A Ana le roban la clave en mayo y revoca su certificado. ¿Qué ocurre con los contratos que firmó en febrero?"
+  opciones={["Todos pierden su validez", "Todos la conservan", "Depende de si tienen un sello de tiempo"]}
+  correcta={2}
+>
   Los que tienen un sello de tiempo de febrero conservan su validez. En los demás no se puede
   distinguir si los firmó Ana en febrero o el atacante en mayo con una fecha falsa, por lo que habrá
   que revisarlos individualmente y aportar otras pruebas.

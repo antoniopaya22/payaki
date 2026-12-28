@@ -1,0 +1,148 @@
+---
+// La misma imagen cifrada con AES en tres modos. Se puede alterar sin la clave y ver qué ocurre al descifrarla.
+import Cerradura from "./Cerradura.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+
+const modos = [
+  ["claro", "Sin cifrar"],
+  ["ecb", "AES en modo ECB"],
+  ["cbc", "AES en modo CBC"],
+  ["gcm", "AES-GCM"],
+];
+---
+
+<imagen-cifrada class="figura block rounded-3xl bg-tarjeta p-4 text-base leading-normal sm:p-7">
+  <p class="letra-figura">Una imagen, una clave y tres formas de cifrarla</p>
+  <noscript><p class="mt-3">La imagen se cifra en tu navegador, así que esta figura necesita JavaScript.</p></noscript>
+
+  <fieldset class="mt-4 flex flex-wrap gap-2">
+    <legend class="sr-only">Forma de cifrarla</legend>
+    {modos.map(([id, nombre], i) => (
+      <label class="pildora"><input type="radio" name="modo-imagen" value={id} checked={!i} class="sr-only" />{nombre}</label>
+    ))}
+  </fieldset>
+
+  <div class="relative mt-4 overflow-hidden rounded-2xl bg-bloque">
+    <canvas data-lienzo width="160" height="96" role="img" aria-label="Una cerradura y un texto" class="block w-full [image-rendering:pixelated]"></canvas>
+    <div data-rechazada hidden class="absolute inset-0 grid place-items-center bg-bloque text-white">
+      <div class="grid justify-items-center gap-3 text-center">
+        <Cerradura class="h-16 text-lima sm:h-24" />
+        <p class="letra-tarjeta">Descifrado rechazado</p>
+      </div>
+    </div>
+  </div>
+
+  <p data-que role="status" class="mt-4 min-h-[6em] sm:min-h-[4.5em]"></p>
+
+  <div class="mt-3 flex flex-wrap items-end gap-x-5 gap-y-3">
+    <button type="button" data-altera hidden class="boton boton-figura">Alterarla sin la clave y descifrarla</button>
+    <label data-texto-imagen class="grid gap-1.5 font-semibold">Texto de la imagen
+      <input type="text" value="PKI" maxlength="7" autocomplete="off" spellcheck="false" class="h-12 w-40 rounded-xl bg-relleno px-4 text-lg font-normal" />
+    </label>
+  </div>
+
+  <ComoSeLee>
+    La imagen se cifra de verdad en tu navegador, con una clave AES de 256 bits creada al abrir la página. Los bytes cifrados
+    se muestran con los mismos dos colores que el original. Al alterarla se invierten los bits de unos pocos bloques del
+    centro, algo que puede hacer cualquiera que intercepte el archivo.
+  </ComoSeLee>
+</imagen-cifrada>
+
+<style>
+  /* Proyectada, que quepa entera */
+  :global(:root[data-clase]) [data-lienzo] {
+    width: auto;
+    height: 48vh;
+    margin-inline: auto;
+  }
+</style>
+
+<script>
+  import { ALTO, ANCHO, altera, cifra, creaLlave, descifra, type Llave, type Modo } from "../practica/imagen";
+
+  const dice = {
+    claro: "La imagen tiene zonas amplias de un mismo color. AES la divide en bloques de 16 bytes, que aquí son cuatro píxeles.",
+    ecb: "Cada bloque se cifra por separado, y dos bloques iguales dan siempre el mismo resultado. Ningún byte se puede leer, pero el dibujo se reconoce.",
+    cbc: "Cada bloque se combina con el anterior antes de cifrarlo, de modo que las zonas iguales dejan de serlo. El dibujo desaparece.",
+    gcm: "El dibujo desaparece y, además, se añade una etiqueta que depende de todo el contenido. Es el modo recomendado de los tres.",
+  };
+  const alterada = {
+    ecb: "Se ha descifrado sin ningún aviso. Los bloques alterados quedan ilegibles y el resto no cambia.",
+    cbc: "Se ha descifrado sin ningún aviso. Los bloques alterados quedan ilegibles, pero los siguientes se han invertido justo como quería el atacante, que nunca ha tenido la clave.",
+    gcm: "La etiqueta no coincide, así que no se entrega ningún dato. Con cifrado autenticado, cualquier modificación se detecta.",
+  };
+  // De verde botella a lima
+  const [oscuro, claro] = [[8, 53, 46], [200, 242, 80]];
+
+  class ImagenCifrada extends HTMLElement {
+    lienzo = this.querySelector("canvas")!;
+    pincel = this.lienzo.getContext("2d", { willReadFrequently: true })!;
+    texto = this.querySelector<HTMLInputElement>("[data-texto-imagen] input")!;
+    llave?: Llave;
+    turno = 0;
+    alterada = false;
+    uno = (cual: string) => this.querySelector<HTMLElement>(`[data-${cual}]`)!;
+
+    connectedCallback() {
+      this.addEventListener("change", (e) => (e.target as HTMLInputElement).type === "radio" && this.pinta());
+      this.texto.addEventListener("input", () => this.pinta());
+      this.uno("altera").addEventListener("click", () => this.pinta(!this.alterada));
+      void document.fonts.ready.then(() => this.pinta());
+    }
+
+    /** Un valor de brillo por píxel, repetido en sus cuatro bytes */
+    original() {
+      const { pincel } = this;
+      pincel.fillStyle = "#000";
+      pincel.fillRect(0, 0, ANCHO, ALTO);
+      pincel.save();
+      pincel.translate(12, 9);
+      pincel.scale(0.97, 0.97);
+      pincel.translate(-28, -10);
+      pincel.fillStyle = "#fff";
+      pincel.fill(new Path2D("M41.5 45h17l12.6 38.6a5 5 0 0 1-4.8 6.4H33.7a5 5 0 0 1-4.8-6.4Z"));
+      pincel.fill(new Path2D("M28 32a22 22 0 1 0 44 0a22 22 0 1 0-44 0"));
+      pincel.restore();
+      pincel.fillStyle = "#fff";
+      let letra = 46;
+      const conLetra = () => (pincel.font = `700 ${letra}px "Funnel Display Variable", sans-serif`);
+      conLetra();
+      while (pincel.measureText(this.texto.value).width > 86 && letra > 12) letra--, conLetra();
+      pincel.textBaseline = "middle";
+      pincel.fillText(this.texto.value, 66, ALTO / 2 + 2);
+      const { data } = pincel.getImageData(0, 0, ANCHO, ALTO);
+      return Uint8Array.from(data, (_, i) => data[i - (i % 4)]);
+    }
+
+    muestra(datos: Uint8Array) {
+      const imagen = this.pincel.createImageData(ANCHO, ALTO);
+      for (let i = 0; i < ANCHO * ALTO; i++) {
+        const brillo = datos[i * 4] / 255;
+        for (let c = 0; c < 3; c++) imagen.data[i * 4 + c] = oscuro[c] + (claro[c] - oscuro[c]) * brillo;
+        imagen.data[i * 4 + 3] = 255;
+      }
+      this.pincel.putImageData(imagen, 0, 0);
+    }
+
+    async pinta(alterando = false) {
+      const turno = ++this.turno;
+      this.alterada = alterando;
+      const modo = this.querySelector<HTMLInputElement>("input:checked")!.value as Modo | "claro";
+      const datos = this.original();
+      let sale: Uint8Array | null = datos;
+      this.muestra(datos);
+      if (modo !== "claro") {
+        this.llave ??= await creaLlave();
+        const cifrada = await cifra(this.llave, modo, datos);
+        sale = alterando ? await descifra(this.llave, altera(cifrada, 6, 22)) : cifrada.datos;
+        if (turno !== this.turno) return;
+      }
+      if (sale) this.muestra(sale);
+      this.uno("rechazada").hidden = !!sale;
+      this.uno("altera").hidden = modo === "claro";
+      this.uno("altera").textContent = alterando ? "Volver a la imagen cifrada" : "Alterarla sin la clave y descifrarla";
+      this.uno("que").textContent = modo === "claro" ? dice.claro : (alterando ? alterada : dice)[modo];
+    }
+  }
+  customElements.define("imagen-cifrada", ImagenCifrada);
+</script>

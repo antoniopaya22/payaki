@@ -1,0 +1,271 @@
+---
+// Los mensajes de un protocolo, uno a uno, con lo que va teniendo cada parte. Lo usa Protocolo.astro.
+import Cerradura from "./Cerradura.astro";
+import Codigo from "./Codigo.astro";
+
+interface Mensaje {
+  /** Posiciones de `quienes`. Si coinciden, es algo que esa parte hace sin enviar nada. */
+  de: number;
+  a: number;
+  nombre: string;
+  texto: string;
+  cifrado?: boolean;
+  /** Lo que gana cada parte con este mensaje, en el mismo orden que `tienen` */
+  gana?: string[][];
+}
+export interface Caso {
+  /** Solo hace falta si hay varios */
+  nombre?: string;
+  quienes: string[];
+  /** Lo que tiene cada parte antes de empezar. Al final, si la hay, la parte que observa. */
+  tienen: string[][];
+  mensajes: Mensaje[];
+  /** Posición de `quienes` que ocupa el atacante */
+  atacante?: number;
+  /** Quién ocupa el recuadro de abajo. Por defecto, quien observa la red; si el atacante participa, nadie. */
+  observa?: string;
+  /** Se pregunta justo antes de mostrar el mensaje `antes` */
+  pregunta?: { antes: number; texto: string; opciones: string[]; correcta: number; porque: string };
+}
+
+interface Props extends Caso {
+  hidden?: boolean;
+}
+
+const { quienes, tienen, mensajes, atacante, pregunta, hidden } = Astro.props;
+const observa = Astro.props.observa ?? (atacante === undefined ? "Quien observa la red" : undefined);
+const n = quienes.length;
+const partes = observa ? [...quienes, observa] : quienes;
+if (tienen.length !== partes.length || mensajes.some(({ gana }) => gana && gana.length !== partes.length)) throw new Error(`Protocolo: sobran o faltan partes (${partes.join(", ")})`);
+// Cada parte tiene su columna, y las flechas van del centro de una al centro de otra.
+const centro = (de: number, a: number) => (de + a + 1) / 2 / n;
+const largo = (de: number, a: number) => Math.abs(de - a) / n || 1 / n;
+const sitio = (x: number, ancho: number) => [`${(x - ancho / 2) * 100}%`, `${ancho * 100}%`];
+/** Con sitio, los nombres van dentro de las flechas; si alguno no cabe o es un móvil, todos encima. 608 es lo que mide la figura. */
+const dentro = mensajes.every(({ de, a, nombre, cifrado }) => nombre.length * 7.4 + (cifrado ? 44 : 24) < 608 * largo(de, a) - (de === a ? 0 : 36));
+const nombreEn = (de: number, a: number) => {
+  const x = centro(de, a);
+  const [left, width] = sitio(x, largo(de, a));
+  return `--x: ${left}; --ancho: ${width}; --hueco: ${Math.min(x, 1 - x) * 200}%`;
+};
+---
+
+<protocolo-pki data-caso hidden={hidden || undefined} class="mt-4 block">
+  <div data-quienes aria-hidden="true" class="grid gap-2 text-center font-semibold" style={`grid-template-columns: repeat(${n}, minmax(0, 1fr))`}>
+    {quienes.map((quien, i) => <p class:list={["mx-auto w-full max-w-44 rounded-xl px-1 py-2 leading-tight max-sm:text-[0.9375rem] sm:px-2", i === atacante ? "bg-invalido-fondo text-invalido" : "bg-bloque text-white"]}>{quien.replace(".", ".\u200b")}</p>)}
+  </div>
+
+  <div class="relative">
+    <div aria-hidden="true" class="absolute inset-0 grid" style={`grid-template-columns: repeat(${n}, minmax(0, 1fr))`}>
+      {quienes.map(() => <span class="mx-auto w-1 bg-relleno" />)}
+    </div>
+    <ol class="relative grid gap-1.5 py-3">
+      {
+        mensajes.map(({ de, a, nombre, texto, cifrado }, i) => (
+          <li data-mensaje hidden={i > 0} data-actual={i === 0 ? "" : undefined} class="group/m outline-none" tabindex="-1">
+            <button type="button" data-ve={i} class:list={["fila relative block w-full rounded-xl hover:bg-relleno/60", dentro && "dentro"]} style={nombreEn(de, a)}>
+              <span class="sr-only">{i + 1}. {nombre}{cifrado && ", cifrado"}</span>
+              {de !== a && (
+                <span aria-hidden="true" class:list={["raya absolute flex -translate-y-1/2 items-center", a < de && "del-reves flex-row-reverse"]}>
+                  <span class="size-3 shrink-0 rounded-full bg-marca" />
+                  <span class="linea h-1 flex-1 bg-marca" />
+                  <svg viewBox="0 0 10 14" class:list={["h-4 shrink-0 text-marca", a < de && "rotate-180"]} fill="currentColor"><path d="M0 0l10 7-10 7z" /></svg>
+                </span>
+              )}
+              <span aria-hidden="true" class:list={["nombre absolute flex", de === a && (de === 0 ? "del-principio" : de === n - 1 ? "del-final" : "")]}>
+                <span class:list={["sobre flex items-center gap-1.5 rounded-full px-3 py-1 text-sm leading-tight font-semibold whitespace-nowrap", cifrado ? "bg-bloque text-white" : de === a ? "bg-claro" : "bg-lima text-botella"]}>
+                  {cifrado && <Cerradura class="h-3.5 shrink-0" />}
+                  {nombre}
+                </span>
+              </span>
+            </button>
+            <div data-detalle class="mb-2 hidden rounded-2xl bg-relleno px-4 py-3.5 group-data-actual/m:block">
+              <p class="letra-nota text-suave">{de === a ? quienes[de] : `${quienes[de]} → ${quienes[a]}`}{cifrado && ", cifrado"}</p>
+              <p class="mt-0.5 [&_code]:bg-tarjeta"><Codigo texto={texto} /></p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  {pregunta && (
+    <fieldset data-pregunta data-antes={pregunta.antes} data-correcta={pregunta.correcta} hidden class="mt-1 rounded-2xl bg-lima p-4 text-botella sm:p-5">
+      <legend class="contents"><span class="block letra-figura [&_code]:bg-botella/12"><Codigo texto={pregunta.texto} /></span></legend>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {pregunta.opciones.map((opcion, i) => <button type="button" data-opcion={i} class="boton boton-botella min-h-11! px-5! text-left leading-snug [&_code]:bg-bloque-2 aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-botella"><span><Codigo texto={opcion} /></span></button>)}
+      </div>
+      <p data-porque role="status" data-texto={pregunta.porque} class="mt-3 font-medium empty:hidden"></p>
+    </fieldset>
+  )}
+
+  <div data-mandos class="mt-3 flex flex-wrap items-center gap-2.5">
+    <button type="button" data-sigue class="boton boton-figura">Siguiente</button>
+    <button type="button" data-atras disabled class="boton boton-2 bg-relleno! hover:bg-claro! disabled:pointer-events-none disabled:opacity-45">Anterior</button>
+    <p data-cuenta role="status" class="ml-auto letra-nota text-suave tabular-nums">1 de {mensajes.length}</p>
+  </div>
+
+  <div class="mt-6">
+    <p class="font-semibold">Qué tiene cada parte en este momento</p>
+    <div class="mt-2.5 grid gap-2.5 sm:grid-cols-(--partes)" style={`--partes: repeat(${n}, minmax(0, 1fr))`}>
+      {
+        partes.map((parte, p) => (
+          <div class:list={["rounded-2xl p-4", p === n ? "bg-bloque text-white sm:col-span-full" : p === atacante ? "bg-invalido-fondo" : "bg-relleno"]}>
+            <p class:list={["letra-nota font-semibold", p === n ? "text-white/75" : p === atacante ? "text-invalido" : "text-suave"]}>{parte}</p>
+            <ul class="mt-2 flex flex-wrap gap-1.5">
+              {tienen[p]?.map((cosa) => <li class:list={["cosa", p === n && "cosa-red"]}>{cosa}</li>)}
+              {mensajes.flatMap(({ gana }, i) => (gana?.[p] ?? []).map((cosa) => (
+                <li data-desde={i} data-nueva={i === 0 ? "" : undefined} hidden={i > 0} class:list={["cosa", p === n && "cosa-red"]}>{cosa}</li>
+              )))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <noscript><style is:inline>@layer theme { [data-caso], [data-mensaje][hidden], [data-desde][hidden] { display: block !important } [data-detalle] { display: block !important } [data-mandos] { display: none !important } }</style></noscript>
+</protocolo-pki>
+
+<style>
+  .fila {
+    height: 3.75rem;
+
+    &:not(:has(.raya)) {
+      height: 2.4rem;
+    }
+  }
+  .raya {
+    top: 76%;
+    left: var(--x);
+    width: var(--ancho);
+  }
+  .nombre {
+    top: 0.3rem;
+    left: calc(var(--x) + var(--ancho) / 2);
+    width: var(--hueco);
+    justify-content: center;
+    transform: translateX(-50%);
+
+    &:is(.del-principio, .del-final) {
+      left: 0;
+      width: 100%;
+      justify-content: start;
+      transform: none;
+    }
+    &.del-final {
+      justify-content: end;
+    }
+  }
+  @media (width >= 40rem) {
+    .fila.dentro {
+      height: 3rem;
+
+      & .raya {
+        top: 50%;
+      }
+      & .nombre {
+        top: 50%;
+        left: calc(var(--x) + var(--ancho) / 2);
+        justify-content: center;
+        width: var(--hueco);
+        transform: translate(-50%, -50%);
+      }
+    }
+  }
+  .cosa {
+    padding: 0.3rem 0.7rem;
+    border-radius: 0.7rem;
+    background: var(--tarjeta);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    font-weight: 550;
+  }
+  .cosa-red {
+    background: var(--bloque-2);
+  }
+  .cosa[data-nueva] {
+    background: var(--lima);
+    color: var(--botella);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-llega] .linea {
+      transform-origin: left;
+      animation: tira 0.45s ease-out;
+    }
+    [data-llega] .del-reves .linea {
+      transform-origin: right;
+    }
+    [data-llega] .sobre {
+      animation: aparece 0.45s ease-out;
+    }
+    [data-llega-cosa] {
+      animation: aparece 0.35s 0.25s ease-out backwards;
+    }
+  }
+  @keyframes tira {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes aparece {
+    from {
+      opacity: 0;
+      scale: 0.85;
+    }
+  }
+</style>
+
+<script>
+  class ProtocoloPki extends HTMLElement {
+    connectedCallback() {
+      const uno = <T extends HTMLElement>(cual: string) => this.querySelector<T>(cual)!;
+      const mensajes = [...this.querySelectorAll<HTMLElement>("[data-mensaje]")];
+      const cosas = [...this.querySelectorAll<HTMLElement>("[data-desde]")];
+      const [sigue, atras] = [uno("[data-sigue]"), uno<HTMLButtonElement>("[data-atras]")];
+      const pregunta = this.querySelector<HTMLElement>("[data-pregunta]");
+      const antes = Number(pregunta?.dataset.antes);
+      let [actual, contestada] = [0, false];
+
+      const pinta = (cual: number) => {
+        const avanza = cual > actual;
+        actual = cual;
+        mensajes.forEach((m, i) => {
+          m.hidden = i > actual;
+          m.toggleAttribute("data-actual", i === actual);
+          m.toggleAttribute("data-llega", avanza && i === actual);
+        });
+        for (const cosa of cosas) {
+          const desde = Number(cosa.dataset.desde);
+          cosa.hidden = desde > actual;
+          cosa.toggleAttribute("data-nueva", desde === actual);
+          cosa.toggleAttribute("data-llega-cosa", avanza && desde === actual);
+        }
+        uno("[data-cuenta]").textContent = `${actual + 1} de ${mensajes.length}`;
+        sigue.textContent = actual < mensajes.length - 1 ? "Siguiente" : "Empezar otra vez";
+        atras.disabled = !actual;
+        if (pregunta) pregunta.hidden = actual !== antes - 1;
+      };
+
+      sigue.addEventListener("click", () => {
+        if (actual < mensajes.length - 1) return pinta(actual + 1);
+        pinta(0);
+        if (!pregunta || !contestada) return;
+        contestada = false;
+        uno("[data-porque]").textContent = "";
+        for (const opcion of pregunta.querySelectorAll("[data-opcion]")) opcion.removeAttribute("aria-pressed");
+      });
+      atras.addEventListener("click", () => pinta(actual - 1));
+      this.addEventListener("click", (e) => {
+        const boton = (e.target as HTMLElement).closest<HTMLElement>("[data-ve], [data-opcion]");
+        if (boton?.dataset.ve) pinta(Number(boton.dataset.ve));
+        if (!boton?.dataset.opcion || !pregunta) return;
+        contestada = true;
+        for (const opcion of pregunta.querySelectorAll("[data-opcion]")) opcion.setAttribute("aria-pressed", String(opcion === boton));
+        const porque = uno("[data-porque]");
+        porque.textContent = `${boton.dataset.opcion === pregunta.dataset.correcta ? "Correcto." : "No es así."} ${porque.dataset.texto}`;
+      });
+    }
+  }
+  customElements.define("protocolo-pki", ProtocoloPki);
+</script>

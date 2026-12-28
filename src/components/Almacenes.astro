@@ -1,0 +1,104 @@
+---
+// Un servidor y cinco equipos con almacenes distintos: cuáles conectan según lo que envía y las raíces que tienen.
+import { conecta, trae, type Equipo, type Servidor } from "../practica/figuras";
+import Casilla from "./Casilla.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const equipos: [Equipo, string, string][] = [
+  ["chrome", "Portátil con Chrome", "Almacén propio y raíces que añade la empresa"],
+  ["firefox", "Portátil con Firefox", "Almacén propio"],
+  ["java", "Aplicación en Java", "Archivo cacerts"],
+  ["movil", "Móvil sin actualizar", "Raíces de hace ocho años"],
+  ["contenedor", "Contenedor mínimo", "Ninguna raíz"],
+];
+const servidor: Servidor = { ca: "publica", enviaIntermedia: false };
+---
+
+<almacenes-pki class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="letra-figura">Una web y cinco equipos que se conectan a ella</p>
+  <div class="mt-4 rounded-2xl bg-bloque p-4 text-white sm:p-5">
+    <p class="font-semibold">Servidor</p>
+    <fieldset class="mt-2.5 flex flex-wrap gap-2 text-tinta">
+      <legend class="sr-only">Quién ha emitido el certificado</legend>
+      {[["publica", "Certificado de una CA pública"], ["empresa", "Certificado de la CA de la empresa"]].map(([valor, texto], i) => (
+        <label class="pildora has-checked:bg-lima! has-checked:text-botella!"><input type="radio" name="ca-servidor" value={valor} checked={!i} class="sr-only" />{texto}</label>
+      ))}
+    </fieldset>
+    <div class="mt-2 text-tinta"><Casilla name="envia-intermedia">Enviar también la CA intermedia</Casilla></div>
+  </div>
+
+  <ul class="mt-3 grid gap-2">
+    {
+      equipos.map(([id, nombre, almacen]) => {
+        const { bien, porque } = conecta(id, servidor, false);
+        return (
+          <li data-equipo={id} data-va={bien ? "si" : "no"} class="group/va grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 rounded-2xl bg-relleno p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
+            <span class="contents"><SiNo class="size-7" /></span>
+            <div class="min-w-0">
+              <p class="leading-snug font-semibold">{nombre} <span class="font-normal text-suave">· {almacen}</span></p>
+              <p data-porque class="mt-0.5 leading-snug">{porque}</p>
+            </div>
+            <button type="button" data-instala aria-pressed="false" hidden={trae(id, servidor.ca)} class="boton boton-2 min-h-11! px-4! py-1.5! leading-tight max-sm:col-start-2 max-sm:mt-3 max-sm:justify-self-start">Instalar la raíz</button>
+          </li>
+        );
+      })
+    }
+  </ul>
+  <p data-resumen role="status" class="mt-4 font-medium">Conectan 2 de 5. Si solo se prueba con un navegador, parece que todo funciona.</p>
+  <ComoSeLee>
+    El certificado de la web lo ha firmado una CA intermedia, y a esta la ha firmado la raíz. Chrome descarga la intermedia
+    cuando el certificado indica dónde está, y Firefox trae guardadas las de las CA públicas. La intermedia de la empresa
+    no está publicada en ningún sitio, así que nadie puede obtenerla por su cuenta.
+  </ComoSeLee>
+</almacenes-pki>
+
+<script>
+  import { conecta, trae, type Equipo, type Servidor } from "../practica/figuras";
+
+  class AlmacenesPki extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("change", (e) => {
+        // Cada CA tiene su raíz: al cambiar de una a otra, la instalada ya no sirve.
+        if ((e.target as HTMLInputElement).type === "radio") for (const boton of this.querySelectorAll("[data-instala]")) boton.setAttribute("aria-pressed", "false");
+        this.pinta();
+      });
+      this.addEventListener("click", (e) => {
+        const boton = (e.target as HTMLElement).closest("[data-instala]");
+        if (!boton) return;
+        boton.setAttribute("aria-pressed", String(boton.getAttribute("aria-pressed") === "false"));
+        this.pinta();
+      });
+    }
+
+    pinta() {
+      const servidor: Servidor = {
+        ca: this.querySelector<HTMLInputElement>("[name=ca-servidor]:checked")!.value as Servidor["ca"],
+        enviaIntermedia: this.querySelector<HTMLInputElement>("[name=envia-intermedia]")!.checked,
+      };
+      let van = 0;
+      for (const fila of this.querySelectorAll<HTMLElement>("[data-equipo]")) {
+        const equipo = fila.dataset.equipo as Equipo;
+        const boton = fila.querySelector<HTMLElement>("[data-instala]")!;
+        const instalada = boton.getAttribute("aria-pressed") === "true";
+        const { bien, porque } = conecta(equipo, servidor, instalada);
+        fila.dataset.va = bien ? "si" : "no";
+        fila.querySelector("[data-porque]")!.textContent = porque;
+        boton.hidden = trae(equipo, servidor.ca);
+        boton.textContent = instalada ? "Quitar la raíz" : "Instalar la raíz";
+        if (bien) van++;
+      }
+      const consejo = !servidor.enviaIntermedia
+        ? servidor.ca === "publica" && van
+          ? "Si solo se prueba con un navegador, parece que todo funciona."
+          : "Falta la intermedia: el fallo está en el servidor."
+        : van === 5
+          ? "El servidor envía la cadena completa y todos tienen la raíz."
+          : servidor.ca === "empresa"
+            ? "El servidor está bien configurado. Falta distribuir la raíz de la empresa."
+            : "El servidor está bien configurado. Lo que falta está en los equipos.";
+      this.querySelector("[data-resumen]")!.textContent = `${van === 1 ? "Conecta" : "Conectan"} ${van} de 5. ${consejo}`;
+    }
+  }
+  customElements.define("almacenes-pki", AlmacenesPki);
+</script>

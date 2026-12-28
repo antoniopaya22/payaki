@@ -76,7 +76,11 @@ mayoría de edad sin revelar la fecha de nacimiento.
 En España, el reglamento se complementa con la Ley 6/2020. Algunos documentos citan todavía la Ley
 59/2003, de firma electrónica, que está derogada.
 
-<Pregunta texto="Se crea un certificado con una clave de 8192 bits, a nombre de una empresa y con todas las marcas de cualificado. ¿Es un certificado cualificado?">
+<Pregunta
+  texto="Se crea un certificado con una clave de 8192 bits, a nombre de una empresa y con todas las marcas de cualificado. ¿Es un certificado cualificado?"
+  opciones={["Sí, porque lleva todas las marcas", "Sí, por el tamaño de la clave", "No, el emisor no está en la lista de confianza"]}
+  correcta={2}
+>
   No. Las marcas las ha incluido quien lo ha creado y el tamaño de la clave no influye. Al verificarlo se
   buscará al emisor en la lista de confianza y no figurará en ella.
 </Pregunta>

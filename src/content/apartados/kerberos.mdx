@@ -8,8 +8,8 @@ practicas: [haz-de-kerberos]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 Kerberos permite introducir la contraseña una sola vez al comenzar la jornada y acceder después a los
 servicios de la organización sin repetirla. Es el sistema que utilizan los dominios de Windows.
@@ -21,17 +21,19 @@ se comprueba el tique.
 La entrada y la taquilla forman el **KDC**, un servidor que conoce a todos los usuarios y servicios y
 comparte una clave con cada uno. La pulsera es el **TGT** y el tique es el **ticket de servicio**.
 
-<Conversacion
+<Protocolo
   titulo="Del inicio de sesión al servicio de archivos"
   quienes={["Lucía", "KDC", "Servicio"]}
+  tienen={[["Contraseña"], ["Clave de cada usuario y servicio", "Clave de krbtgt"], ["Clave del servicio"], []]}
+  pregunta={{ antes: 3, texto: "Lucía va a recibir un ticket para `archivos`. ¿Con qué clave irá cifrado?", opciones: ["Con la de Lucía", "Con la del servicio", "Con la de `krbtgt`"], correcta: 1, porque: "Así Lucía lo transporta sin poder leerlo ni modificarlo, y el servicio lo comprueba sin consultar al KDC." }}
   mensajes={[
-    { de: 0, a: 1, nombre: "AS-REQ", texto: "Lucía se identifica y envía la hora cifrada con una clave derivada de su contraseña. La contraseña no se transmite." },
-    { de: 1, a: 0, nombre: "AS-REP", texto: "Recibe el TGT, cifrado con una clave que solo tiene el KDC, y una clave de sesión que Lucía sí puede descifrar." },
-    { de: 0, a: 1, nombre: "TGS-REQ", texto: "Presenta el TGT y solicita acceso a `archivos`. Demuestra que tiene la clave de sesión cifrando la hora con ella." },
-    { de: 1, a: 0, nombre: "TGS-REP", texto: "Un ticket para `archivos`, cifrado con la clave de ese servicio, y otra clave de sesión." },
-    { de: 0, a: 2, nombre: "AP-REQ", texto: "El ticket y la hora cifrada con la nueva clave de sesión." },
-    { de: 2, a: 2, nombre: "Comprobación", texto: "Descifra el ticket con su clave, obtiene la de sesión y verifica que la hora es reciente y no se ha repetido. No consulta al KDC." },
-    { de: 2, a: 0, nombre: "AP-REP", texto: "Si Lucía lo ha solicitado, el servicio devuelve la hora cifrada y demuestra también su identidad." },
+    { de: 0, a: 1, nombre: "AS-REQ", texto: "Lucía se identifica y envía la hora cifrada con una clave derivada de su contraseña. La contraseña no se transmite.", gana: [[], ["Hora cifrada por Lucía"], [], ["Nombre de Lucía", "Hora cifrada"]] },
+    { de: 1, a: 0, nombre: "AS-REP", texto: "Recibe el TGT, cifrado con una clave que solo tiene el KDC, y una clave de sesión que Lucía sí puede descifrar.", gana: [["TGT, que no puede abrir", "Clave de sesión con el KDC"], [], [], ["TGT cifrado"]] },
+    { de: 0, a: 1, nombre: "TGS-REQ", texto: "Presenta el TGT y solicita acceso a `archivos`. Demuestra que tiene la clave de sesión cifrando la hora con ella.", gana: [[], ["TGT, que sí puede abrir"], [], ["Nombre del servicio"]] },
+    { de: 1, a: 0, nombre: "TGS-REP", texto: "Un ticket para `archivos`, cifrado con la clave de ese servicio, y otra clave de sesión.", gana: [["Ticket, que no puede abrir", "Clave de sesión con el servicio"], [], [], ["Ticket cifrado"]] },
+    { de: 0, a: 2, nombre: "AP-REQ", texto: "El ticket y la hora cifrada con la nueva clave de sesión.", gana: [[], [], ["Ticket, que sí puede abrir", "Hora cifrada"], ["Hora cifrada para el servicio"]] },
+    { de: 2, a: 2, nombre: "Comprobación", texto: "Descifra el ticket con su clave, obtiene la de sesión y verifica que la hora es reciente y no se ha repetido. No consulta al KDC.", gana: [[], [], ["Clave de sesión con Lucía", "Identidad de Lucía"], []] },
+    { de: 2, a: 0, nombre: "AP-REP", texto: "Si Lucía lo ha solicitado, el servicio devuelve la hora cifrada y demuestra también su identidad.", gana: [["Identidad del servicio"], [], [], []] },
   ]}
 />
 
@@ -78,7 +80,11 @@ retirando. Conviene localizar y actualizar los sistemas que todavía lo usen.
 Se pueden combinar. Una web interna puede utilizar TLS para proteger la conexión y Kerberos para
 identificar al usuario.
 
-<Pregunta texto="El KDC deja de funcionar a media mañana. ¿Pierden el acceso todos los usuarios?">
+<Pregunta
+  texto="El KDC deja de funcionar a media mañana. ¿Pierden el acceso todos los usuarios?"
+  opciones={["No, los tickets ya emitidos siguen siendo válidos", "Sí, todos al instante", "No, y además pueden iniciar sesiones nuevas"]}
+  correcta={0}
+>
   No de inmediato. Los tickets ya emitidos siguen siendo válidos, porque cada servicio los comprueba
   por sí mismo. No se podrán solicitar tickets nuevos ni iniciar sesión, así que el impacto aumentará
   con el tiempo. Por eso se despliega siempre más de un KDC.

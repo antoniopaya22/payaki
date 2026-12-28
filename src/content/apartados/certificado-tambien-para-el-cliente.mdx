@@ -8,21 +8,23 @@ practicas: [deja-entrar-a-quien-toca]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 En una conexión web habitual solo el servidor presenta un certificado; el usuario se identifica
 después, normalmente con una contraseña. En **mTLS** presentan certificado las dos partes:
 
-<Conversacion
+<Protocolo
   titulo="Mensajes que añade mTLS"
   quienes={["Cliente", "Servidor"]}
+  tienen={[["Certificado de cliente", "Clave privada de cliente"], ["Certificado de la CA de clientes", "Permisos de cada cliente"], []]}
+  pregunta={{ antes: 2, texto: "El servidor ya tiene el certificado del cliente. ¿Queda demostrada su identidad?", opciones: ["Sí", "No"], correcta: 1, porque: "El certificado es público y cualquiera puede copiarlo. Falta demostrar que se posee la clave privada." }}
   mensajes={[
-    { de: 1, a: 0, nombre: "CertificateRequest", texto: "Además de identificarse, el servidor solicita un certificado al cliente.", cifrado: true },
-    { de: 0, a: 1, nombre: "Certificate", texto: "El del cliente. En TLS 1.3 se envía cifrado, de modo que un tercero no puede saber quién se conecta.", cifrado: true },
-    { de: 0, a: 1, nombre: "CertificateVerify", texto: "Firma la negociación con su clave privada. Copiar el certificado no es suficiente.", cifrado: true },
-    { de: 1, a: 1, nombre: "Autenticación", texto: "Comprueba la cadena con la CA designada para clientes, las fechas y el uso `clientAuth`." },
-    { de: 1, a: 1, nombre: "Autorización", texto: "Consulta qué permisos tiene ese cliente. Es un paso independiente y corresponde a la aplicación." },
+    { de: 1, a: 0, nombre: "CertificateRequest", texto: "Además de identificarse, el servidor solicita un certificado al cliente.", cifrado: true, gana: [["Petición de certificado"], [], ["Mensajes que no puede leer"]] },
+    { de: 0, a: 1, nombre: "Certificate", texto: "El del cliente. En TLS 1.3 se envía cifrado, de modo que un tercero no puede saber quién se conecta.", cifrado: true, gana: [[], ["Certificado del cliente"], []] },
+    { de: 0, a: 1, nombre: "CertificateVerify", texto: "Firma la negociación con su clave privada. Copiar el certificado no es suficiente.", cifrado: true, gana: [[], ["Firma de la negociación"], []] },
+    { de: 1, a: 1, nombre: "Autenticación", texto: "Comprueba la cadena con la CA designada para clientes, las fechas y el uso `clientAuth`.", gana: [[], ["Identidad comprobada"], []] },
+    { de: 1, a: 1, nombre: "Autorización", texto: "Consulta qué permisos tiene ese cliente. Es un paso independiente y corresponde a la aplicación.", gana: [[], ["Permisos de este cliente"], []] },
   ]}
 />
 
@@ -81,7 +83,11 @@ openssl s_client -connect localhost:8443 -CAfile ca.pem -cert cliente.pem -key c
 La opción `-Verify`, con mayúscula, exige el certificado del cliente. Con minúscula lo solicita, pero
 permite continuar si no se presenta.
 
-<Pregunta texto="El cliente muestra «Verify return code: 0 (ok)». ¿Significa que el servidor ha aceptado su certificado?">
+<Pregunta
+  texto="El cliente muestra «Verify return code: 0 (ok)». ¿Significa que el servidor ha aceptado su certificado?"
+  opciones={["Sí, el código 0 cubre las dos partes", "No, se refiere al certificado del servidor", "Sí, si el servidor utiliza `-Verify`"]}
+  correcta={1}
+>
   No. Ese mensaje se refiere al certificado del servidor, que es el que comprueba el cliente. Para
   saber si se ha aceptado el del cliente hay que consultar la respuesta o el registro del servidor.
 </Pregunta>

@@ -9,6 +9,7 @@ practicas: [cambia-un-mensaje-cifrado]
 
 import Aviso from "../../components/Aviso.astro";
 import Cesar from "../../components/Cesar.astro";
+import ImagenCifrada from "../../components/ImagenCifrada.astro";
 import Parejas from "../../components/Parejas.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
@@ -32,6 +33,11 @@ algoritmo que protege los discos, los móviles y la mayoría de las conexiones a
 Cifrar un mensaje no impide que alguien lo modifique. Con algunos modos de cifrado, un atacante que
 no conoce la clave puede alterar una parte concreta del contenido. En una orden de pago, si sabe en
 qué posición está el importe, puede cambiarlo sin llegar a leerlo.
+
+El modo de cifrado también influye en lo que se puede deducir sin la clave. Cifra la imagen en cada modo
+y, después, altérala:
+
+<ImagenCifrada />
 
 Por eso se utiliza cifrado autenticado, como AES-GCM. El mensaje se acompaña de una etiqueta de
 autenticación, y si se modifica un solo bit la etiqueta no coincide y el mensaje se rechaza.
@@ -79,7 +85,11 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in aviso.enc -pass pass:cuatro
 Este modo cifra el contenido, pero no detecta modificaciones. En el laboratorio comprobarás las
 consecuencias.
 
-<Pregunta texto="Ana y Bruno comparten una clave. Bruno muestra un mensaje que se descifra con ella y afirma que lo escribió Ana. ¿Es una prueba válida?">
+<Pregunta
+  texto="Ana y Bruno comparten una clave. Bruno muestra un mensaje que se descifra con ella y afirma que lo escribió Ana. ¿Es una prueba válida?"
+  opciones={["Sí, porque solo Ana tiene esa clave", "No, porque Bruno también pudo escribirlo", "Sí, si se utilizó cifrado autenticado"]}
+  correcta={1}
+>
   No. Bruno tiene la misma clave, así que pudo escribirlo él. Entre los dos es suficiente, porque
   cada uno sabe lo que ha enviado, pero no demuestra nada ante un tercero. Para eso se necesita una
   firma digital.

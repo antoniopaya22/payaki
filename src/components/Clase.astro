@@ -126,10 +126,15 @@ const boton = "boton boton-2 bg-relleno! hover:bg-claro!";
       if (!this.contains(document.activeElement)) this.escena.focus({ preventScroll: true });
     }
 
+    /** Los mensajes que faltan del protocolo que se ve, que puede tener varios casos */
+    porSalir() {
+      return [...this.laminas[this.cual].querySelectorAll<HTMLElement>("[data-mensaje][hidden]")].filter((mensaje) => !mensaje.closest("[data-caso][hidden]"));
+    }
+
     /** La letra más grande con la que cabe la figura entera. Si es muy larga, se queda en una legible y se desplaza. */
     ajusta() {
       const { escena, raiz } = this;
-      const porSalir = [...this.laminas[this.cual].querySelectorAll<HTMLElement>("[data-mensaje][hidden]")];
+      const porSalir = this.porSalir();
       for (const mensaje of porSalir) mensaje.hidden = false;
       const minima = Math.max(18, innerHeight / 42);
       let letra = Math.max(minima, Math.min(innerHeight / 25, innerWidth / 46));
@@ -142,10 +147,10 @@ const boton = "boton boton-2 bg-relleno! hover:bg-claro!";
     }
 
     sigue() {
-      const lamina = this.laminas[this.cual];
-      // En una conversación, primero salen los mensajes que falten.
-      if (lamina.querySelector("[data-mensaje][hidden]")) {
-        lamina.querySelector<HTMLElement>("[data-sigue]")!.click();
+      const [mensaje] = this.porSalir();
+      // En un protocolo, primero salen los mensajes que falten.
+      if (mensaje) {
+        mensaje.closest("[data-caso]")!.querySelector<HTMLElement>("[data-sigue]")!.click();
         this.escena.scrollTop = this.escena.scrollHeight;
       } else if (this.cual < this.laminas.length - 1) this.ve(this.cual + 1);
       else if (this.dataset.siguiente) location.assign(`${this.dataset.siguiente}0`);

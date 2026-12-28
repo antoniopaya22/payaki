@@ -8,9 +8,9 @@ practicas: [identificar-autenticar-autorizar, es-mfa, que-protocolo-es, repite-u
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 Al registrarse en un hotel, una persona da su nombre, muestra un documento de identidad y recibe una
 tarjeta que abre únicamente su habitación. Son tres procesos que conviene diferenciar:
@@ -44,14 +44,47 @@ Enviar la contraseña al servidor permite que quien la intercepte la reutilice. 
 respuesta lo evita: el servidor envía un número aleatorio y el usuario devuelve un cálculo realizado
 con ese número y su secreto, que nunca se transmite.
 
-<Conversacion
+<Protocolo
   titulo="Reto y respuesta"
-  quienes={["Usuaria", "Servidor"]}
-  mensajes={[
-    { de: 0, a: 1, nombre: "Soy Lucía", texto: "Es solo una identificación. Todavía no se ha demostrado nada." },
-    { de: 1, a: 0, nombre: "Reto: 7f3a91…", texto: "Un número aleatorio nuevo, que no se repetirá." },
-    { de: 0, a: 1, nombre: "Respuesta", texto: "Un cálculo con el reto y el secreto, o una firma del reto con la clave privada." },
-    { de: 1, a: 1, nombre: "Comprobación", texto: "Una respuesta grabada no servirá en otra ocasión, porque el reto será diferente." },
+  casos={[
+    {
+      nombre: "Lucía inicia sesión",
+      quienes: ["Lucía", "Servidor"],
+      tienen: [["Secreto"], ["Secreto de Lucía"], []],
+      pregunta: { antes: 3, texto: "Quien observa la red tiene el reto y la respuesta. ¿Ha obtenido el secreto?", opciones: ["Sí", "No"], correcta: 1, porque: "El cálculo no se puede invertir. Pero si el secreto fuera una contraseña previsible, podría probar candidatos hasta dar con ella." },
+      mensajes: [
+        { de: 0, a: 1, nombre: "Soy Lucía", texto: "Es solo una identificación. Todavía no se ha demostrado nada.", gana: [[], ["Nombre de usuaria"], ["Nombre de usuaria"]] },
+        { de: 1, a: 0, nombre: "Reto: 7f3a91…", texto: "Un número aleatorio nuevo, que no se repetirá.", gana: [["Reto 7f3a91"], [], ["Reto 7f3a91"]] },
+        { de: 0, a: 1, nombre: "Respuesta", texto: "Un cálculo con el reto y el secreto, o una firma del reto con la clave privada.", gana: [[], ["Respuesta a 7f3a91"], ["Respuesta a 7f3a91"]] },
+        { de: 1, a: 1, nombre: "Comprobación", texto: "El servidor repite el cálculo y compara el resultado.", gana: [[], ["Identidad comprobada"], []] },
+      ],
+    },
+    {
+      nombre: "Se repite con otro reto",
+      quienes: ["Atacante", "Servidor"],
+      atacante: 0,
+      tienen: [["Nombre de usuaria", "Reto 7f3a91", "Respuesta a 7f3a91"], ["Secreto de Lucía"]],
+      pregunta: { antes: 2, texto: "El atacante grabó la respuesta a `7f3a91`. ¿Le sirve para este reto?", opciones: ["Sí", "No"], correcta: 1, porque: "La respuesta depende del reto. Para calcular la nueva necesitaría el secreto." },
+      mensajes: [
+        { de: 0, a: 1, nombre: "Soy Lucía", texto: "El nombre no es secreto, y cualquiera puede enviarlo.", gana: [[], ["Nombre de usuaria"]] },
+        { de: 1, a: 0, nombre: "Reto: c04d2e…", texto: "El servidor genera uno nuevo en cada inicio de sesión.", gana: [["Reto c04d2e"], []] },
+        { de: 0, a: 1, nombre: "Respuesta grabada", texto: "Es la única que tiene.", gana: [[], ["Respuesta a 7f3a91"]] },
+        { de: 1, a: 1, nombre: "Rechazo", texto: "El servidor esperaba la respuesta a `c04d2e`.", gana: [[], ["Intento rechazado"]] },
+      ],
+    },
+    {
+      nombre: "Se repite con el mismo reto",
+      quienes: ["Atacante", "Servidor"],
+      atacante: 0,
+      tienen: [["Nombre de usuaria", "Reto 7f3a91", "Respuesta a 7f3a91"], ["Secreto de Lucía"]],
+      pregunta: { antes: 3, texto: "¿Aceptará el servidor la respuesta grabada?", opciones: ["Sí", "No"], correcta: 0, porque: "Es la respuesta correcta a ese reto. El servidor no puede saber que es una copia." },
+      mensajes: [
+        { de: 0, a: 1, nombre: "Soy Lucía", texto: "El nombre no es secreto, y cualquiera puede enviarlo.", gana: [[], ["Nombre de usuaria"]] },
+        { de: 1, a: 0, nombre: "Reto: 7f3a91…", texto: "Este servidor está mal programado y envía siempre el mismo.", gana: [[], []] },
+        { de: 0, a: 1, nombre: "Respuesta grabada", texto: "No ha tenido que calcular nada.", gana: [[], ["Respuesta a 7f3a91"]] },
+        { de: 1, a: 1, nombre: "Acceso concedido", texto: "El atacante entra sin conocer el secreto. Una contraseña más larga no lo habría evitado.", gana: [["Sesión a nombre de Lucía"], ["Identidad mal comprobada"]] },
+      ],
+    },
   ]}
 />
 
@@ -81,7 +114,11 @@ En un sistema de inicio de sesión único, un proveedor firma la identidad del u
 aplicaciones la aceptan. Quien obtenga la clave de firma de ese proveedor podrá suplantar a cualquier
 usuario, por lo que requiere la misma protección que la clave de una CA.
 
-<Pregunta texto="Un banco solicita la contraseña y un código enviado por SMS. ¿Son dos factores? ¿Es un método seguro?">
+<Pregunta
+  texto="Un banco solicita la contraseña y un código enviado por SMS. ¿Son dos factores? ¿Es un método seguro?"
+  opciones={["Son dos factores, aunque de los más débiles", "Es un solo factor", "Son dos factores, y de los más seguros"]}
+  correcta={0}
+>
   Son dos factores: algo que se sabe y algo que se tiene, la línea telefónica. Sin embargo, es una de
   las opciones más débiles. El código se puede capturar en una web falsa y utilizar de inmediato, u
   obtenerse mediante un duplicado de la SIM. Es preferible a usar solo la contraseña, pero existen

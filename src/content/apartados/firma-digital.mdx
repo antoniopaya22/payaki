@@ -9,6 +9,7 @@ practicas: [firma-un-documento]
 
 import Aviso from "../../components/Aviso.astro";
 import Claves from "../../components/Claves.astro";
+import FirmaViva from "../../components/FirmaViva.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
 Un contrato recibido por correo puede incluir su huella SHA-256, y esa huella puede coincidir. Aun
@@ -26,7 +27,12 @@ El proceso tiene tres pasos:
 2. Con esa huella y la clave privada se genera la firma, que se envía junto al documento.
 3. Quien lo recibe comprueba, con la clave pública, que el documento y la firma se corresponden.
 
-Cualquier modificación del documento hace que la comprobación falle. La clave pública no permite
+Cualquier modificación del documento hace que la comprobación falle. Cambia el importe, altera la firma o
+comprueba con otra clave:
+
+<FirmaViva />
+
+La clave pública no permite
 firmar ni deducir la clave privada, por lo que se puede distribuir libremente.
 
 ## Qué demuestra una firma válida
@@ -59,7 +65,11 @@ El resultado es `Verified OK`. Modifica después la hora en `carta.txt` y repite
 respuesta será `Verification failure`. La comprobación indica que el documento ha cambiado, pero no
 qué parte.
 
-<Pregunta texto="Recibes un contrato firmado por tu proveedor. En el mismo correo se adjunta la clave pública para comprobarlo, y la verificación es correcta. ¿Está demostrado que lo ha firmado el proveedor?">
+<Pregunta
+  texto="Recibes un contrato firmado por tu proveedor. En el mismo correo se adjunta la clave pública para comprobarlo, y la verificación es correcta. ¿Está demostrado que lo ha firmado el proveedor?"
+  opciones={["Sí, porque la verificación es correcta", "No, la clave pública la aporta el propio remitente", "Sí, porque el documento no ha cambiado"]}
+  correcta={1}
+>
   No. Lo ha firmado quien tenga la clave privada correspondiente, y la clave pública la ha facilitado
   el propio remitente. Es necesario que una entidad de confianza acredite que esa clave pertenece al
   proveedor. Esa acreditación es un certificado.

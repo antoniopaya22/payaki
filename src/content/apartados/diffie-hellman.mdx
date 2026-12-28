@@ -8,8 +8,8 @@ practicas: [diffie-hellman, elgamal, alguien-en-medio]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Cuenta from "../../components/Cuenta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 Ana y Bruno necesitan acordar una clave secreta, pero solo disponen de un canal que otras personas
 pueden escuchar. En 1976, Whitfield Diffie y Martin Hellman publicaron un método para conseguirlo.
@@ -34,15 +34,53 @@ protección prolongada, 3072 bits o una curva elíptica.
 Diffie-Hellman protege frente a quien se limita a escuchar. Si un atacante puede además interceptar y
 sustituir los mensajes, la situación cambia:
 
-<Conversacion
-  titulo="Un intermediario entre Ana y Bruno"
-  quienes={["Ana", "Mallory", "Bruno"]}
-  mensajes={[
-    { de: 0, a: 1, nombre: "Valor público de Ana", texto: "Iba dirigido a Bruno, pero Mallory lo retiene." },
-    { de: 1, a: 2, nombre: "Valor público de Mallory", texto: "Bruno cree que procede de Ana." },
-    { de: 2, a: 1, nombre: "Valor público de Bruno", texto: "Tampoco llega a Ana." },
-    { de: 1, a: 0, nombre: "Valor público de Mallory", texto: "Ana cree que procede de Bruno." },
-    { de: 1, a: 1, nombre: "Dispone de dos secretos", texto: "Uno con cada parte. Puede descifrar, leer, modificar y volver a cifrar todos los mensajes." },
+<Protocolo
+  titulo="El mismo acuerdo ante tres situaciones"
+  casos={[
+    {
+      nombre: "Alguien escucha",
+      quienes: ["Ana", "Bruno"],
+      observa: "Eva, que escucha la red",
+      tienen: [["Exponente secreto de Ana"], ["Exponente secreto de Bruno"], ["Los valores p y g"]],
+      pregunta: { antes: 2, texto: "Eva conoce p, g y los dos valores públicos. ¿Puede calcular el secreto?", opciones: ["Sí", "No"], correcta: 1, porque: "Necesitaría uno de los dos exponentes, y obtenerlo a partir de un valor público es el problema del logaritmo discreto." },
+      mensajes: [
+        { de: 0, a: 1, nombre: "Valor público de Ana", texto: "El resto que resulta de elevar `g` a su exponente secreto.", gana: [[], ["Valor público de Ana"], ["Valor público de Ana"]] },
+        { de: 1, a: 0, nombre: "Valor público de Bruno", texto: "Calculado del mismo modo, con el exponente de Bruno.", gana: [["Valor público de Bruno"], [], ["Valor público de Bruno"]] },
+        { de: 0, a: 0, nombre: "Calcula el secreto", texto: "Eleva el valor de Bruno a su propio exponente.", gana: [["Secreto compartido"], [], []] },
+        { de: 1, a: 1, nombre: "Calcula el secreto", texto: "Eleva el valor de Ana a su propio exponente y obtiene el mismo número.", gana: [[], ["Secreto compartido"], []] },
+        { de: 0, a: 1, nombre: "Mensaje", texto: "Va cifrado con una clave obtenida del secreto.", cifrado: true, gana: [[], ["Mensaje de Ana"], ["Mensaje cifrado"]] },
+      ],
+    },
+    {
+      nombre: "Alguien sustituye los mensajes",
+      quienes: ["Ana", "Mallory", "Bruno"],
+      atacante: 1,
+      tienen: [["Exponente secreto de Ana"], ["Exponente secreto de Mallory"], ["Exponente secreto de Bruno"]],
+      pregunta: { antes: 4, texto: "Ana calcula ahora el secreto. ¿Con quién lo comparte?", opciones: ["Con Bruno", "Con Mallory"], correcta: 1, porque: "El valor público que ha recibido es el de Mallory, y Ana no tiene forma de saberlo." },
+      mensajes: [
+        { de: 0, a: 1, nombre: "Valor de Ana", texto: "Iba dirigido a Bruno, pero Mallory lo retiene.", gana: [[], ["Valor público de Ana"], []] },
+        { de: 1, a: 2, nombre: "Valor de Mallory", texto: "Bruno cree que procede de Ana.", gana: [[], [], ["Valor que cree de Ana"]] },
+        { de: 2, a: 1, nombre: "Valor de Bruno", texto: "Tampoco llega a Ana.", gana: [[], ["Valor público de Bruno"], []] },
+        { de: 1, a: 0, nombre: "Valor de Mallory", texto: "Ana cree que procede de Bruno.", gana: [["Valor que cree de Bruno"], [], []] },
+        { de: 1, a: 1, nombre: "Dos secretos", texto: "Uno con cada parte. Puede descifrar, leer, modificar y volver a cifrar todos los mensajes.", gana: [["Secreto con Mallory"], ["Secreto con Ana", "Secreto con Bruno"], ["Secreto con Mallory"]] },
+        { de: 0, a: 1, nombre: "Mensaje", texto: "Ana lo cifra correctamente, pero con el secreto que comparte con Mallory.", cifrado: true, gana: [[], ["Mensaje de Ana"], []] },
+        { de: 1, a: 2, nombre: "Mensaje alterado", texto: "Bruno lo descifra sin ningún error y cree que lo ha escrito Ana.", cifrado: true, gana: [[], [], ["Mensaje que cree de Ana"]] },
+      ],
+    },
+    {
+      nombre: "Bruno firma su parte",
+      quienes: ["Ana", "Mallory", "Bruno"],
+      atacante: 1,
+      tienen: [["Exponente secreto de Ana", "Clave pública de Bruno, ya comprobada"], ["Exponente secreto de Mallory"], ["Exponente secreto de Bruno", "Clave privada de firma"]],
+      pregunta: { antes: 4, texto: "Mallory no tiene la clave privada de Bruno. ¿Aceptará Ana lo que ha recibido?", opciones: ["Sí", "No"], correcta: 1, porque: "Mallory solo puede reenviar la firma de Bruno, y esa firma corresponde a otros valores." },
+      mensajes: [
+        { de: 0, a: 1, nombre: "Valor de Ana", texto: "Mallory lo retiene, igual que antes.", gana: [[], ["Valor público de Ana"], []] },
+        { de: 1, a: 2, nombre: "Valor de Mallory", texto: "Bruno lo recibe en lugar del de Ana.", gana: [[], [], ["Valor de Mallory"]] },
+        { de: 2, a: 1, nombre: "Valor y firma", texto: "Bruno firma los dos valores que ha visto: el suyo y el que ha recibido.", gana: [[], ["Valor y firma de Bruno"], []] },
+        { de: 1, a: 0, nombre: "Valor de Mallory", texto: "Lo envía con la única firma de la que dispone, la que hizo Bruno.", gana: [["Valor de Mallory", "Firma de Bruno sobre otros valores"], [], []] },
+        { de: 0, a: 0, nombre: "Comprobación", texto: "La firma no corresponde a los valores que ha visto Ana, y la conexión se interrumpe. Mallory no obtiene nada útil.", gana: [["Ataque detectado"], [], []] },
+      ],
+    },
   ]}
 />
 

@@ -62,7 +62,11 @@ qué debe hacer. En una PKI conviene supervisar, al menos, estos cuatro casos:
 - Un certificado próximo a caducar.
 - Un uso de la clave de la CA fuera de lo previsto.
 
-<Pregunta texto="Aparece en el registro un certificado para tu web que no reconoces. ¿Se trata necesariamente de un ataque?">
+<Pregunta
+  texto="Aparece en el registro un certificado para tu web que no reconoces. ¿Se trata necesariamente de un ataque?"
+  opciones={["Sí, hay que revocarlo de inmediato", "No, los registros suelen contener errores", "No, puede haberlo solicitado un proveedor"]}
+  correcta={2}
+>
   No. A menudo lo ha solicitado el proveedor de alojamiento u otro departamento. Comprueba qué CA lo
   ha emitido y consúltalo internamente. Si nadie lo reconoce, solicita su revocación a la CA e
   investiga cómo se acreditó el control del dominio.

@@ -8,8 +8,8 @@ practicas: [entra-por-ssh, tuneles-ssh]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 Al conectarse por primera vez a un servidor, SSH muestra este mensaje:
 
@@ -30,16 +30,18 @@ A partir de ese momento, el cliente recuerda la clave y muestra `REMOTE HOST IDE
 CHANGED` si cambia. Puede deberse a una reinstalación o a un ataque, por lo que hay que confirmarlo con
 el administrador antes de eliminar la entrada anterior.
 
-<Conversacion
+<Protocolo
   titulo="Acceso con clave pública"
   quienes={["Cliente", "Servidor"]}
+  tienen={[["Clave privada de la usuaria", "known_hosts"], ["Clave privada del servidor", "authorized_keys"], []]}
+  pregunta={{ antes: 2, texto: "La firma del servidor es correcta. ¿Basta para saber que es el servidor esperado?", opciones: ["Sí", "No"], correcta: 1, porque: "Demuestra que tiene esa clave privada, no de quién es. Falta comparar la clave con una que ya se conozca." }}
   mensajes={[
-    { de: 0, a: 1, nombre: "Acuerdo de claves", texto: "Se intercambian valores públicos en los dos sentidos, como en TLS." },
-    { de: 1, a: 0, nombre: "Clave y firma del servidor", texto: "Demuestra que posee la clave. No interviene ninguna CA." },
-    { de: 0, a: 0, nombre: "Comprobación del servidor", texto: "Busca la clave en `known_hosts`. En la primera conexión, consulta al usuario." },
-    { de: 0, a: 1, nombre: "Usuario y clave pública", texto: "Incluye una firma sobre datos de esta sesión, que no sirve para ninguna otra.", cifrado: true },
-    { de: 1, a: 1, nombre: "Comprobación del usuario", texto: "Busca la clave en el `authorized_keys` de la cuenta y verifica la firma." },
-    { de: 0, a: 1, nombre: "Sesión", texto: "Órdenes, archivos y túneles por el mismo canal.", cifrado: true },
+    { de: 0, a: 1, nombre: "Acuerdo de claves", texto: "Se intercambian valores públicos en los dos sentidos, como en TLS.", gana: [["Secreto compartido"], ["Secreto compartido"], ["Los dos valores públicos"]] },
+    { de: 1, a: 0, nombre: "Clave y firma del servidor", texto: "Demuestra que posee la clave. No interviene ninguna CA.", gana: [["Clave pública del servidor", "Firma del servidor"], [], ["Clave pública del servidor"]] },
+    { de: 0, a: 0, nombre: "Comprobación del servidor", texto: "Busca la clave en `known_hosts`. En la primera conexión, consulta al usuario.", gana: [["Servidor reconocido"], [], []] },
+    { de: 0, a: 1, nombre: "Usuario y clave pública", texto: "Incluye una firma sobre datos de esta sesión, que no sirve para ninguna otra.", cifrado: true, gana: [[], ["Clave pública de la usuaria", "Firma de la sesión"], ["Mensajes que no puede leer"]] },
+    { de: 1, a: 1, nombre: "Comprobación del usuario", texto: "Busca la clave en el `authorized_keys` de la cuenta y verifica la firma.", gana: [[], ["Usuaria autorizada"], []] },
+    { de: 0, a: 1, nombre: "Sesión", texto: "Órdenes, archivos y túneles por el mismo canal.", cifrado: true, gana: [[], ["Órdenes"], ["Tamaño y hora de cada envío"]] },
   ]}
 />
 
@@ -85,7 +87,11 @@ Con `-D 1080`, el servidor actúa como intermediario para cualquier destino.
 El cifrado de SSH termina en el servidor. El tramo entre el servidor y la base de datos depende de la
 protección que tenga esa conexión.
 
-<Pregunta texto="Un administrador cambia el puerto 22 por el 2222 y mantiene el acceso con contraseña. ¿Ha mejorado la seguridad?">
+<Pregunta
+  texto="Un administrador cambia el puerto 22 por el 2222 y mantiene el acceso con contraseña. ¿Ha mejorado la seguridad?"
+  opciones={["Mucho, porque nadie localizará el puerto", "Muy poco, porque se siguen admitiendo contraseñas", "Ha empeorado, porque el puerto no es el estándar"]}
+  correcta={1}
+>
   Muy poco. Recibirá menos intentos automatizados, pero cualquiera que analice el servidor localizará
   el puerto en segundos y podrá probar contraseñas. La medida eficaz es permitir únicamente el acceso
   con clave.

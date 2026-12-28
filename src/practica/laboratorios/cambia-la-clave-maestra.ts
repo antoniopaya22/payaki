@@ -20,7 +20,7 @@ export const cambiaLaClaveMaestra: Laboratorio = {
       async comprueba(m) {
         if (m.texto("datos.key") === undefined || m.texto("socios.cms") === undefined) return;
         const { bien, texto } = await m.openssl("cms", "-cmsout", "-print", "-noout", "-inform", "DER", "-in", "socios.cms");
-        return (bien && /gcm/i.test(texto)) || "`socios.cms` no está cifrado con AES-256-GCM.";
+        return (bien && /algorithm: aes-256-gcm/i.test(texto)) || "`socios.cms` no está cifrado con AES-256-GCM.";
       },
     },
     {

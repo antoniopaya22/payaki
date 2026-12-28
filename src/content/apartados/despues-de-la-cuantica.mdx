@@ -94,7 +94,11 @@ openssl x509 -in futuro.pem -outform DER | wc -c
 Compara el resultado con los 400 bytes, aproximadamente, que ocupa un certificado equivalente con curva
 elíptica.
 
-<Pregunta texto="Un proveedor ofrece «seguridad cuántica» basada en claves RSA de 16 384 bits. ¿Es una solución válida?">
+<Pregunta
+  texto="Un proveedor ofrece «seguridad cuántica» basada en claves RSA de 16 384 bits. ¿Es una solución válida?"
+  opciones={["Sí, la clave es lo bastante grande", "No, el algoritmo de Shor también afecta a esa clave", "Sí, pero solo hasta 2035"]}
+  correcta={1}
+>
   No. El algoritmo de Shor también afecta a esa clave y solo requeriría una máquina algo mayor. Además,
   el rendimiento de las conexiones empeoraría de forma notable. La alternativa adecuada son los
   algoritmos ML-KEM y ML-DSA.

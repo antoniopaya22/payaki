@@ -8,8 +8,9 @@ practicas: [que-clave-toca, un-archivo-para-dos]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
+import VariosDestinatarios from "../../components/VariosDestinatarios.astro";
 
 En la criptografía de clave pública, cada persona tiene dos claves relacionadas entre sí. Funciona
 como un buzón: cualquiera puede introducir una carta por la ranura, pero solo quien tiene la llave
@@ -45,20 +46,24 @@ cientos de bytes. Por eso se combina con el simétrico. El contenido se cifra co
 rápido, y la clave pública se utiliza únicamente para proteger la clave de AES. Así funcionan el
 correo cifrado y muchos servicios de mensajería.
 
-<Conversacion
+<Protocolo
   titulo="Envío de un archivo grande a Bruno"
   quienes={["Ana", "Bruno"]}
+  tienen={[["Archivo"], ["Clave privada de Bruno", "Clave pública de Bruno"], []]}
+  pregunta={{ antes: 3, texto: "A Bruno le falta la clave AES. ¿Con qué clave debe protegerla Ana antes de enviarla?", opciones: ["Con la privada de Ana", "Con la pública de Ana", "Con la pública de Bruno"], correcta: 2, porque: "Solo Bruno tiene la clave privada correspondiente, así que solo él podrá recuperarla." }}
   mensajes={[
-    { de: 1, a: 0, nombre: "Clave pública", texto: "Bruno la publica una sola vez y sirve para todos. Ana debe comprobar que realmente es suya." },
-    { de: 0, a: 0, nombre: "Genera una clave AES", texto: "Es aleatoria y se utilizará solo para este archivo." },
-    { de: 0, a: 1, nombre: "Archivo cifrado con AES", texto: "El tamaño no es un problema: AES es muy rápido y, en modo autenticado, detecta cualquier modificación.", cifrado: true },
-    { de: 0, a: 1, nombre: "Clave AES cifrada", texto: "Son 32 bytes, protegidos con la clave pública de Bruno.", cifrado: true },
-    { de: 1, a: 1, nombre: "Descifra en dos pasos", texto: "Obtiene la clave AES con su clave privada y, con ella, descifra el archivo." },
+    { de: 1, a: 0, nombre: "Clave pública", texto: "Bruno la publica una sola vez y sirve para todos. Ana debe comprobar que realmente es suya.", gana: [["Clave pública de Bruno"], [], ["Clave pública de Bruno"]] },
+    { de: 0, a: 0, nombre: "Genera una clave AES", texto: "Es aleatoria y se utilizará solo para este archivo.", gana: [["Clave AES"], [], []] },
+    { de: 0, a: 1, nombre: "Archivo cifrado con AES", texto: "El tamaño no es un problema: AES es muy rápido y, en modo autenticado, detecta cualquier modificación.", cifrado: true, gana: [[], ["Archivo cifrado"], ["Archivo cifrado"]] },
+    { de: 0, a: 1, nombre: "Clave AES cifrada", texto: "Son 32 bytes, protegidos con la clave pública de Bruno.", cifrado: true, gana: [[], ["Clave AES cifrada"], ["Clave AES cifrada"]] },
+    { de: 1, a: 1, nombre: "Descifra en dos pasos", texto: "Obtiene la clave AES con su clave privada y, con ella, descifra el archivo. Quien observa la red tiene los mismos datos cifrados, pero no la clave privada.", gana: [[], ["Clave AES", "Archivo"], []] },
   ]}
 />
 
 Si el archivo también va dirigido a Carla, no es necesario cifrarlo de nuevo. Se añade otra copia de
-la clave AES cifrada con la clave pública de Carla, y cada destinatario descifra la suya.
+la clave AES cifrada con la clave pública de Carla, y cada destinatario descifra la suya:
+
+<VariosDestinatarios />
 
 El cifrado de clave pública no es más seguro que el simétrico: resuelve un problema distinto. Para
 igualar la seguridad de una clave AES de 128 bits se necesita una clave RSA de 3072, que además sería
@@ -73,7 +78,11 @@ quien pueda leer el archivo.
 La finalidad de una PKI es resolver ese problema: vincular cada clave pública con su titular. Se
 explica a partir del tema 3.
 
-<Pregunta texto="Ana borra por error el archivo original y solo conserva la copia que cifró para Bruno. ¿Puede recuperarlo?">
+<Pregunta
+  texto="Ana borra por error el archivo original y solo conserva la copia que cifró para Bruno. ¿Puede recuperarlo?"
+  opciones={["Sí, con la clave pública de Bruno", "No, necesitaría la clave privada de Bruno", "Sí, con su propia clave privada"]}
+  correcta={1}
+>
   No. Tiene la clave pública de Bruno, que permite cifrar pero no descifrar. Por ese motivo, los
   programas de correo cifrado guardan también una copia de la clave para quien envía el mensaje.
 </Pregunta>

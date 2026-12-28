@@ -8,8 +8,8 @@ practicas: [quien-hace-que, crea-tu-ca]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 Una clave pública no indica a quién pertenece. Si un atacante consigue que aceptes su clave como si
 fuera la de tu banco, la comunicación estará perfectamente cifrada, pero será él quien la lea. En ese
@@ -31,16 +31,40 @@ denomina **infraestructura de clave pública**, o PKI.
 - **Repositorio.** Publica los certificados y la lista de los revocados.
 - **Parte que confía.** Quien comprueba el certificado, como el navegador.
 
-<Conversacion
+<Protocolo
   titulo="Emisión de un certificado"
-  quienes={["Titular", "RA", "CA"]}
-  mensajes={[
-    { de: 0, a: 0, nombre: "Genera sus claves", texto: "La clave privada permanece siempre en su servidor." },
-    { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Contiene la clave pública y los nombres solicitados, y está firmada con la clave privada." },
-    { de: 1, a: 1, nombre: "Comprobación", texto: "Verifica que el solicitante controla el dominio y que solo pide lo que le corresponde." },
-    { de: 1, a: 2, nombre: "Solicitud aprobada", texto: "Un error en este punto daría lugar a un certificado correctamente firmado, pero con datos falsos." },
-    { de: 2, a: 2, nombre: "Firma", texto: "La CA no firma la solicitud recibida: genera un certificado nuevo con los datos aprobados, establece las fechas y los usos, y lo firma con su clave." },
-    { de: 2, a: 0, nombre: "Certificado", texto: "Es público y se puede distribuir sin riesgo." },
+  casos={[
+    {
+      nombre: "La RA comprueba el dominio",
+      quienes: ["Titular", "RA", "CA"],
+      observa: "Navegador que recibe el certificado",
+      tienen: [["Control de tienda.example"], [], ["Clave privada de la CA"], ["CA raíz de confianza"]],
+      pregunta: { antes: 4, texto: "¿La CA firma directamente la solicitud que ha recibido?", opciones: ["Sí", "No"], correcta: 1, porque: "Crea un documento nuevo, el certificado, y decide qué fechas y usos incluye. La solicitud solo aporta datos." },
+      mensajes: [
+        { de: 0, a: 0, nombre: "Genera sus claves", texto: "La clave privada permanece siempre en su servidor.", gana: [["Clave privada", "Clave pública"], [], [], []] },
+        { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Contiene la clave pública y los nombres solicitados, y está firmada con la clave privada.", gana: [[], ["Solicitud firmada"], [], []] },
+        { de: 1, a: 1, nombre: "Comprobación", texto: "Verifica que el solicitante controla el dominio y que solo pide lo que le corresponde.", gana: [[], ["Control del dominio comprobado"], [], []] },
+        { de: 1, a: 2, nombre: "Solicitud aprobada", texto: "Llega a la CA con el visto bueno de la RA.", gana: [[], [], ["Solicitud aprobada"], []] },
+        { de: 2, a: 2, nombre: "Firma", texto: "La CA no firma la solicitud recibida: genera un certificado nuevo con los datos aprobados, establece las fechas y los usos, y lo firma con su clave.", gana: [[], [], ["Certificado emitido"], []] },
+        { de: 2, a: 0, nombre: "Certificado", texto: "Es público y se puede distribuir sin riesgo. El navegador lo recibirá en cada conexión.", gana: [["Certificado de tienda.example"], [], [], ["Certificado válido de tienda.example"]] },
+      ],
+    },
+    {
+      nombre: "La RA no comprueba el dominio",
+      quienes: ["Atacante", "RA", "CA"],
+      atacante: 0,
+      observa: "Navegador que recibe el certificado",
+      tienen: [[], [], ["Clave privada de la CA"], ["CA raíz de confianza"]],
+      pregunta: { antes: 4, texto: "¿Detectará la CA el error antes de firmar?", opciones: ["Sí", "No"], correcta: 1, porque: "La CA confía en la comprobación de la RA. Su firma garantiza que los datos no cambian después, no que sean ciertos." },
+      mensajes: [
+        { de: 0, a: 0, nombre: "Genera sus claves", texto: "Son claves propias. No necesita ninguna del banco.", gana: [["Clave privada propia"], [], [], []] },
+        { de: 0, a: 1, nombre: "Solicitud (CSR)", texto: "Pide un certificado para `banco.example`. La firma de la solicitud es correcta, porque la ha hecho con su propia clave.", gana: [[], ["Solicitud para un dominio ajeno"], [], []] },
+        { de: 1, a: 1, nombre: "Sin comprobar", texto: "La RA da por buena la solicitud sin verificar quién controla el dominio.", gana: [[], [], [], []] },
+        { de: 1, a: 2, nombre: "Solicitud aprobada", texto: "A la CA le llega como cualquier otra.", gana: [[], [], ["Solicitud aprobada"], []] },
+        { de: 2, a: 2, nombre: "Firma", texto: "La firma y el formato son correctos. Los datos son falsos.", gana: [[], [], ["Certificado emitido"], []] },
+        { de: 2, a: 0, nombre: "Certificado", texto: "Con él y con su clave privada, el atacante puede suplantar al banco. Ningún navegador mostrará un aviso.", gana: [["Certificado de banco.example"], [], [], ["Certificado válido de banco.example"]] },
+      ],
+    },
   ]}
 />
 
@@ -84,7 +108,11 @@ openssl req -in web.csr -noout -text -verify
 
 La solicitud contiene la clave pública, pero no la privada. Este es el archivo que se envía a la CA.
 
-<Pregunta texto="El certificado de un banco es público. Si lo copias y lo instalas en tu servidor, ¿puedes suplantar al banco?">
+<Pregunta
+  texto="El certificado de un banco es público. Si lo copias y lo instalas en tu servidor, ¿puedes suplantar al banco?"
+  opciones={["Sí, porque la firma de la CA sigue siendo válida", "Sí, hasta que el certificado caduque", "No, porque falta la clave privada"]}
+  correcta={2}
+>
   No. En cada conexión, el navegador exige una firma realizada con la clave privada correspondiente al
   certificado, y esa clave no se ha copiado. El certificado indica a quién pertenece la clave; la
   firma demuestra que quien responde la posee en ese momento.

@@ -89,7 +89,11 @@ Conviene tener copia de seguridad de las claves de cifrado, porque su pérdida i
 datos. No conviene en el caso de las claves de firma: si existen dos copias, ya no se puede afirmar
 que solo el titular pudo firmar.
 
-<Pregunta texto="Roban la clave de un servidor. Se renueva el certificado, pero se reutiliza la misma clave para no modificar la configuración. ¿Queda resuelto el problema?">
+<Pregunta
+  texto="Roban la clave de un servidor. Se renueva el certificado, pero se reutiliza la misma clave para no modificar la configuración. ¿Queda resuelto el problema?"
+  opciones={["No, el atacante conserva la clave privada", "Sí, el certificado anterior ya no se utiliza", "Sí, si además se revoca el anterior"]}
+  correcta={0}
+>
   No. El certificado es nuevo, pero el atacante conserva la clave privada que le corresponde. Hay que
   generar otra clave, solicitar un certificado con ella y revocar el anterior.
 </Pregunta>

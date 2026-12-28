@@ -62,7 +62,11 @@ openssl pkey -in curva.key -noout -text
 El campo `priv` contiene el número de saltos. El campo `pub` contiene el punto final: comienza por
 `04`, seguido de las coordenadas *x* e *y*.
 
-<Pregunta texto="En una reunión se propone sustituir RSA por curvas elípticas para protegerse de los ordenadores cuánticos. ¿Es una medida adecuada?">
+<Pregunta
+  texto="En una reunión se propone sustituir RSA por curvas elípticas para protegerse de los ordenadores cuánticos. ¿Es una medida adecuada?"
+  opciones={["Sí, porque se basan en otro problema matemático", "Sí, con curvas de 521 bits", "No, serían vulnerables antes que RSA"]}
+  correcta={2}
+>
   No. El algoritmo de Shor afecta a los dos, y las curvas elípticas serían vulnerables antes, porque
   requieren una máquina más pequeña. Para ese fin existen los algoritmos poscuánticos, que se
   explican en el último tema.

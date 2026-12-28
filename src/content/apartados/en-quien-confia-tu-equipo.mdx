@@ -7,6 +7,7 @@ tema: uso
 practicas: [en-quien-confia-un-equipo, arregla-una-web, donde-esta-el-fallo]
 ---
 
+import Almacenes from "../../components/Almacenes.astro";
 import Aviso from "../../components/Aviso.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
@@ -22,6 +23,11 @@ En un mismo equipo puede haber además varios almacenes:
 - Firefox mantiene el suyo.
 - Java utiliza el archivo `cacerts`.
 - Un contenedor solo tiene las raíces incluidas en su imagen, que en ocasiones son ninguna.
+
+La siguiente web funciona en unos equipos y en otros no. Averigua qué hay que corregir en el servidor y
+qué en cada equipo:
+
+<Almacenes />
 
 Por tanto, que una web funcione en el navegador no garantiza que funcione en una aplicación. La prueba
 debe hacerse con la propia aplicación.
@@ -61,7 +67,11 @@ Algunos tutoriales recomiendan `verify=False` para resolver un error de certific
 desaparece porque el programa deja de comprobar con quién se comunica y queda expuesto a un ataque de
 intermediario. La solución correcta es añadir la raíz al almacén de la aplicación.
 
-<Pregunta texto="Una aplicación muestra un error de certificado con una web que funciona en el navegador. ¿Cuál es el primer paso?">
+<Pregunta
+  texto="Una aplicación muestra un error de certificado con una web que funciona en el navegador. ¿Cuál es el primer paso?"
+  opciones={["Desactivar la comprobación en la aplicación", "Instalar la raíz en la aplicación", "Comprobar qué certificados envía el servidor"]}
+  correcta={2}
+>
   Comprobar qué envía el servidor con `openssl s_client -showcerts`. Si solo aparece un certificado,
   falta la intermedia. Si la cadena está completa, lo que falta es la raíz en el almacén de la
   aplicación.

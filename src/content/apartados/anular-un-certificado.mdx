@@ -8,9 +8,10 @@ practicas: [crl-u-ocsp, revoca-un-certificado, responde-a-una-clave-filtrada]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Conversacion from "../../components/Conversacion.astro";
 import Escalones from "../../components/Escalones.astro";
+import Exposicion from "../../components/Exposicion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 Cuando a alguien le roban el DNI, debe comunicarlo para que el documento deje de ser válido, aunque no
 haya caducado. Con un certificado ocurre lo mismo: tiene una fecha de fin, pero a veces hay que
@@ -37,14 +38,17 @@ mecanismos principales:
 El *stapling* evita ese inconveniente: es la propia web la que solicita la respuesta y la entrega
 junto con su certificado.
 
-<Conversacion
+<Protocolo
   titulo="OCSP stapling"
   quienes={["Navegador", "Web", "CA"]}
+  tienen={[["CA raíz de confianza"], ["Certificado", "Clave privada"], ["Lista de revocados"], []]}
+  pregunta={{ antes: 3, texto: "Si el certificado estuviera revocado, ¿podría la web entregar un `good` inventado?", opciones: ["Sí", "No"], correcta: 1, porque: "La respuesta va firmada por la CA. Como máximo podría reutilizar una anterior, y solo hasta que caduque: por eso duran pocos días." }}
   mensajes={[
-    { de: 1, a: 2, nombre: "Consulta de estado", texto: "La web pregunta por su propio certificado cada pocas horas, no en cada visita." },
-    { de: 2, a: 1, nombre: "good, firmado", texto: "La respuesta incluye una fecha de caducidad y la firma de la CA." },
-    { de: 0, a: 1, nombre: "Inicio de la conexión", texto: "El navegador se conecta a la web." },
-    { de: 1, a: 0, nombre: "Certificado y respuesta", texto: "El navegador comprueba las dos firmas sin consultar a nadie más.", cifrado: true },
+    { de: 1, a: 2, nombre: "Consulta de estado", texto: "La web pregunta por su propio certificado cada pocas horas, no en cada visita.", gana: [[], [], ["Número de serie de la web"], ["La web consulta su estado"]] },
+    { de: 2, a: 1, nombre: "good, firmado", texto: "La respuesta incluye una fecha de caducidad y la firma de la CA.", gana: [[], ["Respuesta OCSP firmada"], [], ["Respuesta OCSP firmada"]] },
+    { de: 0, a: 1, nombre: "Inicio de la conexión", texto: "El navegador se conecta a la web.", gana: [[], [], [], ["Nombre de la web visitada"]] },
+    { de: 1, a: 0, nombre: "Certificado y respuesta", texto: "La web los entrega juntos durante la negociación.", cifrado: true, gana: [["Certificado", "Respuesta OCSP firmada"], [], [], ["Mensajes que no puede leer"]] },
+    { de: 0, a: 0, nombre: "Comprobación", texto: "Verifica las dos firmas y la fecha de la respuesta sin consultar a nadie más. La CA no sabe quién visita la web.", gana: [["Estado comprobado"], [], [], []] },
   ]}
 />
 
@@ -56,7 +60,12 @@ Si el servicio de la CA no responde, hay dos opciones. Rechazar la conexión es 
 avería de la CA dejaría sin servicio a miles de webs. Aceptarla evita ese problema, aunque permite que
 un atacante eluda la comprobación con solo bloquear la consulta.
 
-Muchos programas eligen la segunda opción, conocida como fallo permisivo (*soft fail*). Por eso la web
+Muchos programas eligen la segunda opción, conocida como fallo permisivo (*soft fail*). La diferencia se
+aprecia al calcular cuánto tiempo puede utilizarse un certificado robado:
+
+<Exposicion />
+
+Por este motivo la web
 pública ha adoptado otras medidas: los navegadores reciben un resumen de los certificados revocados,
 Let's Encrypt retiró su servicio OCSP en 2025 y la duración máxima de los certificados se reduce de
 forma progresiva. En una red corporativa sí es posible exigir una lista actualizada para permitir el
@@ -81,7 +90,11 @@ Si una clave privada aparece publicada en un repositorio, el procedimiento es el
 El segundo y el tercer paso pueden invertirse. Si hay indicios de que la clave se está utilizando,
 conviene revocar de inmediato aunque el servicio se interrumpa temporalmente.
 
-<Pregunta texto="Una máquina industrial no tiene conexión a internet. ¿Cómo puede saber si un certificado está revocado?">
+<Pregunta
+  texto="Una máquina industrial no tiene conexión a internet. ¿Cómo puede saber si un certificado está revocado?"
+  opciones={["Con una CRL que se le cargue de forma periódica", "Con una consulta OCSP en cada conexión", "No puede saberlo de ninguna manera"]}
+  correcta={0}
+>
   Mediante una CRL que se le cargue de forma periódica. OCSP requiere una consulta en el momento, así
   que solo sería viable si la otra parte aporta la respuesta mediante stapling.
 </Pregunta>
