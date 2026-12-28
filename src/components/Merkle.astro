@@ -1,5 +1,5 @@
 ---
-// Árbol de huellas de un registro público: qué hace falta para demostrar que un certificado está dentro.
+// Árbol de huellas de un registro público: cómo se demuestra que un certificado está dentro y qué pasa si se modifica uno.
 import { createHash } from "node:crypto";
 
 const nombres = ["blog", "tienda", "correo", "banco", "museo", "radio", "taller", "foro"];
@@ -13,13 +13,18 @@ const filas = niveles.map((nivel, altura) => ({ nivel, altura })).reverse();
 ---
 
 <arbol-merkle class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
-  <p class="letra-figura">Elige un certificado para ver su demostración</p>
-  <div class="mt-4 grid gap-2.5">
+  <fieldset>
+    <legend class="letra-figura">¿Qué quieres hacer con el árbol?</legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {[["demuestra", "Demostrar que un certificado está inscrito"], ["modifica", "Modificar uno ya inscrito"]].map(([valor, texto], i) => <label class="pildora rounded-2xl! leading-snug"><input type="radio" name="arbol" value={valor} checked={!i} class="sr-only" />{texto}</label>)}
+    </div>
+  </fieldset>
+  <div class="mt-5 grid gap-2.5">
     {
       filas.map(({ nivel, altura }) => (
         <ul class="grid gap-1.5" style={`grid-template-columns: repeat(${nivel.length}, minmax(0, 1fr))`}>
           {nivel.map((h, i) => (
-            <li data-nodo={`${altura}-${i}`} class="truncate rounded-lg bg-relleno py-2 text-center font-mono text-xs data-calculado:bg-claro data-necesario:bg-lima data-necesario:text-botella sm:text-sm">
+            <li data-nodo={`${altura}-${i}`} data-huella={h} class="truncate rounded-lg bg-relleno py-2 text-center font-mono text-xs data-calculado:bg-claro data-cambiado:bg-invalido-fondo data-cambiado:font-semibold data-cambiado:text-invalido data-necesario:bg-lima data-necesario:text-botella sm:text-sm">
               {h.slice(0, altura ? 6 : 4)}
             </li>
           ))}
@@ -27,7 +32,7 @@ const filas = niveles.map((nivel, altura) => ({ nivel, altura })).reverse();
       ))
     }
     <fieldset class="mt-1 flex flex-wrap gap-2">
-      <legend class="sr-only">Certificado que se comprueba</legend>
+      <legend class="sr-only">Certificado</legend>
       {nombres.map((nombre, i) => (
         <label class="pildora">
           <input type="radio" name="hoja" value={i} checked={i === 1} class="sr-only" />{nombre}
@@ -35,25 +40,66 @@ const filas = niveles.map((nivel, altura) => ({ nivel, altura })).reverse();
       ))}
     </fieldset>
   </div>
-  <p class="mt-4">
-    El registro proporciona las <strong class="rounded-md bg-lima px-1.5 font-semibold text-botella">3 huellas en lima</strong>. Con ellas y la del certificado
-    se calculan las <strong class="rounded-md bg-claro px-1.5 font-semibold">verdes</strong> hasta llegar a la superior, que está firmada por el registro. Si coincide, el certificado está inscrito.
+  <p data-modo="demuestra" class="mt-4">
+    El registro proporciona las <strong class="rounded-md whitespace-nowrap bg-lima px-1.5 font-semibold text-botella">3 huellas en lima</strong>. Con ellas y la del certificado
+    se calculan las <strong class="rounded-md whitespace-nowrap bg-claro px-1.5 font-semibold">verdes</strong> hasta llegar a la superior, que está firmada por el registro. Si coincide, el certificado está inscrito.
   </p>
+  <div data-modo="modifica" hidden role="status" class="mt-4">
+    <dl class="grid grid-cols-2 gap-2.5">
+      <div class="rounded-2xl bg-relleno px-4 py-3"><dt class="letra-nota text-suave">Huella superior firmada</dt><dd class="font-mono font-semibold">{niveles.at(-1)![0].slice(0, 6)}</dd></div>
+      <div class="rounded-2xl bg-invalido-fondo px-4 py-3"><dt class="letra-nota">Huella superior actual</dt><dd data-actual class="font-mono font-semibold text-invalido"></dd></div>
+    </dl>
+    <p class="mt-3">
+      Se ha cambiado una fecha en el certificado de <strong data-cual class="font-semibold"></strong>. Cambian las <strong class="rounded-md whitespace-nowrap bg-invalido-fondo px-1.5 font-semibold text-invalido">4 huellas en rojo</strong>,
+      desde la suya hasta la superior, que ya no coincide con la firmada. Quien conserve la firma anterior puede demostrar la modificación.
+    </p>
+  </div>
 </arbol-merkle>
 
 <script>
+  const huella = async (texto: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto))), (b) => b.toString(16).padStart(2, "0")).join("");
+
   class ArbolMerkle extends HTMLElement {
+    turno = 0;
+    nodo = (altura: number, i: number) => this.querySelector<HTMLElement>(`[data-nodo="${altura}-${i}"]`);
+
     connectedCallback() {
-      const pinta = () => {
-        let i = Number(this.querySelector<HTMLInputElement>("input:checked")!.value);
-        for (const nodo of this.querySelectorAll("[data-nodo]")) for (const marca of ["data-necesario", "data-calculado"]) nodo.removeAttribute(marca);
-        for (let altura = 0; altura < 4; altura++, i >>= 1) {
-          this.querySelector(`[data-nodo="${altura}-${i}"]`)!.setAttribute("data-calculado", "");
-          this.querySelector(`[data-nodo="${altura}-${i ^ 1}"]`)?.setAttribute("data-necesario", "");
+      this.addEventListener("change", () => void this.pinta());
+      void this.pinta();
+    }
+
+    async pinta() {
+      const turno = ++this.turno;
+      const elegido = this.querySelector<HTMLInputElement>("[name=hoja]:checked")!;
+      const modo = this.querySelector<HTMLInputElement>("[name=arbol]:checked")!.value;
+      const camino = [0, 1, 2, 3].map((altura) => Number(elegido.value) >> altura);
+      const nombre = `${elegido.parentElement!.textContent!.trim()}.example`;
+
+      // Con el certificado cambiado se recalculan de verdad las huellas de su camino.
+      const nuevas = [await huella(`${nombre} con otra fecha`)];
+      for (let altura = 0; altura < 3; altura++) {
+        const pareja = this.nodo(altura, camino[altura] ^ 1)!.dataset.huella!;
+        nuevas.push(await huella(camino[altura] % 2 ? pareja + nuevas[altura] : nuevas[altura] + pareja));
+      }
+      if (turno !== this.turno) return;
+
+      for (const nodo of this.querySelectorAll<HTMLElement>("[data-nodo]")) {
+        for (const marca of ["data-necesario", "data-calculado", "data-cambiado"]) nodo.removeAttribute(marca);
+        nodo.textContent = nodo.dataset.huella!.slice(0, nodo.dataset.nodo!.startsWith("0") ? 4 : 6);
+      }
+      camino.forEach((i, altura) => {
+        const nodo = this.nodo(altura, i)!;
+        if (modo === "modifica") {
+          nodo.setAttribute("data-cambiado", "");
+          nodo.textContent = nuevas[altura].slice(0, altura ? 6 : 4);
+          return;
         }
-      };
-      this.addEventListener("change", pinta);
-      pinta();
+        nodo.setAttribute("data-calculado", "");
+        this.nodo(altura, i ^ 1)?.setAttribute("data-necesario", "");
+      });
+      for (const parte of this.querySelectorAll<HTMLElement>("[data-modo]")) parte.hidden = parte.dataset.modo !== modo;
+      this.querySelector("[data-actual]")!.textContent = nuevas[3].slice(0, 6);
+      this.querySelector("[data-cual]")!.textContent = nombre;
     }
   }
   customElements.define("arbol-merkle", ArbolMerkle);

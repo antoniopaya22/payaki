@@ -1,0 +1,89 @@
+---
+// Cuándo se puede aceptar una firma: fecha declarada, sello, revocación, caducidad y momento de la comprobación.
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const mandos = [
+  { id: "sello", nombre: "Sello de tiempo", min: 1, max: 14, valor: 1 },
+  { id: "revoca", nombre: "Revocación", min: 2, max: 13, valor: 5 },
+  { id: "comprueba", nombre: "Se comprueba la firma", min: 2, max: 18, valor: 18 },
+];
+const iniciales = [..."EFMAMJJASONDEFMAMJ"];
+---
+
+<firma-en-el-tiempo class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Un contrato con fecha de febrero. ¿Se puede aceptar su firma?</p>
+  <div class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+    {mandos.map(({ id, nombre, min, max, valor }) => (
+      <div class="flex flex-col justify-between">
+        <label for={`firma-${id}`} class="leading-snug"><span class="block text-suave">{nombre}</span><strong data-valor={id} class="font-semibold" /></label>
+        <input id={`firma-${id}`} data-mando={id} type="range" min={min} max={max} value={valor} class="mt-1 h-8 w-full accent-marca" />
+      </div>
+    ))}
+  </div>
+
+  <div aria-hidden="true" class="mt-5 grid grid-cols-18 gap-x-0.5 gap-y-1 sm:gap-x-1">
+    {iniciales.map((letra, i) => (
+      <div class="text-center">
+        <span data-vigente={i + 1} class="block h-10 rounded-md bg-relleno"></span>
+        <span class="letra-nota text-suave max-sm:text-xs">{letra}</span>
+      </div>
+    ))}
+    {[["firma", "Fecha del contrato", "bg-claro"], ["sello", "Sello", "bg-lima text-botella"], ["revoca", "Revocación", "bg-invalido-fondo text-invalido"], ["comprueba", "Comprobación", "bg-tinta text-papel"]].map(([id, texto, clase], fila) => (
+      <span data-hito={id} style={`grid-row: ${fila + 2}`} class:list={["hito relative rounded-full px-3 py-0.5 text-sm font-semibold whitespace-nowrap", clase]}>{texto}</span>
+    ))}
+  </div>
+
+  <div data-final data-va="no" role="status" class="group/va mt-5 flex min-h-[6.5em] gap-3.5 rounded-2xl bg-valido-fondo px-4 py-4 data-[va=no]:bg-invalido-fondo sm:min-h-[5em]">
+    <span class="contents"><SiNo class="size-8" /></span>
+    <p><strong class="block letra-figura"></strong> <span></span></p>
+  </div>
+  <ComoSeLee>
+    Las casillas verdes son los meses en los que el certificado es válido. Cada etiqueta empieza, o termina, en el mes en el
+    que ocurre. La fecha de febrero la ha escrito quien firma; la del sello la pone una autoridad de tiempo.
+  </ComoSeLee>
+</firma-en-el-tiempo>
+
+<script>
+  import { firmaEnElTiempo } from "../practica/figuras";
+
+  const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  const mes = (n: number) => (n > 12 ? `${meses[n - 13]} del año siguiente` : meses[n - 1]);
+
+  class FirmaEnElTiempo extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const lee = (id: string, nunca?: number, texto = "") => {
+        const mando = this.querySelector<HTMLInputElement>(`[data-mando=${id}]`)!;
+        const n = Number(mando.value);
+        const dice = n === nunca ? texto : mes(n);
+        this.querySelector(`[data-valor=${id}]`)!.textContent = dice[0].toUpperCase() + dice.slice(1);
+        mando.setAttribute("aria-valuetext", dice);
+        return n === nunca ? undefined : n;
+      };
+      const caso = { sello: lee("sello", 1, "Sin sello"), revoca: lee("revoca", 13, "No se revoca"), comprueba: lee("comprueba")! };
+      for (const casilla of this.querySelectorAll<HTMLElement>("[data-vigente]")) {
+        const n = Number(casilla.dataset.vigente);
+        casilla.className = `block h-10 rounded-md ${n <= 12 && !(caso.revoca && n >= caso.revoca) ? "bg-valido" : "bg-relleno"}`;
+      }
+      for (const [id, n] of Object.entries({ firma: 2, ...caso })) {
+        const hito = this.querySelector<HTMLElement>(`[data-hito=${id}]`)!;
+        hito.style.visibility = n ? "visible" : "hidden";
+        // En la segunda mitad, la etiqueta crece hacia la izquierda para no salirse.
+        if (n) hito.style.gridColumn = n > 9 ? `1 / ${n + 1}` : `${n} / 19`;
+        hito.style.justifySelf = n && n > 9 ? "end" : "start";
+      }
+      const { acepta, porque } = firmaEnElTiempo(caso);
+      const final = this.querySelector<HTMLElement>("[data-final]")!;
+      final.dataset.va = acepta ? "si" : "no";
+      final.querySelector("strong")!.textContent = acepta ? "Se puede aceptar" : "No se puede aceptar";
+      final.querySelector("p > span")!.textContent = porque;
+    }
+  }
+  customElements.define("firma-en-el-tiempo", FirmaEnElTiempo);
+</script>

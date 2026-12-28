@@ -1,0 +1,66 @@
+---
+// Tres formas de colocar un balanceador delante de una aplicación con mTLS, y qué cambia en cada una.
+import Alternativas from "./Alternativas.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+import Estado from "./Estado.astro";
+import Tramos from "./Tramos.astro";
+
+const tls = { cifrado: true, texto: "TLS" };
+const casos = [
+  {
+    nombre: "Terminación",
+    equipos: [
+      { nombre: "Cliente", notas: ["Presenta su certificado"] },
+      { nombre: "Balanceador", notas: ["Certificado y clave del servidor", "Comprueba al cliente"], destaca: true },
+      { nombre: "Aplicación", notas: ["Recibe la identidad en una cabecera"] },
+    ],
+    tramos: [tls, { cifrado: false, texto: "Sin cifrar" }],
+    red: [false, "Quien escuche la red interna lee todos los datos."],
+    reparto: [true, "Reparte las peticiones según su contenido, porque puede leerlas."],
+    salto: [false, "Quien llegue a la aplicación sin pasar por el balanceador puede escribir la cabecera que quiera."],
+  },
+  {
+    nombre: "Terminación y nuevo cifrado",
+    equipos: [
+      { nombre: "Cliente", notas: ["Presenta su certificado"] },
+      { nombre: "Balanceador", notas: ["Certificado y clave del servidor", "Comprueba al cliente"], destaca: true },
+      { nombre: "Aplicación", notas: ["Otro certificado", "Recibe la identidad en una cabecera"] },
+    ],
+    tramos: [tls, { cifrado: true, texto: "Otra TLS" }],
+    red: [true, "La red interna solo ve datos cifrados."],
+    reparto: [true, "Reparte según el contenido, porque lo descifra antes de volver a cifrarlo."],
+    salto: [false, "La cabecera se puede falsificar igual, salvo que la aplicación exija un certificado al balanceador."],
+  },
+  {
+    nombre: "Paso directo",
+    equipos: [
+      { nombre: "Cliente", notas: ["Presenta su certificado"] },
+      { nombre: "Balanceador", notas: ["No tiene ninguna clave", "Reenvía sin descifrar"] },
+      { nombre: "Aplicación", notas: ["Certificado y clave del servidor", "Comprueba al cliente"], destaca: true },
+    ],
+    tramos: [tls, { cifrado: true, texto: "La misma TLS" }],
+    red: [true, "La red interna solo ve datos cifrados."],
+    reparto: [false, "No puede leer las peticiones: reparte conexiones enteras."],
+    salto: [true, "La aplicación exige el certificado a cualquiera que llegue. No depende de ninguna cabecera."],
+  },
+] as const;
+---
+
+<Alternativas titulo="Dónde termina el cifrado" nombre="balanceador" opciones={casos.map(({ nombre }) => nombre)}>
+  {
+    casos.map(({ equipos, tramos, red, reparto, salto }, i) => (
+      <div data-alternativa hidden={i > 0}>
+        <div class="mt-4"><Tramos equipos={equipos.map((e) => ({ ...e, notas: [...e.notas] }))} tramos={[...tramos]} /></div>
+        <ul class="mt-4 grid gap-2.5">
+          {[red, reparto, salto].map(([bien, texto]) => (
+            <li class="flex gap-3 leading-snug"><Estado tipo={bien ? "valido" : "invalido"} class="size-6" /><span class="pt-0.5">{texto}</span></li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+  <ComoSeLee>
+    En lima, el equipo que tiene la clave del servidor y comprueba el certificado del cliente. Debajo, tres cuestiones que
+    hay que valorar: la red interna, el reparto de peticiones y quien consiga esquivar el balanceador.
+  </ComoSeLee>
+</Alternativas>

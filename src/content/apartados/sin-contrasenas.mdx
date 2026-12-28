@@ -11,6 +11,7 @@ import Aviso from "../../components/Aviso.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
 import Umbral from "../../components/Umbral.astro";
+import WebFalsa from "../../components/WebFalsa.astro";
 
 Durante años se exigieron contraseñas con mayúsculas, números y símbolos, renovadas cada tres meses. El
 resultado fueron patrones previsibles: «Primavera2026!» seguida de «Verano2026!».
@@ -73,7 +74,9 @@ externos como las llaves USB, forma **FIDO2**.
 Los códigos de seis cifras son un segundo factor recomendable, pero no ofrecen la misma protección. Se
 calculan a partir de la hora y de un secreto que comparten el usuario y la web. Si la web sufre una
 filtración, el atacante podrá generar los códigos. Además, una web falsa puede solicitar el código y
-utilizarlo de inmediato en la auténtica.
+utilizarlo de inmediato en la auténtica. Compara qué obtiene el atacante con cada método:
+
+<WebFalsa />
 
 ## Biometría
 

@@ -1,0 +1,91 @@
+---
+// Una clave que se renueva: qué meses quedan expuestos si se roba una u otra.
+import Casilla from "./Casilla.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+
+const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const elige = (name: string, opciones: string[][]) => ({ name, opciones });
+const grupos = [
+  { rotulo: "La clave sirve para", ...elige("relevo-uso", [["cifrar", "Cifrar datos"], ["firmar", "Firmar"]]) },
+  { rotulo: "Roban", ...elige("relevo-cual", [["anterior", "La anterior"], ["nueva", "La nueva"]]) },
+];
+---
+
+<relevo-claves class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Qué queda expuesto si se roba una clave</p>
+  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    {grupos.map(({ rotulo, name, opciones }) => (
+      <fieldset>
+        <legend class="mb-2 font-semibold">{rotulo}</legend>
+        <div class="flex flex-wrap gap-2">{opciones.map(([valor, texto], i) => <label class="pildora"><input type="radio" name={name} value={valor} checked={!i} class="sr-only" />{texto}</label>)}</div>
+      </fieldset>
+    ))}
+    {[["renueva", "Renovación de la clave", 7], ["robo", "Robo", 4]].map(([id, rotulo, valor]) => (
+      <div>
+        <label for={`relevo-${id}`} class="font-semibold">{rotulo}: <span data-mes={id}></span></label>
+        <input id={`relevo-${id}`} data-mando={id} type="range" min={id === "renueva" ? 2 : 1} max="12" value={valor} class="mt-1 h-8 w-full accent-marca" />
+      </div>
+    ))}
+  </div>
+  <div class="mt-2"><Casilla name="relevo-destruida">Al renovar se destruye la clave anterior</Casilla></div>
+
+  <ol class="mt-6 grid grid-cols-12 gap-1" aria-hidden="true">
+    {meses.map((mes, i) => (
+      <li data-casilla={i + 1} class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 text-center">
+        <span data-robo class="flex h-5 justify-center text-sm leading-none font-semibold whitespace-nowrap text-invalido"></span>
+        <span data-clave class="h-3 bg-claro"></span>
+        <span data-datos class="grid h-14 place-items-center rounded-md bg-relleno sm:h-16 sm:rounded-lg"></span>
+        <span class="letra-nota text-suave"><span class="sm:hidden">{mes[0].toUpperCase()}</span><span class="max-sm:hidden">{mes}</span></span>
+      </li>
+    ))}
+  </ol>
+  <p class="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 letra-nota">
+    <span class="flex items-center gap-2"><span class="h-3 w-6 bg-claro" aria-hidden="true"></span>Clave anterior</span>
+    <span class="flex items-center gap-2"><span class="h-3 w-6 bg-lima" aria-hidden="true"></span>Clave nueva</span>
+    <span class="flex items-center gap-2"><span class="size-4 rounded bg-invalido" aria-hidden="true"></span>Mes expuesto</span>
+  </p>
+  <p role="status" class="mt-4 min-h-[4.5em]"><strong data-cuantos class="font-semibold"></strong> <span data-porque></span></p>
+  <ComoSeLee>
+    Cada columna es un mes. La banda superior indica qué clave estaba en servicio, y el recuadro, los datos cifrados o los
+    documentos firmados ese mes. En rojo, los que el atacante puede leer o falsificar con la clave robada.
+  </ComoSeLee>
+</relevo-claves>
+
+<script>
+  import { relevo, type Relevo } from "../practica/figuras";
+
+  const nombres = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+  class RelevoClaves extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const elegido = (name: string) => this.querySelector<HTMLInputElement>(`[name=${name}]:checked`)?.value;
+      const mes = (id: string) => {
+        const mando = this.querySelector<HTMLInputElement>(`[data-mando=${id}]`)!;
+        const nombre = nombres[Number(mando.value) - 1];
+        this.querySelector(`[data-mes=${id}]`)!.textContent = nombre;
+        mando.setAttribute("aria-valuetext", nombre);
+        return Number(mando.value);
+      };
+      const caso = { uso: elegido("relevo-uso"), cual: elegido("relevo-cual"), renueva: mes("renueva"), robo: mes("robo"), destruida: !!elegido("relevo-destruida") } as Relevo;
+      const { meses, porque } = relevo(caso);
+      for (const casilla of this.querySelectorAll<HTMLElement>("[data-casilla]")) {
+        const n = Number(casilla.dataset.casilla);
+        const expuesto = meses.includes(n);
+        casilla.querySelector("[data-robo]")!.textContent = n === caso.robo ? "Robo" : "";
+        casilla.querySelector("[data-clave]")!.className = `h-3 ${n < caso.renueva ? "bg-claro" : "bg-lima"}`;
+        const datos = casilla.querySelector("[data-datos]")!;
+        datos.className = `grid h-14 place-items-center rounded-md sm:h-16 sm:rounded-lg transition-colors ${expuesto ? "bg-invalido" : "bg-relleno"}`;
+      }
+      const que = caso.uso === "cifrar" ? ["de datos legibles", "No se puede leer nada."] : ["en los que se puede falsificar su firma", "No se puede falsificar nada."];
+      this.querySelector("[data-cuantos]")!.textContent = meses.length ? `${meses.length} ${meses.length === 1 ? "mes" : "meses"} ${que[0]}.` : que[1];
+      this.querySelector("[data-porque]")!.textContent = porque;
+    }
+  }
+  customElements.define("relevo-claves", RelevoClaves);
+</script>

@@ -1,0 +1,81 @@
+---
+// La definición de un término, sobre el texto en el que aparece. Sin JavaScript, el término lleva al glosario.
+import { glosario } from "../data/glosario";
+import { ruta } from "../lib/rutas";
+
+const definiciones = Object.fromEntries(glosario.filter(({ busca }) => busca).map(({ id, nombre, definicion }) => [id, [nombre, definicion]]));
+---
+
+<definicion-pki data-definiciones={JSON.stringify(definiciones)}>
+  <div popover id="definicion" role="dialog" aria-labelledby="definicion-nombre" tabindex="-1" class="definicion rounded-2xl bg-tinta p-5 text-papel outline-none">
+    <p id="definicion-nombre" class="letra-figura"></p>
+    <p data-texto class="mt-1.5 leading-normal"></p>
+    <a href={ruta("glosario/")} class="relative dedo mt-2.5 inline-block font-semibold underline underline-offset-4">Ver en el glosario</a>
+  </div>
+</definicion-pki>
+
+<style>
+  /* En el móvil ocupa la parte baja de la pantalla. Con sitio, sale junto al término. */
+  .definicion {
+    inset: auto 0.75rem 0.75rem;
+    width: auto;
+    margin: 0;
+  }
+  @media (width >= 48rem) {
+    .definicion {
+      position: absolute;
+      inset: auto;
+      width: 24rem;
+    }
+  }
+</style>
+
+<script>
+  class DefinicionPki extends HTMLElement {
+    connectedCallback() {
+      const definiciones: Record<string, [string, string]> = JSON.parse(this.dataset.definiciones!);
+      const caja = this.querySelector<HTMLElement>("#definicion")!;
+      const enlace = caja.querySelector("a")!;
+      const glosario = enlace.pathname;
+      let abierto: HTMLElement | undefined;
+      const terminos = document.querySelectorAll<HTMLAnchorElement>("[data-termino]");
+      for (const termino of terminos) {
+        termino.setAttribute("role", "button");
+        termino.setAttribute("aria-haspopup", "dialog");
+        termino.setAttribute("aria-expanded", "false");
+        const abre = () => {
+          const { x, top, bottom } = termino.getClientRects()[0];
+          [caja.querySelector("#definicion-nombre")!.textContent, caja.querySelector("[data-texto]")!.textContent] = definiciones[termino.dataset.termino!];
+          enlace.href = `${glosario}#${termino.dataset.termino}`;
+          caja.style.left = caja.style.top = "";
+          caja.showPopover();
+          abierto = termino;
+          termino.setAttribute("aria-expanded", "true");
+          if (matchMedia("(width >= 48rem)").matches) {
+            const cabe = bottom + caja.offsetHeight + 16 < innerHeight;
+            caja.style.left = `${Math.max(16, Math.min(x + scrollX, document.documentElement.clientWidth - caja.offsetWidth - 16))}px`;
+            caja.style.top = `${scrollY + (cabe ? bottom + 8 : top - caja.offsetHeight - 8)}px`;
+          }
+          caja.focus({ preventScroll: true });
+        };
+        termino.addEventListener("click", (e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          abre();
+        });
+        termino.addEventListener("keydown", (e) => {
+          if (e.key !== " ") return;
+          e.preventDefault();
+          abre();
+        });
+      }
+      caja.addEventListener("toggle", (e) => {
+        if ((e as ToggleEvent).newState === "open") return;
+        abierto?.setAttribute("aria-expanded", "false");
+        if (document.activeElement === document.body) abierto?.focus({ preventScroll: true });
+        abierto = undefined;
+      });
+    }
+  }
+  if ("showPopover" in HTMLElement.prototype) customElements.define("definicion-pki", DefinicionPki);
+</script>

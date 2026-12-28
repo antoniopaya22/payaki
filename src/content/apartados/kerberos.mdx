@@ -10,6 +10,7 @@ practicas: [haz-de-kerberos]
 import Aviso from "../../components/Aviso.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
+import Tickets from "../../components/Tickets.astro";
 
 Kerberos permite introducir la contraseña una sola vez al comenzar la jornada y acceder después a los
 servicios de la organización sin repetirla. Es el sistema que utilizan los dominios de Windows.
@@ -41,6 +42,13 @@ Para acceder a otro servicio se repite el proceso desde el paso 3, sin volver a 
 
 El **TGS** no es un ticket, sino la parte del KDC que los emite. La parte que entrega el TGT se
 denomina **AS**.
+
+## Quién puede abrir cada ticket
+
+El KDC cifra cada respuesta con la clave de quien debe leerla. Elige una de las partes y observa qué
+puede abrir:
+
+<Tickets />
 
 ## Interceptación de un ticket
 

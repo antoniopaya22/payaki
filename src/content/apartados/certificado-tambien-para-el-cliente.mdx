@@ -8,6 +8,7 @@ practicas: [deja-entrar-a-quien-toca]
 ---
 
 import Aviso from "../../components/Aviso.astro";
+import Balanceador from "../../components/Balanceador.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
 
@@ -53,10 +54,7 @@ procedimiento definido, seguirán activos los de personas que ya no pertenecen a
 
 Cuando hay un balanceador delante de la aplicación, existen tres configuraciones:
 
-- **Terminación.** El balanceador descifra y reenvía los datos sin cifrar. Es la más sencilla, pero
-  expone el tráfico en la red interna.
-- **Terminación y nuevo cifrado.** Descifra y vuelve a cifrar hacia la aplicación.
-- **Paso directo.** Reenvía el tráfico sin descifrarlo. No puede distribuirlo según su contenido.
+<Balanceador />
 
 El certificado se instala donde termina el cifrado. Si mTLS termina en el balanceador, es este quien
 comprueba al cliente. En nginx se configura con `ssl_verify_client on` y `ssl_crl`; sin la segunda

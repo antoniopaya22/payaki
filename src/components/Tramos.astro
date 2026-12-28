@@ -1,0 +1,60 @@
+---
+// Equipos unidos por tramos de una conexión, cifrados o no.
+import Cerradura from "./Cerradura.astro";
+import Codigo from "./Codigo.astro";
+
+interface Props {
+  equipos: { nombre: string; notas: string[]; destaca?: boolean }[];
+  /** Uno menos que equipos */
+  tramos: { cifrado: boolean; texto: string }[];
+}
+
+const { equipos, tramos } = Astro.props;
+---
+
+<ol class="grid @md:grid-cols-(--columnas) @md:items-stretch" style={`--columnas: ${equipos.map(() => "minmax(0, 1fr)").join(" 5.5rem ")}`}>
+  {
+    equipos.map(({ nombre, notas, destaca }, i) => (
+      <li class="contents">
+        <div class:list={["rounded-2xl p-4", destaca ? "bg-lima text-botella" : "bg-relleno"]}>
+          <p class="leading-tight font-semibold">{nombre}</p>
+          <ul class="mt-1.5 grid gap-1 text-[0.9375rem] leading-snug">
+            {notas.map((nota) => <li class:list={[destaca && "[&_code]:bg-botella/12"]}><Codigo texto={nota} /></li>)}
+          </ul>
+        </div>
+        {tramos[i] && (
+          <div class="flex items-center gap-3 px-4 py-1.5 @md:flex-col @md:justify-center @md:gap-1.5 @md:px-0">
+            <span aria-hidden="true" class:list={["tramo grid shrink-0 place-items-center", tramos[i].cifrado ? "cifrado text-lima" : "claro"]}>
+              {tramos[i].cifrado && <Cerradura class="h-4" />}
+            </span>
+            <span class:list={["text-sm leading-tight font-semibold @md:text-center", !tramos[i].cifrado && "text-invalido"]}>{tramos[i].texto}</span>
+          </div>
+        )}
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  /* En el móvil baja; con sitio, va de lado a lado. */
+  .tramo {
+    width: 1.75rem;
+    height: 3rem;
+  }
+  .cifrado {
+    background: var(--bloque);
+  }
+  .claro {
+    border-inline: 3px dashed var(--invalido);
+  }
+  @container (width >= 28rem) {
+    .tramo {
+      width: 100%;
+      height: 1.75rem;
+    }
+    .claro {
+      border-inline: 0;
+      border-block: 3px dashed var(--invalido);
+    }
+  }
+</style>

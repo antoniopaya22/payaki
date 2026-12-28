@@ -11,6 +11,7 @@ import Aviso from "../../components/Aviso.astro";
 import ClaveEncerrada from "../../components/ClaveEncerrada.astro";
 import Escalones from "../../components/Escalones.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import RelevoClaves from "../../components/RelevoClaves.astro";
 
 La mayoría de los incidentes no se deben a un fallo de los algoritmos, sino a una gestión incorrecta
 de las claves: una clave publicada en un repositorio, enviada por mensajería o generada sin
@@ -84,6 +85,10 @@ la información que ya se haya obtenido con la clave antigua.
 Si se **pierde** una clave, su titular no puede utilizarla, pero tampoco nadie más. Si la clave es
 **robada**, otra persona puede suplantar al titular. En ese caso hay que generar una clave nueva,
 revocar el certificado y revisar qué se ha firmado con la anterior.
+
+El alcance de un robo depende de para qué se utiliza la clave y de cuándo se renovó. Compara los casos:
+
+<RelevoClaves />
 
 Conviene tener copia de seguridad de las claves de cifrado, porque su pérdida impide recuperar los
 datos. No conviene en el caso de las claves de firma: si existen dos copias, ya no se puede afirmar

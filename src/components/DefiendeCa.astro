@@ -1,0 +1,100 @@
+---
+// Elegir un ataque a una CA y activar medidas hasta detenerlo.
+import type { Amenaza, Medida } from "../practica/figuras";
+import Casilla from "./Casilla.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+import Estado from "./Estado.astro";
+
+const amenazas: [Amenaza, string][] = [
+  ["red", "Un intruso llega por la red a la clave raíz"],
+  ["copia", "Roban una copia de seguridad de la clave"],
+  ["empleado", "Un empleado se emite un certificado"],
+  ["rastro", "Un intruso borra sus huellas"],
+  ["acuerdo", "Dos empleados se ponen de acuerdo"],
+];
+const medidas: [Medida, string][] = [
+  ["sin-red", "Raíz sin conexión"],
+  ["hsm", "HSM"],
+  ["dos", "Dos personas por operación"],
+  ["separa", "Separar solicitud y aprobación"],
+  ["registro", "Registro fuera de la CA"],
+];
+---
+
+<defiende-ca class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <fieldset>
+    <legend class="letra-figura">Elige un ataque</legend>
+    <div class="mt-3 grid gap-2">
+      {amenazas.map(([id, nombre], i) => (
+        <label data-amenaza={id} data-va="posible" class="amenaza flex cursor-pointer items-center gap-3 rounded-2xl bg-relleno px-4 py-3 leading-snug font-medium hover:bg-claro has-checked:bg-claro has-checked:inset-ring-3 has-checked:inset-ring-marca has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
+          <input type="radio" name="amenaza" value={id} checked={!i} class="sr-only" />
+          <span class="mr-auto">{nombre}</span>
+          <span data-si="detenido" class="contents"><Estado tipo="valido" /></span>
+          <span data-si="a-medias" class="contents"><Estado tipo="duda" /></span>
+          <span data-si="posible" class="contents"><Estado tipo="invalido" /></span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <fieldset class="mt-6">
+    <legend class="letra-figura">Activa las medidas que lo detienen</legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {medidas.map(([id, nombre]) => <Casilla name="medida" value={id}>{nombre}</Casilla>)}
+    </div>
+  </fieldset>
+  <p data-final data-va="posible" role="status" class="final mt-5 min-h-[6em] rounded-2xl px-5 py-4 sm:min-h-[5em]"><strong class="block letra-figura"></strong> <span></span></p>
+  <p data-total class="mt-3 font-medium"></p>
+  <ComoSeLee>
+    A la derecha de cada ataque se ve cómo queda con las medidas activas: detenido, limitado o detectable, o todavía
+    posible. Algunas medidas solo funcionan combinadas con otra.
+  </ComoSeLee>
+</defiende-ca>
+
+<style>
+  .amenaza:not([data-va="detenido"]) [data-si="detenido"],
+  .amenaza:not([data-va="a-medias"]) [data-si="a-medias"],
+  .amenaza:not([data-va="posible"]) [data-si="posible"] {
+    display: none;
+  }
+  .final {
+    background: var(--relleno);
+  }
+  .final[data-va="detenido"] {
+    background: var(--valido-fondo);
+  }
+  .final[data-va="posible"] {
+    background: var(--invalido-fondo);
+  }
+</style>
+
+<script>
+  import { defiende, type Amenaza, type Medida } from "../practica/figuras";
+
+  const titulos = { detenido: "Ataque detenido", "a-medias": "Riesgo reducido", posible: "El ataque sigue siendo posible" };
+
+  class DefiendeCa extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("change", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const puestas = new Set([...this.querySelectorAll<HTMLInputElement>("[name=medida]:checked")].map((x) => x.value as Medida));
+      const elegida = this.querySelector<HTMLInputElement>("[name=amenaza]:checked")!.value;
+      let detenidos = 0;
+      for (const fila of this.querySelectorAll<HTMLElement>("[data-amenaza]")) {
+        const { queda, porque } = defiende(fila.dataset.amenaza as Amenaza, puestas);
+        fila.dataset.va = queda;
+        if (queda === "detenido") detenidos++;
+        if (fila.dataset.amenaza !== elegida) continue;
+        const final = this.querySelector<HTMLElement>("[data-final]")!;
+        final.dataset.va = queda;
+        final.querySelector("strong")!.textContent = titulos[queda];
+        final.querySelector("span")!.textContent = porque;
+      }
+      this.querySelector("[data-total]")!.textContent = `Ataques detenidos: ${detenidos} de 5, con ${puestas.size} ${puestas.size === 1 ? "medida" : "medidas"}.${puestas.size === 5 ? " El último no se puede impedir: por eso también hacen falta auditorías." : ""}`;
+    }
+  }
+  customElements.define("defiende-ca", DefiendeCa);
+</script>

@@ -1,0 +1,60 @@
+---
+// Los tres túneles de SSH, elegidos por lo que se quiere conseguir.
+import Alternativas from "./Alternativas.astro";
+import Codigo from "./Codigo.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+import Tramos from "./Tramos.astro";
+
+const cifrado = { cifrado: true, texto: "Cifrado por SSH" };
+const casos = [
+  {
+    objetivo: "Usar en tu equipo una base de datos que solo ve el servidor",
+    orden: "ssh -L 5433:base:5432 servidor",
+    equipos: [
+      { nombre: "Tu equipo", notas: ["Aquí se abre el puerto 5433"], destaca: true },
+      { nombre: "Servidor SSH", notas: ["Reenvía a `base:5432`"] },
+      { nombre: "Base de datos", notas: ["Ve llegar la conexión desde el servidor"] },
+    ],
+    tramos: [cifrado, { cifrado: false, texto: "Fuera del túnel" }],
+    texto: "Los programas de tu equipo se conectan a `localhost:5433` como si la base de datos estuviera en él. El segundo tramo ya no lo protege SSH.",
+  },
+  {
+    objetivo: "Mostrar en el servidor una web que está en tu equipo",
+    orden: "ssh -R 8080:localhost:3000 servidor",
+    equipos: [
+      { nombre: "Tu equipo", notas: ["La web, en el puerto 3000"] },
+      { nombre: "Servidor SSH", notas: ["Aquí se abre el puerto 8080"], destaca: true },
+      { nombre: "Quien la visita", notas: ["Entra en `localhost:8080`"] },
+    ],
+    tramos: [cifrado, { cifrado: false, texto: "Fuera del túnel" }],
+    texto: "Tu equipo no recibe conexiones de fuera: es él quien ha abierto el canal. Por defecto, solo pueden usar el puerto 8080 los programas del propio servidor.",
+  },
+  {
+    objetivo: "Navegar con la conexión del servidor",
+    orden: "ssh -D 1080 servidor",
+    equipos: [
+      { nombre: "Tu equipo", notas: ["Aquí se abre un proxy en el puerto 1080"], destaca: true },
+      { nombre: "Servidor SSH", notas: ["Se conecta a cada destino que se le pide"] },
+      { nombre: "Cualquier web", notas: ["Ve la dirección del servidor"] },
+    ],
+    tramos: [cifrado, { cifrado: false, texto: "Fuera del túnel" }],
+    texto: "El navegador se configura con un proxy SOCKS en `localhost:1080`. Con las webs que usan HTTPS, el segundo tramo también va cifrado, pero por TLS.",
+  },
+];
+---
+
+<Alternativas titulo="¿Qué quieres conseguir?" nombre="tunel" opciones={casos.map(({ objetivo }) => objetivo)}>
+  {
+    casos.map(({ orden, equipos, tramos, texto }, i) => (
+      <div data-alternativa hidden={i > 0}>
+        <p class="mt-4 rounded-xl bg-bloque px-4 py-3 letra-codigo [overflow-wrap:anywhere] text-lima">{orden}</p>
+        <div class="mt-4"><Tramos equipos={equipos} tramos={tramos} /></div>
+        <p class="mt-4 @md:min-h-[4.5em]"><Codigo texto={texto} /></p>
+      </div>
+    ))
+  }
+  <ComoSeLee>
+    En lima, el equipo en el que se abre el puerto. El tramo oscuro, con la cerradura, viaja dentro de SSH. El discontinuo
+    queda fuera del túnel: su protección depende de la aplicación.
+  </ComoSeLee>
+</Alternativas>

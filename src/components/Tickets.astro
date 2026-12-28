@@ -1,0 +1,51 @@
+---
+// Lo que emite el KDC, como cajas cerradas con una clave distinta cada una: quién puede abrir cuál.
+import Alternativas from "./Alternativas.astro";
+import Cerradura from "./Cerradura.astro";
+import Codigo from "./Codigo.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+
+const cajas = [
+  { id: "respuesta", nombre: "Respuesta a Lucía", clave: "Clave de Lucía", dentro: ["Clave de sesión con el KDC"] },
+  { id: "tgt", nombre: "TGT", clave: "Clave de krbtgt", dentro: ["Usuaria: Lucía", "La misma clave de sesión con el KDC", "Caduca a las 18:00"] },
+  { id: "ticket", nombre: "Ticket para archivos", clave: "Clave del servicio", dentro: ["Usuaria: Lucía", "Clave de sesión con el servicio", "Caduca a las 18:00"] },
+];
+const quienes: [nombre: string, abre: string[], texto: string][] = [
+  ["Lucía", ["respuesta"], "Abre su respuesta con la clave derivada de su contraseña. El TGT y el ticket los transporta cerrados, sin poder leerlos ni modificarlos."],
+  ["El servicio de archivos", ["ticket"], "Abre el ticket con su propia clave y obtiene la identidad de la usuaria y la clave de sesión. No necesita consultar al KDC."],
+  ["El KDC", ["respuesta", "tgt", "ticket"], "Conoce todas las claves, así que puede abrir y crear cualquiera de las tres. Es el equipo que más hay que proteger."],
+  ["Quien intercepta la red", [], "Tiene las tres cajas cerradas. Puede volver a enviarlas, pero sin la clave de sesión no demuestra que el ticket sea suyo."],
+  ["Quien roba la clave del servicio", ["ticket"], "Además de abrir el ticket, puede fabricar otros a nombre de cualquiera, pero solo para este servicio. Se conoce como `silver ticket`."],
+  ["Quien roba la clave de krbtgt", ["tgt"], "Puede fabricar un TGT a nombre de cualquiera y solicitar con él tickets para todos los servicios. Se conoce como `golden ticket`."],
+];
+---
+
+<Alternativas titulo="¿Quién intenta abrir los mensajes del KDC?" nombre="tickets" opciones={quienes.map(([quien]) => quien)}>
+  {
+    quienes.map(([, abre, texto], i) => (
+      <div data-alternativa hidden={i > 0}>
+        <ul class="mt-4 grid gap-2.5 @lg:grid-cols-3">
+          {cajas.map(({ id, nombre, clave, dentro }) => {
+            const abierta = abre.includes(id);
+            return (
+              <li class:list={["flex flex-col @lg:min-h-44 rounded-2xl p-4", abierta ? "bg-lima text-botella" : "bg-bloque text-white"]}>
+                <p class="letra-figura">{nombre}</p>
+                {abierta ? (
+                  <ul class="mt-2 grid gap-1.5">{dentro.map((dato) => <li class="rounded-lg bg-botella/10 px-2.5 py-1.5 leading-snug font-medium">{dato}</li>)}</ul>
+                ) : (
+                  <p class="mt-2 flex grow items-center gap-3 leading-snug text-white/85"><Cerradura class="h-12 shrink-0 text-lima" />No puede abrirlo</p>
+                )}
+                <p class:list={["mt-auto pt-3 text-sm font-semibold", !abierta && "text-white/75"]}>{clave}</p>
+              </li>
+            );
+          })}
+        </ul>
+        <p class="mt-4 @lg:min-h-[4.5em]"><Codigo texto={texto} /></p>
+      </div>
+    ))
+  }
+  <ComoSeLee>
+    Cada caja es un dato cifrado, y debajo figura la clave que lo abre. En lima, las que esa parte puede abrir. Quien tiene
+    la clave de una caja también puede fabricar otras iguales con el contenido que quiera.
+  </ComoSeLee>
+</Alternativas>

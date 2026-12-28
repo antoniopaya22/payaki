@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import Clase from "../../components/Clase.astro";
+import Definicion from "../../components/Definicion.astro";
 import ListaParadas from "../../components/ListaParadas.astro";
 import Siguiente from "../../components/Siguiente.astro";
 import Situacion from "../../components/Situacion.astro";
@@ -40,6 +41,7 @@ if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Pract√
       <div class="prosa mt-9">
         <Content />
       </div>
+      <Definicion />
 
       {
         practicas.length > 0 && (

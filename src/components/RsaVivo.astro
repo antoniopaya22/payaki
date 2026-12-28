@@ -1,0 +1,78 @@
+---
+// RSA de principio a fin con los primos que se elijan.
+import { potencia, rsa } from "../practica/figuras";
+import ComoSeLee from "./ComoSeLee.astro";
+
+// Lo que se ve antes de que la figura se ponga en marcha, y sin JavaScript.
+const inicial: Record<string, number> = { p: 53, q: 61, m: 42, ...rsa(53, 61) };
+inicial.c = potencia(inicial.m, inicial.e, inicial.n);
+inicial.m2 = potencia(inicial.c, inicial.d, inicial.n);
+const primos = [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61];
+const caja = "mt-1 block h-13 w-full rounded-xl bg-relleno px-3 font-mono text-xl";
+---
+
+<rsa-vivo class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="letra-figura">Crea tus claves con dos primos pequeños</p>
+  <div class="mt-4 grid grid-cols-3 gap-3">
+    {[["p", 53], ["q", 61]].map(([cual, inicial]) => (
+      <label class="font-semibold">Primo <em>{cual}</em>
+        <select data-mando={cual} class={caja}>{primos.map((n) => <option value={n} selected={n === inicial}>{n}</option>)}</select>
+      </label>
+    ))}
+    <label class="font-semibold">Mensaje
+      <input data-mando="m" type="number" inputmode="numeric" min="0" value="42" class={caja} />
+    </label>
+  </div>
+  <p data-aviso role="status" class="mt-3 font-medium text-invalido empty:hidden"></p>
+
+  <div data-todo class="mt-4 grid gap-3 sm:grid-cols-2">
+    <div class="rounded-2xl bg-lima p-4 text-botella sm:p-5">
+      <p class="letra-figura">Clave pública</p>
+      <p class="mt-1.5">n = <span data-ve="p">{inicial.p}</span> · <span data-ve="q">{inicial.q}</span> = <strong data-ve="n" class="letra-cifra">{inicial.n}</strong></p>
+      <p>e = <strong data-ve="e" class="letra-cifra">{inicial.e}</strong></p>
+    </div>
+    <div class="rounded-2xl bg-claro p-4 sm:p-5">
+      <p class="letra-figura">Clave privada</p>
+      <p class="mt-1.5">d = <strong data-ve="d" class="letra-cifra">{inicial.d}</strong></p>
+      <p class="mt-1 leading-snug">Se cumple que e · d deja resto 1 al dividirlo entre <span class="whitespace-nowrap">(p − 1) · (q − 1)</span> = <span data-ve="fi">{inicial.fi}</span>. Sin <em>p</em> y <em>q</em> no se puede calcular.</p>
+    </div>
+    <ol class="contents">
+      {[["Cifrar", "m", "e", "c", "Lo hace cualquiera, con la clave pública."], ["Descifrar", "c", "d", "m2", "Solo quien tiene la clave privada."]].map(([paso, base, exponente, sale, nota]) => (
+        <li class="block rounded-2xl bg-relleno p-4 sm:p-5">
+          <p class="font-semibold">{paso}</p>
+          <p class="mt-1 font-mono text-lg"><span data-ve={base}>{inicial[base]}</span><sup data-ve={exponente} class="text-[0.7em]">{inicial[exponente]}</sup> mód <span data-ve="n">{inicial.n}</span></p>
+          <p data-ve={sale} class="mt-1 letra-cifra text-marca">{inicial[sale]}</p>
+          <p class="mt-1 text-suave">{nota}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <ComoSeLee>
+    «mód» es el resto de la división. Con estos tamaños cualquiera puede factorizar <em>n</em> probando; en la práctica, cada
+    primo tiene más de 300 cifras. El exponente <em>e</em> suele ser 65537, pero aquí se usa uno pequeño para que quepa.
+  </ComoSeLee>
+</rsa-vivo>
+
+<script>
+  import { potencia, rsa } from "../practica/figuras";
+
+  class RsaVivo extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const [p, q, m] = ["p", "q", "m"].map((cual) => Number(this.querySelector<HTMLInputElement>(`[data-mando=${cual}]`)!.value));
+      const aviso = p === q ? "Los dos primos tienen que ser distintos: si no, bastaría con una raíz cuadrada para obtenerlos." : m >= p * q || m < 0 || !Number.isInteger(m) ? `El mensaje tiene que ser un número entero menor que n, que vale ${p * q}.` : "";
+      this.querySelector("[data-aviso]")!.textContent = aviso;
+      this.querySelector<HTMLElement>("[data-todo]")!.classList.toggle("opacity-40", !!aviso);
+      if (aviso) return;
+      const { n, fi, e, d } = rsa(p, q);
+      const c = potencia(m, e, n);
+      const valores: Record<string, number> = { p, q, m, n, fi, e, d, c, m2: potencia(c, d, n) };
+      for (const sitio of this.querySelectorAll<HTMLElement>("[data-ve]")) sitio.textContent = String(valores[sitio.dataset.ve!]);
+    }
+  }
+  customElements.define("rsa-vivo", RsaVivo);
+</script>

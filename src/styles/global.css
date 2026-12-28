@@ -317,6 +317,19 @@
   .enlace:hover {
     text-decoration-thickness: 2px;
   }
+  /* Término del glosario dentro de un texto. La definición se abre encima. */
+  .prosa .termino {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: underline dotted 2px var(--marca);
+    text-underline-offset: 0.25em;
+    cursor: help;
+  }
+  .prosa .termino:hover,
+  .prosa .termino[aria-expanded="true"] {
+    border-radius: 0.25rem;
+    background: var(--claro);
+  }
 
   /* Texto de los apartados, que llega de MDX sin clases */
   .prosa {

@@ -8,6 +8,7 @@ practicas: [amenaza-o-control, roban-la-clave-de-una-ca, audita-una-ca]
 ---
 
 import Aviso from "../../components/Aviso.astro";
+import DefiendeCa from "../../components/DefiendeCa.astro";
 import Jerarquia from "../../components/Jerarquia.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
@@ -46,7 +47,9 @@ pueden identificar y revocar.
 | Registros fuera de la CA | Que un intruso elimine su rastro | El ataque: solo permite detectarlo |
 
 Ninguna medida es suficiente por sí sola. Se combinan varias para que cada una compense las
-limitaciones de las demás.
+limitaciones de las demás. Elige un ataque y busca qué medidas lo detienen:
+
+<DefiendeCa />
 
 También es necesario comprobar que se aplican. Una auditoría contrasta las solicitudes con las
 aprobaciones, los certificados emitidos y los instalados, e investiga cualquier discrepancia.

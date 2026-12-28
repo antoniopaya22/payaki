@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ataques, conclusion, conecta, exposicion, recorre, tiempo, type Equipo, type Pieza, type Proteccion } from "../src/practica/figuras.ts";
+import { ataques, conclusion, conecta, defiende, exposicion, expuesto, firmaEnElTiempo, potencia, primo, recorre, relevo, rsa, tiempo, type Amenaza, type Equipo, type Medida, type Pieza, type Proteccion } from "../src/practica/figuras.ts";
 
 const protecciones: Proteccion[] = ["cifrado", "huella", "codigo", "firma"];
 const combinaciones = Array.from({ length: 16 }, (_, n) => new Set(protecciones.filter((_, i) => n & (1 << i))));
@@ -53,4 +53,62 @@ test("bloquear la lista solo sirve contra quien acepta la conexión sin ella", (
 
 test("los plazos se escriben en días y horas", () => {
   assert.deepEqual([1, 24, 25, 76, 0].map(tiempo), ["1 hora", "1 día", "1 día y 1 hora", "3 días y 4 horas", "0 horas"]);
+});
+
+test("robar una clave de cifrado expone el pasado; robar una de firma, el futuro", () => {
+  const caso = { renueva: 7, robo: 4, cual: "anterior", destruida: false } as const;
+  assert.deepEqual(relevo({ ...caso, uso: "cifrar" }).meses, [1, 2, 3, 4]);
+  assert.deepEqual(relevo({ ...caso, uso: "firmar" }).meses, [4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(relevo({ ...caso, uso: "cifrar", robo: 10 }).meses, [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(relevo({ ...caso, uso: "cifrar", robo: 10, cual: "nueva" }).meses, [7, 8, 9, 10]);
+  for (const uso of ["cifrar", "firmar"] as const) {
+    assert.deepEqual(relevo({ ...caso, uso, robo: 10, destruida: true }).meses, []);
+    assert.deepEqual(relevo({ ...caso, uso, cual: "nueva" }).meses, []);
+  }
+});
+
+test("cada ataque a una CA se detiene con sus medidas, y el acuerdo entre dos solo se detecta", () => {
+  const medidas: Medida[] = ["sin-red", "hsm", "dos", "separa", "registro"];
+  const solas = (amenaza: Amenaza) => medidas.filter((m) => defiende(amenaza, new Set([m])).queda === "detenido");
+  assert.deepEqual(solas("red"), ["sin-red"]);
+  assert.deepEqual(solas("copia"), ["hsm"]);
+  assert.deepEqual(solas("empleado"), ["dos", "separa"]);
+  assert.deepEqual(solas("rastro"), ["registro"]);
+  assert.equal(defiende("acuerdo", new Set(medidas)).queda, "a-medias");
+  assert.equal(defiende("red", new Set(["hsm"])).queda, "a-medias");
+  assert.equal(defiende("red", new Set(["hsm", "dos"])).queda, "detenido");
+  for (const amenaza of ["red", "copia", "empleado", "acuerdo", "rastro"] as const) assert.equal(defiende(amenaza, new Set()).queda, "posible");
+});
+
+test("un sello anterior a la revocación salva la firma; uno posterior, no", () => {
+  const acepta = (caso: Parameters<typeof firmaEnElTiempo>[0]) => firmaEnElTiempo(caso).acepta;
+  assert.equal(acepta({ comprueba: 6 }), true);
+  assert.equal(acepta({ comprueba: 14 }), false);
+  assert.equal(acepta({ revoca: 5, comprueba: 6 }), false);
+  assert.equal(acepta({ revoca: 8, comprueba: 6 }), true);
+  assert.equal(acepta({ sello: 2, revoca: 5, comprueba: 18 }), true);
+  assert.equal(acepta({ sello: 6, revoca: 5, comprueba: 18 }), false);
+  assert.equal(acepta({ sello: 13, comprueba: 18 }), false);
+});
+
+test("un secreto queda expuesto si dura más de lo que tarda en llegar la máquina", () => {
+  assert.equal(expuesto({ dura: 1, migra: 5, maquina: 12 }), 0);
+  assert.equal(expuesto({ dura: 30, migra: 5, maquina: 12 }), 23);
+});
+
+test("RSA descifra lo que cifra con cualquier pareja de primos de la figura", () => {
+  const primos = [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61];
+  for (const p of primos)
+    for (const q of primos) {
+      if (p === q) continue;
+      const { n, e, d } = rsa(p, q);
+      for (const m of [0, 2, 42, n - 1]) assert.equal(potencia(potencia(m, e, n), d, n), m, `${p} · ${q}`);
+    }
+});
+
+test("los primos tienen el tamaño pedido", () => {
+  for (const bits of [8, 16, 20, 26]) {
+    const [p, q] = [primo(bits, Math.random), primo(bits, Math.random)];
+    assert.equal((p * q).toString(2).length, 2 * bits);
+  }
 });

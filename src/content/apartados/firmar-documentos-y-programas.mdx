@@ -8,6 +8,7 @@ practicas: [cinco-contratos, un-programa-que-durara]
 ---
 
 import Aviso from "../../components/Aviso.astro";
+import FirmaEnElTiempo from "../../components/FirmaEnElTiempo.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
 
@@ -50,7 +51,9 @@ tiempo**, que acredita el momento:
 />
 
 Con el sello, la firma se puede verificar aunque el certificado caduque después, porque queda
-demostrado que se realizó durante su vigencia.
+demostrado que se realizó durante su vigencia. Cambia las fechas y comprueba en qué casos es aceptable:
+
+<FirmaEnElTiempo />
 
 El sello acredita que los datos existían en un momento determinado, no quién los creó. Si la firma debe
 conservarse durante décadas, hay que añadir sellos nuevos antes de que los algoritmos del anterior

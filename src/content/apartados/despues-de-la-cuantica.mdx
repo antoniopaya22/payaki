@@ -9,6 +9,7 @@ practicas: [que-rompe-la-cuantica, una-pki-poscuantica]
 
 import Aviso from "../../components/Aviso.astro";
 import Cuantica from "../../components/Cuantica.astro";
+import GuardarHoy from "../../components/GuardarHoy.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Tamanos from "../../components/Tamanos.astro";
 
@@ -31,7 +32,9 @@ después.
 
 La urgencia depende de cuánto tiempo deba mantenerse la confidencialidad. La clave de una red wifi
 pierde interés en poco tiempo. Un historial médico debe protegerse durante toda la vida del paciente, y
-para esa información el riesgo ya existe.
+para esa información el riesgo ya existe. Prueba con distintos plazos:
+
+<GuardarHoy />
 
 En las firmas la situación es distinta, porque falsificarlas en el futuro no afecta a las conexiones
 actuales. Solo son prioritarias las que deben conservar su validez durante años: una CA raíz, el

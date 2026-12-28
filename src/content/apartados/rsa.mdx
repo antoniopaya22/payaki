@@ -10,7 +10,9 @@ practicas: [rsa, primo-compartido, adivina-el-voto]
 import Aviso from "../../components/Aviso.astro";
 import Cuenta from "../../components/Cuenta.astro";
 import Escalones from "../../components/Escalones.astro";
+import Factoriza from "../../components/Factoriza.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import RsaVivo from "../../components/RsaVivo.astro";
 
 Multiplicar 53 por 61 es inmediato: 3233. Averiguar qué dos números primos multiplicados dan 4189
 requiere bastante más trabajo. La seguridad de RSA se basa en esa diferencia, con números de más de
@@ -28,13 +30,20 @@ evita manejar números desmesurados.
 ]} />
 
 Para cifrar se eleva el mensaje a *e* y se toma el resto de dividir entre *n*. Para descifrar se
-repite la operación con *d*. Puedes comprobarlo con números pequeños:
+repite la operación con *d*. Cambia los primos o el mensaje y observa cada resultado:
+
+<RsaVivo />
+
+Ahora repite el cálculo por tu cuenta:
 
 <Cuenta id="rsa" />
 
 El valor *n* es público, pero *p* y *q* no lo son. Quien consiga factorizar *n* podrá calcular *d* y,
 con él, descifrar los mensajes. Con 2048 bits no se conoce ningún método viable, y para claves de
-larga duración se recomiendan 3072 bits o más.
+larga duración se recomiendan 3072 bits o más. Con números pequeños se puede medir cómo crece la
+dificultad:
+
+<Factoriza />
 
 ## Por qué RSA necesita relleno
 

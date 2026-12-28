@@ -124,3 +124,116 @@ export function tiempo(horas: number): string {
   const di = (n: number, uno: string) => `${n.toLocaleString("es-ES")} ${uno}${n === 1 ? "" : "s"}`;
   return [dias && di(dias, "día"), (resto || !dias) && di(resto, "hora")].filter(Boolean).join(" y ");
 }
+
+/* ---------- El relevo de una clave: qué queda expuesto si se roba una de las dos ---------- */
+
+export const MESES = 12;
+export interface Relevo {
+  uso: "cifrar" | "firmar";
+  /** Mes en el que entra en servicio la clave nueva, de 1 a 12 */
+  renueva: number;
+  /** Mes del robo */
+  robo: number;
+  cual: "anterior" | "nueva";
+  /** Al renovar se destruyó la anterior, tras volver a cifrar los datos con la nueva */
+  destruida: boolean;
+}
+
+/** Meses afectados. Al cifrar se expone lo que ya estaba protegido; al firmar, lo que venga después. */
+export function relevo({ uso, renueva, robo, cual, destruida }: Relevo): { meses: number[]; porque: string } {
+  const meses = (desde: number, hasta: number) => Array.from({ length: Math.max(0, hasta - desde + 1) }, (_, i) => desde + i);
+  if (cual === "nueva" && robo < renueva) return { meses: [], porque: "En ese mes la clave nueva todavía no existe." };
+  if (cual === "anterior" && robo >= renueva && destruida) return { meses: [], porque: "La clave anterior ya se había destruido: no queda ninguna copia que robar." };
+  if (uso === "cifrar") {
+    if (cual === "nueva") {
+      const desde = destruida ? 1 : renueva;
+      return { meses: meses(desde, robo), porque: destruida ? "Al renovar se volvió a cifrar todo con la clave nueva, así que ahora lo abre todo. La copia de los datos y la clave no deben guardarse juntas." : "Se puede leer lo cifrado desde la renovación. Lo anterior se cifró con otra clave." };
+    }
+    return { meses: meses(1, Math.min(robo, renueva - 1)), porque: robo < renueva ? "Se puede leer todo lo cifrado hasta el robo. Renovar después no lo arregla." : "Se puede leer lo cifrado antes de la renovación, aunque la clave ya no se utilice." };
+  }
+  if (cual === "nueva") return { meses: meses(robo, MESES), porque: "El atacante puede firmar desde el robo hasta que se revoque el certificado. Lo firmado antes no se ve afectado." };
+  return robo < renueva
+    ? { meses: meses(robo, MESES), porque: "El atacante puede firmar desde el robo. Renovar no lo detiene: el certificado anterior sigue siendo válido hasta que se revoca." }
+    : { meses: meses(robo, MESES), porque: "La clave ya no se utiliza, pero su certificado sigue siendo válido. Hay que revocarlo al renovar o destruir la clave." };
+}
+
+/* ---------- Proteger una CA: qué medida detiene cada ataque ---------- */
+
+export type Medida = "sin-red" | "hsm" | "dos" | "separa" | "registro";
+export type Amenaza = "red" | "copia" | "empleado" | "acuerdo" | "rastro";
+export type Resultado3 = "detenido" | "a-medias" | "posible";
+
+export function defiende(amenaza: Amenaza, puestas: ReadonlySet<Medida>): { queda: Resultado3; porque: string } {
+  const hay = (m: Medida) => puestas.has(m);
+  const rastro = hay("registro") ? " El registro externo permite descubrirlo después." : "";
+  const queda = (queda: Resultado3, porque: string) => ({ queda, porque });
+  switch (amenaza) {
+    case "red":
+      if (hay("sin-red")) return queda("detenido", "No hay ninguna red por la que llegar hasta la raíz.");
+      if (hay("hsm") && hay("dos")) return queda("detenido", "No puede copiar la clave, y para firmar con ella hace falta la autorización de dos personas.");
+      if (hay("hsm")) return queda("a-medias", `No puede copiar la clave, pero sí pedir firmas mientras conserve el acceso.${rastro}`);
+      return queda(hay("registro") ? "a-medias" : "posible", `Copia el archivo de la clave y a partir de ahí firma lo que quiera en su propio equipo.${hay("dos") ? " Exigir dos personas no sirve si la clave se puede copiar." : ""}${hay("registro") ? " El registro externo muestra el acceso, pero no lo que firme fuera." : ""}`);
+    case "copia":
+      if (hay("hsm")) return queda("detenido", "Las copias de un HSM salen cifradas y solo se pueden importar en otro HSM autorizado.");
+      return queda("posible", `La copia contiene la clave en un archivo, y su contraseña se puede intentar adivinar.${hay("sin-red") ? " Que la raíz no tenga conexión no protege la copia." : ""}`);
+    case "empleado":
+      if (hay("separa")) return queda("detenido", "Puede solicitar el certificado, pero lo tiene que aprobar otra persona.");
+      if (hay("dos")) return queda("detenido", "La emisión necesita a una segunda persona, que tendría que aceptarlo.");
+      return queda(hay("registro") ? "a-medias" : "posible", `Solicita y aprueba él mismo el certificado.${rastro}${hay("hsm") ? " El HSM no lo impide, porque es un usuario autorizado." : ""}`);
+    case "acuerdo":
+      return queda(hay("registro") ? "a-medias" : "posible", `Ninguna medida impide que dos personas autorizadas se pongan de acuerdo.${hay("registro") ? " El registro externo permite descubrirlo en una auditoría." : " Sin un registro que no puedan modificar, tampoco se descubriría."}`);
+    case "rastro":
+      if (hay("registro")) return queda("detenido", "Los registros se envían a otro sistema en el que no puede entrar.");
+      return queda("posible", "Los registros están en el mismo equipo: con acceso de administrador, los puede borrar.");
+  }
+}
+
+/* ---------- Una firma a lo largo del tiempo ---------- */
+
+/** Meses desde enero. El certificado vale de enero a diciembre (1 a 12) y el documento dice estar firmado en febrero. */
+export function firmaEnElTiempo({ sello, revoca, comprueba }: { sello?: number; revoca?: number; comprueba: number }): { acepta: boolean; porque: string } {
+  const revocado = revoca !== undefined && revoca <= comprueba;
+  const conSello = sello !== undefined && sello <= comprueba;
+  if (conSello) {
+    if (sello > 12) return { acepta: false, porque: "El sello es posterior a la caducidad del certificado: no demuestra que se firmara a tiempo." };
+    if (revocado && revoca <= sello) return { acepta: false, porque: "El sello es posterior a la revocación: la firma pudo hacerla quien robó la clave." };
+    return { acepta: true, porque: revocado || comprueba > 12 ? "El sello demuestra que la firma ya existía cuando el certificado era válido. Lo que ocurriera después no la afecta." : "El certificado sigue siendo válido y el sello conserva la prueba para cuando deje de serlo." };
+  }
+  if (revocado) return { acepta: false, porque: "El certificado está revocado y la fecha de febrero la escribió quien firmó. No hay forma de saber si es cierta." };
+  if (comprueba > 12) return { acepta: false, porque: "El certificado ha caducado y nada demuestra que la firma sea anterior." };
+  return { acepta: true, porque: "El certificado es válido en este momento. Sin sello, dejará de poder demostrarse cuando caduque o se revoque." };
+}
+
+/* ---------- Guardar hoy para descifrar mañana ---------- */
+
+/** Años durante los que se podrá leer un secreto que todavía debería serlo. Se enviará por última vez con el algoritmo antiguo al acabar la migración. */
+export const expuesto = ({ dura, migra, maquina }: { dura: number; migra: number; maquina: number }) => Math.max(0, migra + dura - maquina);
+
+/* ---------- RSA con números pequeños ---------- */
+
+export const mcd = (a: number, b: number): number => (b ? mcd(b, a % b) : a);
+export function potencia(base: number, exponente: number, modulo: number): number {
+  let [r, b, e] = [1n, BigInt(base), BigInt(exponente)];
+  const m = BigInt(modulo);
+  for (b %= m; e; e >>= 1n, b = (b * b) % m) if (e & 1n) r = (r * b) % m;
+  return Number(r);
+}
+
+export function rsa(p: number, q: number) {
+  const [n, fi] = [p * q, (p - 1) * (q - 1)];
+  const e = [17, 5, 7, 11, 13, 19, 23].find((x) => mcd(x, fi) === 1)!;
+  let d = 1;
+  while ((d * e) % fi !== 1) d++;
+  return { n, fi, e, d };
+}
+
+/** Un primo al azar de `bits` bits, con el primero y el segundo a uno para que el producto no encoja */
+export function primo(bits: number, azar: () => number): number {
+  const base = 2 ** (bits - 1) + 2 ** (bits - 2);
+  for (;;) {
+    const n = base + 2 * Math.floor(azar() * 2 ** (bits - 3)) + 1;
+    let i = 3;
+    while (i * i <= n && n % i) i += 2;
+    if (i * i > n) return n;
+  }
+}

@@ -1,0 +1,86 @@
+---
+// Factorizar números cada vez mayores, en el equipo de quien lo usa, para ver cómo crece el tiempo.
+import ComoSeLee from "./ComoSeLee.astro";
+
+const tamanos = [28, 32, 36, 40, 44, 48];
+---
+
+<factoriza-pki class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <p class="letra-figura">Factoriza números cada vez más grandes</p>
+  <p class="mt-1.5 text-suave">Tu equipo prueba divisores uno a uno hasta encontrar los dos primos.</p>
+  <noscript><p class="mt-3">El cálculo se hace en tu navegador, así que esta figura necesita JavaScript.</p></noscript>
+  <button type="button" data-empieza class="boton boton-figura mt-4">Empezar</button>
+  <ul class="mt-5 grid gap-2.5">
+    {
+      tamanos.map((bits) => (
+        <li data-bits={bits} class="grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_4.5rem]">
+          <span class="font-semibold">{bits} bits</span>
+          <div class="relative h-13 overflow-hidden rounded-xl bg-relleno max-sm:row-span-2 sm:h-11">
+            <span data-barra aria-hidden="true" class="absolute inset-y-0 left-0 w-0 bg-claro transition-[width] duration-300" />
+            <p data-sale class="relative flex h-full items-center px-3 letra-codigo whitespace-nowrap"><span class="leading-tight max-sm:text-sm"><span data-n></span> <span data-factores class="max-sm:block"></span></span></p>
+          </div>
+          <span data-tarda class="min-h-5 text-sm sm:text-right sm:text-base" />
+        </li>
+      ))
+    }
+  </ul>
+  <p data-dice role="status" class="mt-4 min-h-[4.5em] font-medium">Cada fila tiene cuatro bits más que la anterior. Antes de empezar, piensa cuánto más tardará cada una.</p>
+  <ComoSeLee>
+    Los números se inventan en cada intento y el tiempo es el que tarda tu equipo. Existen métodos mucho mejores que probar
+    divisores, pero tampoco bastan para una clave actual: el mayor número de este tipo factorizado en público, en septiembre
+    de 2026, tenía 896 bits y ocupó hasta 2048 tarjetas gráficas durante unos 10 días.
+  </ComoSeLee>
+</factoriza-pki>
+
+<script>
+  import { primo } from "../practica/figuras";
+
+  const azar = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+  const descansa = () => new Promise((r) => setTimeout(r));
+
+  class FactorizaPki extends HTMLElement {
+    connectedCallback() {
+      this.querySelector("[data-empieza]")!.addEventListener("click", () => void this.empieza());
+    }
+
+    async empieza() {
+      const boton = this.querySelector<HTMLButtonElement>("[data-empieza]")!;
+      const filas = [...this.querySelectorAll<HTMLElement>("[data-bits]")];
+      const dice = this.querySelector("[data-dice]")!;
+      boton.disabled = true;
+      dice.textContent = "Factorizando…";
+      for (const fila of filas) {
+        fila.querySelector<HTMLElement>("[data-barra]")!.style.width = "0";
+        for (const hueco of fila.querySelectorAll("[data-n], [data-factores], [data-tarda]")) hueco.textContent = "";
+      }
+      const tiempos: number[] = [];
+      for (const fila of filas) {
+        const bits = Number(fila.dataset.bits);
+        const n = primo(bits / 2, azar) * primo(bits / 2, azar);
+        const pon = (cual: string, texto: string) => (fila.querySelector(`[data-${cual}]`)!.textContent = texto);
+        pon("n", String(n));
+        pon("factores", "= ?");
+        await descansa();
+        let [divisor, ms] = [3, 0];
+        // A ratos, para que la página no se quede parada.
+        for (let sigue = true; sigue; ) {
+          const desde = performance.now();
+          const tope = divisor + 4_000_000;
+          while (divisor < tope && n % divisor) divisor += 2;
+          sigue = n % divisor !== 0;
+          ms += performance.now() - desde;
+          await descansa();
+        }
+        tiempos.push(ms);
+        pon("factores", `= ${divisor} · ${n / divisor}`);
+        pon("tarda", `${ms < 10 ? ms.toLocaleString("es-ES", { maximumFractionDigits: 1 }) : Math.round(ms).toLocaleString("es-ES")} ms`);
+        const mayor = Math.max(...tiempos, 1);
+        tiempos.forEach((t, i) => (filas[i].querySelector<HTMLElement>("[data-barra]")!.style.width = `${(t / mayor) * 100}%`));
+      }
+      boton.disabled = false;
+      boton.textContent = "Repetir con otros números";
+      dice.textContent = "Con cuatro bits más, el trabajo se multiplica aproximadamente por cuatro, así que las primeras filas apenas se ven. Para 2048 bits habría que repetir ese salto 500 veces.";
+    }
+  }
+  customElements.define("factoriza-pki", FactorizaPki);
+</script>

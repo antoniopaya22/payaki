@@ -1,0 +1,87 @@
+---
+// Cuánto debe durar un secreto frente al año en que podría existir la máquina que lo descifre.
+import ComoSeLee from "./ComoSeLee.astro";
+
+const ejemplos = [["Clave de una wifi", 1], ["Contrato comercial", 7], ["Secreto industrial", 20], ["Historial médico", 40]];
+---
+
+<guardar-hoy class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <fieldset>
+    <legend class="letra-figura">¿Qué información hay que proteger?</legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {ejemplos.map(([nombre, dura], i) => <label class="pildora"><input type="radio" name="dura" value={dura} checked={i === 3} class="sr-only" />{nombre}, {dura === 1 ? "1 año" : `${dura} años`}</label>)}
+    </div>
+  </fieldset>
+  <div class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+    {[["migra", "Año en que terminas de cambiar de algoritmo", 0, 15, 5], ["maquina", "Año en que existe la máquina, si llega a existir", 1, 30, 12]].map(([id, nombre, min, max, valor]) => (
+      <div>
+        <label for={`hoy-${id}`} class="leading-snug"><span class="block text-suave">{nombre}</span><strong data-valor={id} class="font-semibold" /></label>
+        <input id={`hoy-${id}`} data-mando={id} type="range" min={min} max={max} value={valor} class="mt-1 h-8 w-full accent-marca" />
+      </div>
+    ))}
+  </div>
+
+  <div aria-hidden="true" class="relative mt-6 pt-7">
+    <div class="grid gap-2">
+      {[["envia", "Se sigue enviando con el algoritmo actual"], ["secreto", "Lo enviado debe seguir siendo secreto"]].map(([id, texto]) => (
+        <div>
+          <p class="relative z-1 w-fit bg-tarjeta pr-2 letra-nota font-semibold">{texto}</p>
+          <div class="mt-1 flex h-10 overflow-hidden rounded-xl bg-relleno">
+            <span data-tramo={`${id}-bien`} class="shrink-0 bg-claro transition-[width] duration-200"></span>
+            <span data-tramo={`${id}-mal`} class="shrink-0 bg-invalido transition-[width] duration-200"></span>
+          </div>
+        </div>
+      ))}
+    </div>
+    <div data-raya class="absolute inset-y-0 w-1 rounded-full bg-tinta transition-[left] duration-200"><span class="absolute top-0 left-2.5 letra-nota font-semibold whitespace-nowrap">Máquina</span></div>
+  </div>
+  <div aria-hidden="true" class="mt-2 flex justify-between letra-nota text-suave"><span data-hoy></span><span data-final-eje></span></div>
+  <p role="status" class="mt-4 min-h-[4.5em]"><strong data-cuanto class="letra-figura"></strong> <span data-porque class="block"></span></p>
+  <ComoSeLee>
+    La última información se envía justo antes de terminar el cambio y, desde ese momento, debe seguir protegida los años
+    que indica la primera opción. En rojo, el tiempo en el que la máquina ya existiría. Nadie sabe en qué año será: mueve
+    la fecha para ver cómo cambia la conclusión.
+  </ComoSeLee>
+</guardar-hoy>
+
+<script>
+  import { expuesto } from "../practica/figuras";
+
+  class GuardarHoy extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const hoy = new Date().getFullYear();
+      const lee = (id: string) => {
+        const mando = this.querySelector<HTMLInputElement>(`[data-mando=${id}]`)!;
+        this.querySelector(`[data-valor=${id}]`)!.textContent = String(hoy + Number(mando.value));
+        mando.setAttribute("aria-valuetext", String(hoy + Number(mando.value)));
+        return Number(mando.value);
+      };
+      const caso = { dura: Number(this.querySelector<HTMLInputElement>("[name=dura]:checked")!.value), migra: lee("migra"), maquina: lee("maquina") };
+      const { dura, migra, maquina } = caso;
+      const eje = 56;
+      const ancho = (id: string, anos: number) => (this.querySelector<HTMLElement>(`[data-tramo=${id}]`)!.style.width = `${(Math.max(0, anos) / eje) * 100}%`);
+      ancho("envia-bien", Math.min(migra, maquina));
+      ancho("envia-mal", migra - maquina);
+      ancho("secreto-bien", Math.min(migra + dura, maquina));
+      ancho("secreto-mal", migra + dura - maquina);
+      this.querySelector<HTMLElement>("[data-raya]")!.style.left = `${(maquina / eje) * 100}%`;
+      this.querySelector("[data-hoy]")!.textContent = `Hoy, ${hoy}`;
+      this.querySelector("[data-final-eje]")!.textContent = String(hoy + eje);
+      const anos = expuesto(caso);
+      const cuantos = (n: number) => (n === 1 ? "1 año" : `${n} años`);
+      this.querySelector("[data-cuanto]")!.textContent = anos ? `Quedaría al descubierto durante ${cuantos(anos)}` : "Llegas a tiempo";
+      this.querySelector("[data-porque]")!.textContent = !anos
+        ? "Cuando exista la máquina, la información enviada con el algoritmo antiguo ya no tendrá que ser secreta."
+        : dura >= maquina
+          ? "Ni siquiera cambiando hoy se protegería lo que ya se ha enviado: basta con que alguien lo haya guardado."
+          : `Habría que terminar el cambio en ${hoy + maquina - dura} como muy tarde. Quien haya guardado los mensajes podrá leerlos cuando exista la máquina.`;
+    }
+  }
+  customElements.define("guardar-hoy", GuardarHoy);
+</script>

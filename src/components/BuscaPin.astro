@@ -1,0 +1,136 @@
+---
+// Averiguar un PIN a partir de lo que guarda el servidor. Se prueba de verdad, en el equipo de quien lo usa.
+import ComoSeLee from "./ComoSeLee.astro";
+
+const formas = [
+  ["huella", "Solo la huella"],
+  ["sal", "Huella con sal"],
+  ["lenta", "Derivación lenta con sal"],
+];
+---
+
+<busca-pin class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <label for="pin-secreto" class="letra-figura">Escribe un PIN de cuatro cifras e intenta averiguarlo</label>
+  <noscript><p class="mt-3">El PIN se busca en tu navegador, así que esta figura necesita JavaScript.</p></noscript>
+  <div class="mt-3 flex flex-wrap items-center gap-3">
+    <input id="pin-secreto" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="7294" autocomplete="off" class="h-13 w-28 rounded-xl bg-relleno px-4 text-center font-mono text-2xl tracking-widest" />
+    <fieldset class="flex flex-wrap gap-2">
+      <legend class="sr-only">Cómo lo guarda el servidor</legend>
+      {formas.map(([id, nombre], i) => <label class="pildora"><input type="radio" name="guarda-pin" value={id} checked={!i} class="sr-only" />{nombre}</label>)}
+    </fieldset>
+  </div>
+
+  <div class="mt-4 rounded-2xl bg-bloque p-4 text-white sm:p-5">
+    <p class="letra-nota text-white/75">Lo que obtiene quien copia la base de datos</p>
+    <dl class="mt-2 grid gap-x-4 gap-y-1.5 letra-codigo sm:grid-cols-[4rem_1fr]">
+      <div data-fila="sal" class="contents" hidden><dt class="font-texto font-semibold">Sal</dt><dd data-sal class="min-w-0 text-lima [overflow-wrap:anywhere]"></dd></div>
+      <div class="contents"><dt class="font-texto font-semibold">Huella</dt><dd data-huella class="min-w-0 text-lima [overflow-wrap:anywhere]"></dd></div>
+    </dl>
+  </div>
+
+  <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+    <button type="button" data-prueba class="boton boton-figura">Probar los 10 000 PIN</button>
+    <p data-lleva class="letra-cifra" aria-hidden="true"></p>
+  </div>
+  <progress data-barra max="10000" value="0" class="barra mt-4 h-3" aria-label="PIN probados"></progress>
+  <p data-dice role="status" class="mt-4 min-h-[4.5em] font-medium">El atacante no puede invertir la huella, pero sí calcular la de cada PIN posible y compararla.</p>
+  <ComoSeLee>
+    Las pruebas se hacen en tu equipo y el tiempo es real. La huella es SHA-256 y la derivación lenta, PBKDF2 con 600 000
+    iteraciones, una cantidad recomendada actualmente. En ese caso se prueban solo unos segundos y se calcula cuánto
+    llevarían todos.
+  </ComoSeLee>
+</busca-pin>
+
+<script>
+  import { tiempo } from "../practica/figuras";
+
+  const VUELTAS = 600_000;
+  const texto = new TextEncoder();
+  const hex = (datos: ArrayBuffer | Uint8Array) => [...new Uint8Array(datos)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+  class BuscaPin extends HTMLElement {
+    sal = crypto.getRandomValues(new Uint8Array(8));
+    turno = 0;
+    pin = this.querySelector<HTMLInputElement>("#pin-secreto")!;
+    uno = (cual: string) => this.querySelector<HTMLElement>(`[data-${cual}]`)!;
+    get forma() {
+      return this.querySelector<HTMLInputElement>("[name=guarda-pin]:checked")!.value;
+    }
+
+    connectedCallback() {
+      this.pin.addEventListener("input", () => {
+        this.pin.value = this.pin.value.replace(/\D/g, "");
+        void this.guarda();
+      });
+      this.addEventListener("change", (e) => (e.target as HTMLInputElement).type === "radio" && void this.guarda());
+      this.uno("prueba").addEventListener("click", () => void this.busca());
+      void this.guarda();
+    }
+
+    async calcula(pin: string) {
+      if (this.forma === "huella") return hex(await crypto.subtle.digest("SHA-256", texto.encode(pin)));
+      if (this.forma === "sal") return hex(await crypto.subtle.digest("SHA-256", new Uint8Array([...this.sal, ...texto.encode(pin)])));
+      const clave = await crypto.subtle.importKey("raw", texto.encode(pin), "PBKDF2", false, ["deriveBits"]);
+      return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: this.sal, iterations: VUELTAS }, clave, 256));
+    }
+
+    /** Lo que el servidor guardaría del PIN escrito */
+    async guarda() {
+      const turno = ++this.turno;
+      const vale = this.pin.value.length === 4;
+      const { forma } = this;
+      this.uno("prueba").toggleAttribute("disabled", !vale);
+      this.uno("prueba").classList.toggle("opacity-45", !vale);
+      this.uno("barra").setAttribute("value", "0");
+      this.uno("lleva").textContent = "";
+      this.querySelector<HTMLElement>("[data-fila=sal]")!.hidden = forma === "huella";
+      this.uno("sal").textContent = hex(this.sal);
+      const huella = vale ? await this.calcula(this.pin.value) : "";
+      if (turno !== this.turno) return;
+      this.uno("huella").textContent = huella;
+      this.uno("dice").textContent = !vale
+        ? "Escribe cuatro cifras."
+        : {
+            huella: "El atacante no puede invertir la huella, pero sí calcular la de cada PIN posible y compararla.",
+            sal: "La sal es pública y distinta para cada usuario. Dos personas con el mismo PIN tendrán huellas distintas.",
+            lenta: "Cada comprobación repite el cálculo 600 000 veces. Para un usuario es imperceptible; para quien tiene que probar muchos, no.",
+          }[forma]!;
+    }
+
+    async busca() {
+      const turno = ++this.turno;
+      const { forma } = this;
+      const buscada = this.uno("huella").textContent;
+      const empieza = performance.now();
+      const lleva = () => performance.now() - empieza;
+      const pinta = (n: number) => {
+        this.uno("barra").setAttribute("value", String(n));
+        this.uno("lleva").textContent = n.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions);
+      };
+      const di = (que: string) => (this.uno("dice").textContent = que);
+      di("Probando…");
+      const tanda = forma === "lenta" ? 1 : 250;
+      for (let i = 0; i < 10_000; i += tanda) {
+        const pines = Array.from({ length: tanda }, (_, k) => String(i + k).padStart(4, "0"));
+        const cual = (await Promise.all(pines.map((pin) => this.calcula(pin)))).indexOf(buscada!);
+        if (turno !== this.turno) return;
+        pinta(i + tanda);
+        if (cual >= 0) {
+          const ms = Math.round(lleva());
+          return di(
+            forma === "huella"
+              ? `El PIN es ${pines[cual]}. Ha costado ${ms.toLocaleString("es-ES")} ms. No hay que repetir el cálculo con otro usuario: la misma lista de 10 000 huellas sirve para todos.`
+              : `El PIN es ${pines[cual]}. Ha costado ${ms.toLocaleString("es-ES")} ms. La sal impide reutilizar el cálculo con otro usuario, pero no protege un secreto con tan pocas posibilidades.`,
+          );
+        }
+        if (forma === "lenta" && lleva() > 3000) {
+          const cada = lleva() / (i + tanda);
+          const horas = (cada * 10_000) / 3_600_000;
+          return di(`Se han probado ${i + 1} en ${Math.round(lleva() / 1000)} segundos. Con los 10 000 tardaría ${horas < 1 ? `unos ${Math.max(1, Math.round(horas * 60))} minutos` : `unas ${tiempo(Math.round(horas))}`} en este equipo. Es un freno, no una solución: un PIN sigue teniendo muy pocas posibilidades.`);
+        }
+        await new Promise((r) => setTimeout(r));
+      }
+    }
+  }
+  customElements.define("busca-pin", BuscaPin);
+</script>

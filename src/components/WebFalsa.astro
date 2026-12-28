@@ -1,0 +1,103 @@
+---
+// Iniciar sesión en una web falsa con tres métodos, y qué consigue el atacante con cada uno.
+import Codigo from "./Codigo.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const metodos = [
+  {
+    id: "clave",
+    nombre: "Contraseña",
+    campos: [["Usuaria", "lucia"], ["Contraseña", "••••••••••••"]],
+    recibe: ["Usuaria y contraseña"],
+    entra: true,
+    texto: "Puede entrar cuando quiera, hasta que Lucía la cambie. También en otras webs, si la ha repetido.",
+  },
+  {
+    id: "codigo",
+    nombre: "Contraseña y código",
+    campos: [["Usuaria", "lucia"], ["Contraseña", "••••••••••••"], ["Código del móvil", "481 920"]],
+    recibe: ["Usuaria y contraseña", "Código, válido unos segundos"],
+    entra: true,
+    texto: "Un programa introduce los dos datos en la tienda auténtica en cuanto los recibe. El código no indica para qué web se creó.",
+  },
+  {
+    id: "passkey",
+    nombre: "Passkey",
+    campos: [["Usuaria", "lucia"], ["Passkey", "Pendiente del móvil"]],
+    recibe: ["Nada que pueda utilizar"],
+    entra: false,
+    texto: "El navegador comunica al móvil el dominio real, `tlenda.example`. No tiene ninguna clave para él, así que no firma.",
+  },
+];
+---
+
+<web-falsa class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <fieldset>
+    <legend class="letra-figura">Lucía recibe un enlace y llega a esta web. ¿Cómo inicia sesión?</legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {metodos.map(({ id, nombre }, i) => <label class="pildora"><input type="radio" name="metodo-web-falsa" value={id} checked={!i} class="sr-only" />{nombre}</label>)}
+    </div>
+  </fieldset>
+  {
+    metodos.map(({ id, campos, recibe, entra, texto }, i) => (
+      <div data-metodo={id} hidden={i > 0} class="mt-4 grid gap-3 @xl:grid-cols-2">
+        <div class="overflow-hidden rounded-2xl bg-relleno">
+          <p class="bg-claro px-4 py-2 text-center font-mono text-sm font-medium">tlenda.example</p>
+          <div class="p-4">
+            <p class="letra-figura">Tienda · Acceso</p>
+            <dl class="mt-3 grid gap-2">
+              {campos.map(([campo, valor]) => (
+                <div class="rounded-xl bg-tarjeta px-3 py-2"><dt class="letra-nota text-suave">{campo}</dt><dd class="leading-snug font-medium">{valor}</dd></div>
+              ))}
+            </dl>
+            <button type="button" data-entra-falsa class="boton boton-figura mt-3 w-full">Iniciar sesión</button>
+          </div>
+        </div>
+        <div class="flex flex-col rounded-2xl bg-bloque p-4 text-white">
+          <p class="letra-figura">Lo que recibe el atacante</p>
+          <p data-espera class="mt-2 text-white/80">Todavía nada. ¿Se ha dado cuenta Lucía de la dirección?</p>
+          <div data-recibe hidden>
+            <ul class="mt-3 grid gap-1.5">{recibe.map((dato) => <li class="rounded-xl bg-bloque-2 px-3 py-2 font-medium">{dato}</li>)}</ul>
+            <div data-va={entra ? "no" : "si"} class="group/va mt-3 flex gap-3 rounded-xl bg-tarjeta p-3.5 text-tinta">
+              <span class="contents"><SiNo class="mt-0.5 size-7" /></span>
+              <p class="leading-snug"><strong class="font-semibold">{entra ? "Entra en la tienda auténtica." : "No puede entrar."}</strong> <Codigo texto={texto} /></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    ))
+  }
+  <p data-aviso role="status" class="sr-only"></p>
+  <ComoSeLee>
+    La web de la izquierda imita a <span class="font-mono">tienda.example</span>, pero la dirección empieza por «tlenda». Los datos son inventados y
+    no se envía nada: al pulsar el botón se muestra qué obtendría quien ha montado la web falsa.
+  </ComoSeLee>
+  <noscript><style is:inline>@layer theme { [data-metodo][hidden] { display: grid !important } [data-recibe][hidden] { display: block !important } [data-espera] { display: none } }</style></noscript>
+</web-falsa>
+
+<script>
+  class WebFalsa extends HTMLElement {
+    connectedCallback() {
+      const metodos = [...this.querySelectorAll<HTMLElement>("[data-metodo]")];
+      const ve = (metodo: HTMLElement, recibido: boolean) => {
+        metodo.querySelector<HTMLElement>("[data-espera]")!.hidden = recibido;
+        metodo.querySelector<HTMLElement>("[data-recibe]")!.hidden = !recibido;
+      };
+      this.addEventListener("change", (e) => {
+        for (const metodo of metodos) {
+          metodo.hidden = metodo.dataset.metodo !== (e.target as HTMLInputElement).value;
+          ve(metodo, false);
+        }
+        this.querySelector("[data-aviso]")!.textContent = "";
+      });
+      this.addEventListener("click", (e) => {
+        const metodo = (e.target as HTMLElement).closest("[data-entra-falsa]")?.closest<HTMLElement>("[data-metodo]");
+        if (!metodo) return;
+        ve(metodo, true);
+        this.querySelector("[data-aviso]")!.textContent = metodo.querySelector("[data-recibe]")!.textContent!.replace(/\s+/g, " ");
+      });
+    }
+  }
+  customElements.define("web-falsa", WebFalsa);
+</script>

@@ -10,6 +10,7 @@ practicas: [entra-por-ssh, tuneles-ssh]
 import Aviso from "../../components/Aviso.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
+import Tuneles from "../../components/Tuneles.astro";
 
 Al conectarse por primera vez a un servidor, SSH muestra este mensaje:
 
@@ -73,19 +74,13 @@ no sean de confianza, porque su administrador podría utilizar las claves mientr
 
 ## Túneles
 
-SSH permite transportar otras conexiones por el mismo canal. Por ejemplo, para acceder a una base de
-datos que solo es visible desde el servidor:
+SSH permite transportar otras conexiones por el mismo canal. Hay tres opciones, y se distinguen por el
+equipo en el que se abre el puerto:
 
-```bash
-ssh -L 5433:base:5432 servidor
-```
+<Tuneles />
 
-La orden abre el puerto 5433 **en el equipo del usuario** y reenvía el tráfico a `base` a través del
-servidor. Con `-R` el puerto se abre en el servidor y dirige el tráfico hacia el equipo del usuario.
-Con `-D 1080`, el servidor actúa como intermediario para cualquier destino.
-
-El cifrado de SSH termina en el servidor. El tramo entre el servidor y la base de datos depende de la
-protección que tenga esa conexión.
+El cifrado de SSH termina en el servidor. A partir de ahí, la protección depende de la que tenga la
+conexión que se transporta.
 
 <Pregunta
   texto="Un administrador cambia el puerto 22 por el 2222 y mantiene el acceso con contraseña. ¿Ha mejorado la seguridad?"
