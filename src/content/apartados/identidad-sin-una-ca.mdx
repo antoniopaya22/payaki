@@ -8,6 +8,7 @@ practicas: [verdad-o-mito]
 ---
 
 import Aviso from "../../components/Aviso.astro";
+import MuestraLoJusto from "../../components/MuestraLoJusto.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
 
@@ -63,7 +64,9 @@ obtenido el título de Enfermería. La titular guarda la credencial y decide a q
 La principal ventaja frente a un certificado tradicional es la divulgación selectiva. Si el formato lo
 permite, se puede acreditar la titulación sin mostrar la nota ni la fecha de nacimiento. Además, la
 universidad no sabe dónde se utiliza la credencial. La cartera europea de identidad digital sigue este
-modelo.
+modelo. Decide qué datos se muestran:
+
+<MuestraLoJusto />
 
 <Aviso titulo="La autoridad no desaparece">
   El hospital necesita saber qué universidades están reconocidas y cuál es la clave de cada una. Alguien

@@ -36,7 +36,12 @@ practicas: [ca-intermedia, que-campo-miro] # laboratorios, fichas y ejercicios d
 
 Los componentes que se pueden usar dentro están en `src/components/`, y los colores, en
 `src/styles/global.css`. La página [Sistema de diseño](https://antoniopaya22.github.io/payaki/diseno/)
-muestra los principales. Para representar un protocolo mensaje a mensaje se utiliza `Conversacion.astro`.
+muestra los principales. Para representar un protocolo mensaje a mensaje se utiliza `Protocolo.astro`, que
+indica también qué tiene cada parte y puede incluir varios casos y una pregunta intermedia.
+
+Las cuentas de las figuras interactivas están en `src/practica/figuras.ts`, con sus pruebas. La primera vez que
+aparece en un texto un término del glosario, se enlaza con su definición. Para que se reconozca uno nuevo,
+añádele `busca` en `src/data/glosario.ts`.
 
 Cada práctica debe estar en un solo apartado y después de la que genera los archivos que necesita. Las
 pruebas lo comprueban.
@@ -70,7 +75,8 @@ no la orden escrita, por lo que se acepta cualquier forma de obtener el resultad
 devuelve la explicación.
 
 La terminal (`consola.ts`) combina [just-bash](https://github.com/vercel-labs/just-bash) y OpenSSL en un
-worker. No tiene acceso a la red ni admite contraseñas por teclado.
+worker. No tiene acceso a la red ni admite contraseñas por teclado. Con `plano: true`, el laboratorio
+dibuja en ella quién firma a quién (`plano.ts`). No se activa en los que consisten en averiguarlo.
 
 Las pruebas ejecutan la solución de cada paso y los errores típicos de `pruebas/torpezas.ts`. Al añadir
 un laboratorio, añade también los suyos.

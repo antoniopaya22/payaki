@@ -7,6 +7,7 @@ export const creaTuCA: Laboratorio = {
   remate: "tu propia CA",
   resumen: "Crea una CA raíz desde cero y comprueba por qué todavía no es de confianza.",
   minutos: 10,
+  plano: true,
   intro: "Una PKI parte de una raíz, formada por una clave privada custodiada con la máxima protección y un certificado firmado con esa misma clave.",
   deja: ["raiz.key", "raiz.pem"],
   pasos: [

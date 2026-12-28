@@ -1,0 +1,55 @@
+---
+// Tres preguntas y una recomendación razonada.
+import ComoSeLee from "./ComoSeLee.astro";
+
+const preguntas = [
+  { id: "uso", texto: "¿Qué necesitas?", opciones: [["cifrar", "Cifrar datos"], ["firmar", "Firmar"], ["acordar", "Acordar una clave"], ["contrasenas", "Guardar contraseñas"], ["huella", "Calcular huellas"]] },
+  { id: "donde", texto: "¿Dónde se va a utilizar?", opciones: [["web", "Web pública"], ["propio", "Sistemas propios y actuales"], ["antiguo", "Equipos antiguos"]] },
+  { id: "largo", texto: "¿Debe seguir siendo seguro después de 2035?", opciones: [["no", "No"], ["si", "Sí"]] },
+];
+---
+
+<elegir-algoritmo class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <div class="grid gap-4">
+    {preguntas.map(({ id, texto, opciones }) => (
+      <fieldset>
+        <legend class="mb-2 letra-figura">{texto}</legend>
+        <div class="flex flex-wrap gap-2">{opciones.map(([valor, nombre], i) => <label class="pildora"><input type="radio" name={`alg-${id}`} value={valor} checked={!i} class="sr-only" />{nombre}</label>)}</div>
+      </fieldset>
+    ))}
+  </div>
+  <div role="status" class="mt-6 rounded-2xl bg-lima p-5 text-botella">
+    <p data-algoritmo class="letra-tarjeta"></p>
+    <p data-porque class="mt-1.5"></p>
+  </div>
+  <dl class="mt-2.5 grid gap-2.5 sm:min-h-32 sm:grid-cols-2">
+    <div class="rounded-2xl bg-relleno px-5 py-4"><dt class="font-semibold">Evita</dt><dd data-evita class="mt-0.5"></dd></div>
+    <div data-ojo class="rounded-2xl bg-claro px-5 py-4"><dt class="font-semibold">Ten en cuenta</dt><dd class="mt-0.5"></dd></div>
+  </dl>
+  <ComoSeLee>
+    Es una orientación para un caso general, con los algoritmos recomendados a finales de 2026. Una norma o un contrato pueden
+    exigir otros, y las recomendaciones cambian: consulta siempre una guía actualizada.
+  </ComoSeLee>
+</elegir-algoritmo>
+
+<script>
+  import { recomienda, type Necesidad } from "../practica/figuras";
+
+  class ElegirAlgoritmo extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("change", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const elegido = (id: string) => this.querySelector<HTMLInputElement>(`[name=alg-${id}]:checked`)!.value;
+      const { algoritmo, porque, evita, ojo } = recomienda({ uso: elegido("uso"), donde: elegido("donde"), largo: elegido("largo") === "si" } as Necesidad);
+      for (const [cual, texto] of Object.entries({ algoritmo, porque, evita })) this.querySelector(`[data-${cual}]`)!.textContent = texto;
+      const aviso = this.querySelector<HTMLElement>("[data-ojo]")!;
+      aviso.hidden = !ojo;
+      aviso.querySelector("dd")!.textContent = ojo ?? "";
+    }
+  }
+  customElements.define("elegir-algoritmo", ElegirAlgoritmo);
+</script>

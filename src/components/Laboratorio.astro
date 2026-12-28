@@ -10,7 +10,7 @@ interface Props {
   laboratorio: Laboratorio;
 }
 
-const { id, pasos, archivos, antes, viene } = Astro.props.laboratorio;
+const { id, pasos, archivos, antes, viene, plano } = Astro.props.laboratorio;
 ---
 
 <laboratorio-pki data-id={id} class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
@@ -63,7 +63,7 @@ const { id, pasos, archivos, antes, viene } = Astro.props.laboratorio;
       <slot name="final" />
     </li>
   </ol>
-  <Terminal laboratorio={id} conArchivos={Boolean(archivos || antes || viene)} class="lg:sticky lg:top-22 lg:h-[calc(100dvh-7rem)]" />
+  <Terminal laboratorio={id} plano={plano} conArchivos={Boolean(archivos || antes || viene)} class="lg:sticky lg:top-22 lg:h-[calc(100dvh-7rem)]" />
 </laboratorio-pki>
 
 <script>

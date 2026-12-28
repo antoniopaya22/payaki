@@ -10,6 +10,7 @@ export const unaPkiPoscuantica: Laboratorio = {
   remate: "poscuántica",
   resumen: "Sustituye los algoritmos por otros resistentes a un ordenador cuántico y mide el coste.",
   minutos: 15,
+  plano: true,
   intro: "Un ordenador cuántico grande rompería RSA y las curvas. Todavía no existe, pero una biblioteca necesita que sus documentos sigan siendo fiables dentro de 30 años. Ya tiene una CA de curva, `antigua-ca.pem`, y un certificado de web, `antigua-web.pem`.",
   archivos: { "web.ext": "basicConstraints = critical, CA:FALSE\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = serverAuth\nsubjectAltName = DNS:archivo.example\n" },
   antes: `openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -noenc -keyout antigua-ca.key -subj "/CN=CA antigua" -days 3650 -addext "keyUsage=critical,keyCertSign,cRLSign" -out antigua-ca.pem

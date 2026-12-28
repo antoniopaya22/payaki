@@ -7,6 +7,7 @@ export const caIntermedia: Laboratorio = {
   remate: "una CA intermedia",
   resumen: "Delega la emisión en otra CA y limita lo que puede hacer.",
   minutos: 12,
+  plano: true,
   intro: "La clave de la raíz debe permanecer custodiada y usarse lo menos posible. De la emisión diaria se encargará una CA intermedia, autorizada por la raíz.",
   viene: "crea-tu-ca",
   deja: ["raiz.key", "raiz.pem", "intermedia.key", "intermedia.pem"],

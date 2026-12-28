@@ -13,6 +13,7 @@ export const enQuienConfiaUnEquipo: Laboratorio = {
   remate: "de confianza",
   resumen: "Instala una raíz, retira otra y limita los nombres para los que pueden emitir.",
   minutos: 15,
+  plano: true,
   intro: "Una mina tiene su propia CA. La carpeta `equipo/` es el almacén de confianza de un ordenador: solo tiene la raíz de 2016, `vieja.pem`. Hay que sustituirla por `nueva.pem`.",
   antes: `mkdir equipo
 ${raiz("vieja", "Raíz 2016")}

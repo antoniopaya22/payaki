@@ -237,3 +237,72 @@ export function primo(bits: number, azar: () => number): number {
     if (i * i > n) return n;
   }
 }
+
+/* ---------- Llegar a un punto de la curva duplicando ---------- */
+
+/** Las potencias de dos que hay que calcular y cuáles se suman para obtener `k` */
+export function duplica(k: number) {
+  const potencias = Array.from({ length: Math.floor(Math.log2(k)) + 1 }, (_, i) => 2 ** i);
+  const usadas = potencias.filter((p) => Math.floor(k / p) % 2);
+  return { potencias, usadas, operaciones: potencias.length - 1 + usadas.length - 1, unaAUna: k - 1 };
+}
+
+/* ---------- Qué algoritmo elegir ---------- */
+
+export interface Necesidad {
+  uso: "cifrar" | "firmar" | "acordar" | "contrasenas" | "huella";
+  /** Debe seguir siendo seguro después de 2035 */
+  largo: boolean;
+  donde: "web" | "propio" | "antiguo";
+}
+export interface Recomendacion {
+  algoritmo: string;
+  porque: string;
+  evita: string;
+  /** Lo que se pide no tiene una solución completa */
+  ojo?: string;
+}
+
+export function recomienda({ uso, largo, donde }: Necesidad): Recomendacion {
+  const antiguo = donde === "antiguo";
+  switch (uso) {
+    case "cifrar":
+      return {
+        algoritmo: "AES-256-GCM",
+        porque: `Cifra y detecta modificaciones. ${largo ? "Con una clave de 256 bits conserva un margen suficiente también frente a un ordenador cuántico." : "Casi todos los procesadores lo aceleran."}`,
+        evita: "El modo ECB y AES-CBC sin un código de autenticación.",
+        ojo: antiguo ? "Si el equipo no acelera AES, ChaCha20-Poly1305 es más rápido y ofrece la misma protección." : undefined,
+      };
+    case "huella":
+      return {
+        algoritmo: "SHA-256",
+        porque: `Lo admiten todos los sistemas y no se conoce ninguna colisión. ${largo ? "También se considera adecuado después de 2035." : ""}`.trim(),
+        evita: "MD5 y SHA-1: se pueden crear dos archivos distintos con la misma huella.",
+        ojo: antiguo ? "Si un sistema solo admite SHA-1, hay que sustituirlo o no utilizar su huella como prueba." : undefined,
+      };
+    case "contrasenas":
+      return antiguo
+        ? { algoritmo: "PBKDF2 con SHA-256", porque: "Está disponible en casi cualquier sistema. Necesita una sal distinta para cada usuario y al menos 600 000 iteraciones.", evita: "Una función resumen sin sal ni coste, como SHA-256 sola.", ojo: "No obliga a utilizar memoria, así que resiste peor que Argon2id a un atacante con tarjetas gráficas." }
+        : { algoritmo: "Argon2id", porque: "Cada intento consume tiempo y memoria, lo que encarece los ataques con tarjetas gráficas. Necesita una sal distinta para cada usuario.", evita: "Una función resumen sin sal ni coste, como SHA-256 sola.", ojo: largo ? "Aumenta el coste con los años y vuelve a calcular cada contraseña cuando el usuario inicie sesión." : undefined };
+    case "acordar":
+      return antiguo
+        ? { algoritmo: "ECDH con P-256", porque: "Es el acuerdo con más compatibilidad que ofrece secreto hacia adelante.", evita: "Transportar la clave cifrada con RSA.", ojo: largo ? "No protege un secreto después de 2035. Si debe durar tanto, hay que actualizar el equipo antes de enviarlo." : undefined }
+        : { algoritmo: "X25519 con ML-KEM-768", porque: `Combina una curva y un algoritmo poscuántico: para descubrir el secreto habría que romper los dos. ${donde === "web" ? "Los navegadores actuales ya lo utilizan." : "Está disponible desde OpenSSL 3.5."}`, evita: "Transportar la clave cifrada con RSA.", ojo: donde === "web" ? "Mantén X25519 como alternativa para los clientes que todavía no lo admitan." : undefined };
+    case "firmar":
+      if (donde === "web") return { algoritmo: "ECDSA con P-256", porque: "Lo admiten las CA públicas y todos los navegadores, y sus firmas ocupan 64 bytes.", evita: "SHA-1 y las claves RSA de menos de 2048 bits.", ojo: largo ? "Los certificados de web duran meses, así que se podrá cambiar de algoritmo al renovarlos." : undefined };
+      if (antiguo) return { algoritmo: "RSA de 3072 bits", porque: "Es la firma con mayor compatibilidad. Utiliza PSS si el sistema lo admite.", evita: "SHA-1 y las claves RSA de menos de 2048 bits.", ojo: largo ? "Conviene planificar la sustitución: las firmas que deban durar después de 2035 necesitan un algoritmo poscuántico." : undefined };
+      return largo
+        ? { algoritmo: "ML-DSA-65", porque: "Resiste a los ordenadores cuánticos conocidos y está disponible desde OpenSSL 3.5.", evita: "RSA y las curvas elípticas, sin otra firma que las acompañe.", ojo: "Sus firmas ocupan 3309 bytes. Comprueba que las admiten todos los programas que vayan a verificarlas." }
+        : { algoritmo: "Ed25519", porque: "Es rápido, ocupa poco y no necesita un número aleatorio en cada firma.", evita: "SHA-1 y las claves RSA de menos de 2048 bits.", ojo: "Si algún programa no lo admite, utiliza ECDSA con P-256." };
+  }
+}
+
+/* ---------- Qué tipo de firma es, según eIDAS ---------- */
+
+export type Nivel = "simple" | "avanzada" | "cualificada";
+export function nivelDeFirma({ vincula, prestador, dispositivo }: { vincula: boolean; prestador: boolean; dispositivo: boolean }): { nivel: Nivel; porque: string } {
+  if (!vincula) return { nivel: "simple", porque: "Sirve como prueba, pero si se impugna habrá que demostrar por otros medios quién firmó y qué contenía el documento." };
+  if (prestador && dispositivo) return { nivel: "cualificada", porque: "Equivale a la firma manuscrita en toda la Unión Europea." };
+  if (prestador) return { nivel: "avanzada", porque: "El certificado es cualificado, pero la clave no está en un dispositivo cualificado. Es una firma avanzada basada en un certificado cualificado." };
+  return { nivel: "avanzada", porque: dispositivo ? "El dispositivo es adecuado, pero el emisor del certificado no figura en la lista de confianza." : "Identifica al firmante y detecta cambios, pero el emisor del certificado no figura en la lista de confianza." };
+}

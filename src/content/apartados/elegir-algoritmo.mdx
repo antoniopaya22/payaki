@@ -8,6 +8,7 @@ practicas: [compara-cuatro-firmas]
 ---
 
 import Aviso from "../../components/Aviso.astro";
+import ElegirAlgoritmo from "../../components/ElegirAlgoritmo.astro";
 import Tamanos from "../../components/Tamanos.astro";
 
 La primera recomendación es no diseñar algoritmos propios. Existe un conjunto reducido de algoritmos
@@ -20,6 +21,10 @@ analizados durante años por la comunidad científica, y bibliotecas que los imp
 | Firmar | ECDSA, Ed25519, RSA-PSS | DSA, RSA de menos de 2048 bits |
 | Acordar claves | X25519 con ML-KEM, X25519, P-256 | Transportar la clave con RSA |
 | Guardar contraseñas | Argon2id, scrypt, PBKDF2 | Una función resumen sin sal ni coste |
+
+La elección depende también del entorno y de cuánto tiempo deba durar la protección:
+
+<ElegirAlgoritmo />
 
 ## Algoritmos de firma
 

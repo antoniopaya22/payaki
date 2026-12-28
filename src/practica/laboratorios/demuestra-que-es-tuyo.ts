@@ -10,6 +10,7 @@ export const demuestraQueEsTuyo: Laboratorio = {
   remate: "de un dominio",
   resumen: "Realiza paso a paso lo que hace un programa al solicitar un certificado automático.",
   minutos: 12,
+  plano: true,
   intro: "En las CA automatizadas no interviene ninguna persona: un programa solicita el certificado y demuestra que controla la web. El protocolo se llama ACME. La carpeta `web/` es lo que publica `huerto.example`, y `ca.sh` hace de CA.",
   archivos: {
     "web/index.html": "<h1>Huerto</h1>\n",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ataques, conclusion, conecta, defiende, exposicion, expuesto, firmaEnElTiempo, potencia, primo, recorre, relevo, rsa, tiempo, type Amenaza, type Equipo, type Medida, type Pieza, type Proteccion } from "../src/practica/figuras.ts";
+import { ataques, conclusion, conecta, defiende, duplica, exposicion, expuesto, firmaEnElTiempo, nivelDeFirma, potencia, primo, recomienda, recorre, relevo, rsa, tiempo, type Amenaza, type Equipo, type Medida, type Pieza, type Proteccion } from "../src/practica/figuras.ts";
 
 const protecciones: Proteccion[] = ["cifrado", "huella", "codigo", "firma"];
 const combinaciones = Array.from({ length: 16 }, (_, n) => new Set(protecciones.filter((_, i) => n & (1 << i))));
@@ -111,4 +111,31 @@ test("los primos tienen el tamaño pedido", () => {
     const [p, q] = [primo(bits, Math.random), primo(bits, Math.random)];
     assert.equal((p * q).toString(2).length, 2 * bits);
   }
+});
+
+test("duplicando se llega a cualquier punto con pocas operaciones", () => {
+  for (let k = 1; k <= 1023; k++) {
+    const { usadas, operaciones } = duplica(k);
+    assert.equal(usadas.reduce((a, b) => a + b), k);
+    assert.ok(operaciones <= 18);
+  }
+  assert.deepEqual(duplica(13), { potencias: [1, 2, 4, 8], usadas: [1, 4, 8], operaciones: 5, unaAUna: 12 });
+});
+
+test("hay una recomendación para cada necesidad, y ninguna es de las que la web desaconseja", () => {
+  for (const uso of ["cifrar", "firmar", "acordar", "contrasenas", "huella"] as const)
+    for (const largo of [true, false])
+      for (const donde of ["web", "propio", "antiguo"] as const) {
+        const { algoritmo, porque, evita } = recomienda({ uso, largo, donde });
+        assert.ok(porque && evita);
+        assert.doesNotMatch(algoritmo, /MD5|SHA-1\b|DES|RC4|ECB|DSA de/);
+      }
+  assert.match(recomienda({ uso: "acordar", largo: true, donde: "antiguo" }).ojo!, /2035/);
+});
+
+test("solo es cualificada con las tres condiciones", () => {
+  const nivel = (vincula: boolean, prestador: boolean, dispositivo: boolean) => nivelDeFirma({ vincula, prestador, dispositivo }).nivel;
+  assert.equal(nivel(true, true, true), "cualificada");
+  for (const [a, b] of [[true, false], [false, true], [false, false]]) assert.equal(nivel(true, a, b), "avanzada");
+  assert.equal(nivel(false, true, true), "simple");
 });

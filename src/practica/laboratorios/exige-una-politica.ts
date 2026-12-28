@@ -13,6 +13,7 @@ export const exigeUnaPolitica: Laboratorio = {
   remate: "de certificados",
   resumen: "Incluye una política en un certificado y haz que se exija al comprobarlo.",
   minutos: 15,
+  plano: true,
   intro: "Una cooperativa ha escrito sus normas en `politica.txt`. Cada clase de certificado tiene un número, que se llama OID. Vas a emitir uno de la clase «servidores» y a comprobar que la cumple.",
   archivos: {
     "politica.txt": `POLÍTICA DE CERTIFICADOS (CP)

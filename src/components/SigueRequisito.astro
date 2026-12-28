@@ -1,0 +1,87 @@
+---
+// Un requisito desde la política hasta la prueba. Hay que encontrar en qué paso falla.
+import ComoSeLee from "./ComoSeLee.astro";
+
+const pasos = [["cp", "Política (CP)"], ["cps", "Prácticas (CPS)"], ["evidencia", "Evidencia"]];
+const casos = [
+  {
+    nombre: "Revocación",
+    textos: ["Un certificado se revocará en menos de 24 horas desde que se notifique el problema.", "Un operador atiende el buzón de avisos de lunes a viernes, de 9 a 18 horas.", "Listado de avisos, con la hora de entrada y la de revocación."],
+    falla: "cps",
+    porque: "Un aviso recibido el viernes por la tarde no se atendería hasta el lunes. El procedimiento no permite cumplir el plazo, aunque todos lo sigan.",
+  },
+  {
+    nombre: "Custodia de la clave",
+    textos: ["La clave de la CA se guardará de forma segura.", "La clave está en un HSM, dentro de una sala con control de acceso.", "Certificado del HSM y registro de entradas en la sala."],
+    falla: "cp",
+    porque: "«De forma segura» no se puede comprobar: un archivo con contraseña también podría considerarse seguro. Las prácticas son correctas, pero nada obliga a mantenerlas.",
+  },
+  {
+    nombre: "Uso de la raíz",
+    textos: ["El uso de la clave raíz requerirá la presencia de dos personas designadas.", "Cada custodio introduce su tarjeta en el HSM y los dos firman el acta.", "Acta de la última operación, con una sola firma."],
+    falla: "evidencia",
+    porque: "El requisito y el procedimiento son correctos, pero la prueba no demuestra que se siguieran. Para un auditor, no hay constancia de que hubiera dos personas.",
+  },
+  {
+    nombre: "Identidad del solicitante",
+    textos: ["Se comprobará la identidad del solicitante con un documento oficial.", "Dos operadores comparan el documento con el solicitante en una videollamada.", "Registro de la videollamada, con la fecha y los nombres de los dos operadores."],
+    falla: "ninguno",
+    porque: "El requisito se puede comprobar, el procedimiento lo cumple y la evidencia demuestra que se aplicó.",
+  },
+];
+---
+
+<sigue-requisito class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <fieldset>
+    <legend class="letra-figura">Sigue un requisito y localiza el fallo</legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {casos.map(({ nombre }, i) => <label class="pildora"><input type="radio" name="requisito" value={i} checked={!i} class="sr-only" />{nombre}</label>)}
+    </div>
+  </fieldset>
+  {
+    casos.map(({ textos, falla, porque }, i) => (
+      <div data-requisito={i} data-falla={falla} hidden={i > 0} class="mt-5">
+        <ol class="grid gap-2.5 @xl:grid-cols-3">
+          {pasos.map(([id, nombre], k) => (
+            <li class="grid">
+              <button type="button" data-paso={id} class="flex flex-col rounded-2xl bg-relleno p-4 text-left hover:bg-claro data-[va=si]:bg-lima data-[va=si]:text-botella data-[va=no]:bg-invalido-fondo">
+                <span class="font-semibold">{nombre}</span>
+                <span class="mt-1.5 leading-snug">{textos[k]}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button type="button" data-paso="ninguno" class="boton boton-2 mt-2.5 w-full bg-relleno! hover:bg-claro! data-[va=si]:bg-lima! data-[va=si]:text-botella data-[va=no]:bg-invalido-fondo!">No hay ningún fallo</button>
+        <p data-aviso role="status" class="mt-4 min-h-[4.5em] font-medium">Pulsa el paso que incumple o impide cumplir el requisito.</p>
+        <p data-porque hidden>{porque}</p>
+      </div>
+    ))
+  }
+  <ComoSeLee>
+    Los tres pasos se leen en orden: qué se exige, cómo se hace y con qué se demuestra. Un requisito solo se sostiene si se puede
+    comprobar, si el procedimiento permite cumplirlo y si queda una prueba.
+  </ComoSeLee>
+  <noscript><style is:inline>@layer theme { [data-requisito][hidden], [data-requisito] [data-porque][hidden] { display: block !important } }</style></noscript>
+</sigue-requisito>
+
+<script>
+  class SigueRequisito extends HTMLElement {
+    connectedCallback() {
+      const casos = [...this.querySelectorAll<HTMLElement>("[data-requisito]")];
+      this.addEventListener("change", (e) => casos.forEach((caso, i) => (caso.hidden = i !== Number((e.target as HTMLInputElement).value))));
+      this.addEventListener("click", (e) => {
+        const boton = (e.target as HTMLElement).closest<HTMLElement>("[data-paso]");
+        const caso = boton?.closest<HTMLElement>("[data-requisito]");
+        if (!boton || !caso) return;
+        const bien = boton.dataset.paso === caso.dataset.falla;
+        for (const otro of caso.querySelectorAll<HTMLElement>("[data-paso]")) {
+          delete otro.dataset.va;
+          if (otro.dataset.paso === caso.dataset.falla) otro.dataset.va = "si";
+        }
+        if (!bien) boton.dataset.va = "no";
+        caso.querySelector("[data-aviso]")!.textContent = `${bien ? "Correcto." : "No es correcto."} ${caso.querySelector("[data-porque]")!.textContent}`;
+      });
+    }
+  }
+  customElements.define("sigue-requisito", SigueRequisito);
+</script>

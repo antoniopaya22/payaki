@@ -10,6 +10,7 @@ export const revisaUnaSolicitud: Laboratorio = {
   remate: "fraudulenta",
   resumen: "Un solicitante pide más permisos de los que le corresponden. Comprueba qué ocurre si la CA firma sin revisar.",
   minutos: 12,
+  plano: true,
   intro: "El mercado de abastos tiene su propia CA. El puesto de quesos ha enviado `quesos.csr` para que su web, `quesos.mercado.example`, tenga certificado. Como responsable de la CA, decides qué se firma.",
   antes: `${raiz("raiz", "CA del mercado")}
 openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout quesos.key -subj "/CN=quesos.mercado.example" -addext "subjectAltName=DNS:quesos.mercado.example,DNS:pagos.mercado.example" -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,digitalSignature,keyCertSign" -out quesos.csr`,

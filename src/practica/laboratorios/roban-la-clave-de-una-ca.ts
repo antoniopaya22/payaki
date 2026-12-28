@@ -14,6 +14,7 @@ export const robanLaClaveDeUnaCA: Laboratorio = {
   remate: "de una CA",
   resumen: "Contén el robo de una CA intermedia y comprueba por qué el de la raíz requiere otra solución.",
   minutos: 18,
+  plano: true,
   intro: "Un ayuntamiento tiene una raíz, `raiz-a`, con dos emisoras, y otra raíz de reserva, `raiz-b`, guardada sin conexión. Han copiado la clave de `emisora-1`, y ya se ha detectado un certificado falso para la web de pagos, `falso.pem`.",
   archivos: {
     "ca.cnf": CA.map((n) => seccion(n, `${n}/`)).join("\n"),

@@ -9,6 +9,7 @@ practicas: [curva, numero-repetido]
 
 import Aviso from "../../components/Aviso.astro";
 import CurvaViva from "../../components/CurvaViva.astro";
+import Duplicacion from "../../components/Duplicacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
 Las curvas elípticas se suelen representar como una línea continua, pero en criptografía se trabaja
@@ -27,10 +28,12 @@ saltos se han dado.
 ## Por qué es fácil en un sentido y difícil en el otro
 
 Con una clave de 78 cifras tampoco el titular puede recorrer los saltos uno a uno. No lo necesita:
-puede ir duplicando (*G*, *2G*, *4G*, *8G*…) y alcanzar cualquier punto en unas 256 duplicaciones.
+puede ir duplicando (*G*, *2G*, *4G*, *8G*…) y sumar solo los puntos necesarios:
+
+<Duplicacion />
 
 El atacante no puede aprovechar ese atajo, porque desconoce el número de destino y ningún punto
-intermedio indica si se está acercando. La figura tiene 18 puntos y se pueden probar todos. En la
+intermedio indica si se está acercando. La primera figura tiene 18 puntos y se pueden probar todos. En la
 curva P-256 hay tantos que ningún equipo podría recorrerlos.
 
 ## Ventajas frente a RSA

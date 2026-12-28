@@ -10,6 +10,7 @@ export const revocaUnCertificado: Laboratorio = {
   remate: "un certificado",
   resumen: "Han robado la clave de una web. Revoca su certificado y comprueba quién lo detecta.",
   minutos: 12,
+  plano: true,
   intro: "Alguien ha copiado `web.key`. El certificado sigue en vigor y su firma es correcta, así que hay que comunicar que ya no es de confianza. En `ca.cnf` tienes la configuración de tu CA.",
   viene: "certificado-de-web",
   archivos: {

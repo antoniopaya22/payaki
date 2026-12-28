@@ -1,6 +1,7 @@
 // La parte del terminal que vive en la página: teclado, pantalla, archivos y editor.
 import type { Archivos } from "./consola.ts";
 import { lee, guarda, borra } from "./guardado.ts";
+import type { Nodo } from "./plano.ts";
 import type { Aviso, Peticion } from "./terminal.worker.ts";
 
 export class TerminalPki extends HTMLElement {
@@ -11,6 +12,7 @@ export class TerminalPki extends HTMLElement {
   /** Quién espera texto: OpenSSL, con una pregunta, o nadie */
   preguntando = false;
   archivos: Archivos = {};
+  nodos: Nodo[] = [];
   historial: string[] = [];
   posicion = 0;
   carpeta = "~";
@@ -35,9 +37,9 @@ export class TerminalPki extends HTMLElement {
     });
     this.querySelector("[data-vaciar]")!.addEventListener("click", () => this.vacia());
     this.editor.addEventListener("close", () => this.cierraEditor());
-    this.querySelector("[data-archivos]")!.addEventListener("click", (e) => {
+    this.querySelector("[data-panel]")!.addEventListener("click", (e) => {
       const nombre = (e.target as HTMLElement).closest("button")?.dataset.nombre;
-      if (nombre) this.abreArchivo(nombre);
+      if (nombre && this.archivos[nombre]) this.abreArchivo(nombre);
     });
   }
 
@@ -65,7 +67,7 @@ export class TerminalPki extends HTMLElement {
     this.trabajador = new Worker(new URL("./terminal.worker.ts", import.meta.url), { type: "module" });
     this.trabajador.addEventListener("message", ({ data }: MessageEvent<Aviso>) => this.recibe(data));
     this.trabajador.addEventListener("error", (e) => this.recibe({ tipo: "fallo", texto: e.message || "no se ha podido cargar" }));
-    this.pide({ tipo: "abre", laboratorio: this.laboratorio, archivos: this.guardados(), hechos: this.hechos() });
+    this.pide({ tipo: "abre", laboratorio: this.laboratorio, archivos: this.guardados(), hechos: this.hechos(), plano: this.dataset.plano !== undefined });
   }
 
   guardados(): Archivos | undefined {
@@ -106,6 +108,10 @@ export class TerminalPki extends HTMLElement {
         break;
       case "archivos":
         this.archivos = aviso.archivos;
+        this.pintaArchivos();
+        break;
+      case "plano":
+        this.nodos = aviso.nodos;
         this.pintaArchivos();
         break;
       case "pasos":
@@ -229,6 +235,7 @@ export class TerminalPki extends HTMLElement {
     borra(`laboratorio:${this.laboratorio}`);
     this.salida.replaceChildren();
     this.cola = [];
+    this.nodos = [];
     this.dispatchEvent(new CustomEvent("vacia"));
     this.reinicia();
   }
@@ -241,18 +248,51 @@ export class TerminalPki extends HTMLElement {
   pintaArchivos() {
     const nombres = Object.keys(this.archivos).sort((a, b) => a.localeCompare(b, "es"));
     this.avisaDeArchivos(nombres.length ? "" : "No hay archivos.");
-    this.querySelector("[data-archivos]")!.replaceChildren(
-      ...nombres.map((nombre) => {
-        const boton = document.createElement("button");
-        Object.assign(boton, { type: "button", textContent: nombre, className: "rounded-full bg-bloque-2 px-3 py-1 letra-codigo pointer-coarse:py-2.5 hover:outline-2 hover:outline-white/35" });
-        boton.dataset.nombre = nombre;
-        const fila = document.createElement("li");
-        fila.append(boton);
-        return fila;
-      }),
-    );
+    // Los que ya salen en el plano no se repiten debajo.
+    const dibujados = new Set<string>();
+    const plano = this.querySelector<HTMLElement>("[data-dibujo]")!;
+    plano.querySelector("ul")!.replaceChildren(...this.nodos.map((nodo) => this.fila(nodo, dibujados)));
+    plano.hidden = !this.nodos.length;
+    const sueltos = nombres.filter((nombre) => !dibujados.has(nombre));
+    this.querySelector("[data-rotulo]")!.textContent = this.nodos.length ? "Otros archivos" : "Archivos";
+    this.querySelector<HTMLElement>("[data-sueltos]")!.hidden = nombres.length > 0 && !sueltos.length;
+    this.querySelector("[data-archivos]")!.replaceChildren(...this.fichas(sueltos));
     const enTexto = Object.fromEntries(Object.entries(this.archivos).map(([n, c]) => [n, btoa(Array.from(c, (b) => String.fromCharCode(b)).join(""))]));
     if (!guarda(`archivos:${this.laboratorio ?? "libre"}`, enTexto)) this.escribe("Los archivos superan el espacio disponible en el navegador y se perderán al cerrar la página.");
+  }
+
+  fichas = (nombres: string[]) =>
+    nombres.map((nombre) => {
+      const boton = document.createElement("button");
+      Object.assign(boton, { type: "button", textContent: nombre, className: "rounded-full bg-bloque-2 px-3 py-1 letra-codigo pointer-coarse:py-2.5 hover:outline-2 hover:outline-white/35" });
+      boton.dataset.nombre = nombre;
+      const fila = document.createElement("li");
+      fila.append(boton);
+      return fila;
+    });
+
+  /** Una pieza del plano, con lo que cuelga de ella */
+  fila(nodo: Nodo, dibujados: Set<string>): Node {
+    const { tipo, nombre, esCA, firma, emisor, conClave, cerrada, archivos, listas, hijos } = nodo;
+    const fila = (this.querySelector<HTMLTemplateElement>("[data-molde]")!.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+    const uno = (cual: string) => fila.querySelector<HTMLElement>(`[data-${cual}]`)!;
+    const que = tipo === "solicitud" ? "solicitud sin firmar" : tipo === "clave" ? "clave sin certificado" : firma === "propia" ? (esCA ? "CA raíz" : "firmado por sí mismo") : esCA ? "CA intermedia" : "certificado";
+    uno("nombre").textContent = nombre;
+    uno("que").textContent = cerrada ? "clave protegida con contraseña" : `${que}${tipo === "clave" ? "" : conClave ? ", con su clave privada" : ", sin su clave privada"}`;
+    uno("candado").classList.add(conClave ? "text-lima" : "text-bloque-2");
+    const suyos = [...archivos, ...listas.map(({ archivo }) => archivo)];
+    for (const archivo of suyos) dibujados.add(archivo);
+    uno("fichas").append(...this.fichas(suyos));
+    const notas = [
+      firma === "ausente" && `Lo firma «${emisor}», que no está en la carpeta.`,
+      firma === "mal" && `Indica que lo firma «${emisor}», pero la firma no corresponde a esa clave.`,
+      firma === "sin-permiso" && `Lo firma «${emisor}», que no es una CA. Se rechazará.`,
+      ...listas.map(({ revocados }) => `Su lista de revocación incluye ${revocados === 1 ? "1 certificado" : `${revocados || "0"} certificados`}.`),
+    ].filter(Boolean);
+    uno("nota").textContent = notas.join(" ");
+    uno("nota").classList.toggle("text-[#ff9692]", firma === "mal" || firma === "sin-permiso");
+    uno("hijos").append(...hijos.map((hijo) => this.fila(hijo, dibujados)));
+    return fila;
   }
 
   abreArchivo(nombre: string) {

@@ -9,6 +9,7 @@ practicas: [que-firma-es, un-certificado-cualificado]
 
 import Aviso from "../../components/Aviso.astro";
 import Escalones from "../../components/Escalones.astro";
+import NivelDeFirma from "../../components/NivelDeFirma.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
 En la Unión Europea, marcar una casilla para aceptar unas condiciones puede constituir una firma
@@ -44,6 +45,9 @@ En España hay dos ejemplos habituales:
   pero la clave se almacena en el ordenador. Produce firmas avanzadas.
 
 La diferencia entre ambos no está en el certificado, sino en el lugar donde se custodia la clave.
+Combina las condiciones y observa el resultado:
+
+<NivelDeFirma />
 
 <Aviso titulo="Otros servicios de confianza">
   eIDAS regula también los **sellos electrónicos**, que identifican a una persona jurídica, los

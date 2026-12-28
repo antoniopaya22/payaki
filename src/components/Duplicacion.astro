@@ -1,0 +1,54 @@
+---
+// El atajo de quien conoce la clave: duplicar y sumar, en lugar de dar los saltos uno a uno.
+import ComoSeLee from "./ComoSeLee.astro";
+---
+
+<duplicacion-pki class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <label for="duplica-k"><span class="letra-figura">Clave privada: <span data-k></span> saltos</span></label>
+  <input id="duplica-k" type="range" min="2" max="1023" value="200" class="mt-2 h-8 w-full accent-marca" />
+  <p class="mt-3 font-semibold">Se duplica el punto y se suman los que hacen falta</p>
+  <ol data-potencias class="mt-2.5 flex flex-wrap gap-1.5"></ol>
+  <p data-suma class="mt-3 font-mono leading-snug"></p>
+  <dl class="mt-5 grid gap-2.5 sm:grid-cols-2">
+    <div class="rounded-2xl bg-relleno px-4 py-3.5"><dt class="leading-snug">Salto a salto</dt><dd><span data-una class="letra-cifra"></span> sumas</dd></div>
+    <div class="rounded-2xl bg-lima px-4 py-3.5 text-botella"><dt class="leading-snug">Duplicando</dt><dd><span data-doble class="letra-cifra"></span> operaciones</dd></div>
+  </dl>
+  <p class="mt-4">Con una clave real de 256 bits, duplicando bastan unas 380 operaciones. Salto a salto serían un número de 78 cifras.</p>
+  <ComoSeLee>
+    Cada ficha es un punto que se obtiene duplicando el anterior. En lima, los que se suman para llegar a la clave. Solo puede
+    utilizar este atajo quien conoce el número de saltos, porque es lo que indica qué puntos hay que sumar.
+  </ComoSeLee>
+</duplicacion-pki>
+
+<script>
+  import { duplica } from "../practica/figuras";
+
+  class DuplicacionPki extends HTMLElement {
+    connectedCallback() {
+      const mando = this.querySelector("input")!;
+      const pon = (cual: string, texto: string) => (this.querySelector(`[data-${cual}]`)!.textContent = texto);
+      const G = (n: number) => (n === 1 ? "G" : `${n}G`);
+      const pinta = () => {
+        const k = Number(mando.value);
+        const { potencias, usadas, operaciones, unaAUna } = duplica(k);
+        pon("k", String(k));
+        mando.setAttribute("aria-valuetext", `${k} saltos`);
+        this.querySelector("[data-potencias]")!.replaceChildren(
+          ...potencias.map((p) => {
+            const ficha = document.createElement("li");
+            ficha.className = `rounded-xl px-3 py-2 font-mono font-semibold ${usadas.includes(p) ? "bg-lima text-botella" : "bg-relleno"}`;
+            ficha.textContent = G(p);
+            return ficha;
+          }),
+        );
+        pon("suma", `${G(k)} = ${usadas.toReversed().map(G).join(" + ")}`);
+        pon("una", String(unaAUna));
+        pon("doble", String(operaciones));
+      };
+      mando.addEventListener("input", pinta);
+      pinta();
+    }
+  }
+  customElements.define("duplicacion-pki", DuplicacionPki);
+</script>

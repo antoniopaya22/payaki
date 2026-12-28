@@ -1,0 +1,83 @@
+---
+// Tres condiciones que determinan si una firma es simple, avanzada o cualificada.
+import ComoSeLee from "./ComoSeLee.astro";
+
+const preguntas = [
+  ["vincula", "¿Identifica al firmante, solo él puede crearla y detecta cambios posteriores?"],
+  ["prestador", "¿El emisor del certificado figura en la lista de confianza como prestador cualificado?"],
+  ["dispositivo", "¿La clave está en un dispositivo cualificado, como el chip del DNI?"],
+];
+const ejemplos: [string, string][] = [
+  ["Marcar una casilla", "000"],
+  ["Certificado de la empresa", "100"],
+  ["Certificado de la FNMT en el equipo", "110"],
+  ["DNI electrónico", "111"],
+];
+const niveles = [["simple", "Simple"], ["avanzada", "Avanzada"], ["cualificada", "Cualificada"]];
+---
+
+<nivel-de-firma class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">¿Qué tipo de firma es?</p>
+  <div role="group" aria-label="Ejemplos" class="mt-3 flex flex-wrap gap-2">
+    {ejemplos.map(([nombre, valores], i) => <label class="pildora"><input type="radio" name="ejemplo-firma" value={valores} checked={i === 2} class="sr-only" />{nombre}</label>)}
+  </div>
+  <ol class="mt-5 grid gap-2.5">
+    {preguntas.map(([id, texto]) => (
+      <li data-condicion={id}>
+        <fieldset class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 rounded-2xl bg-relleno px-4 py-3.5 sm:flex-nowrap">
+          <legend class="contents"><span class="leading-snug">{texto}</span></legend>
+          <div class="flex shrink-0 gap-2">
+            {[["1", "Sí"], ["0", "No"]].map(([valor, si]) => <label class="pildora not-has-checked:bg-tarjeta!"><input type="radio" name={`firma-${id}`} value={valor} class="sr-only" />{si}</label>)}
+          </div>
+        </fieldset>
+      </li>
+    ))}
+  </ol>
+  <ol class="mt-5 grid grid-cols-3 items-end gap-1.5 sm:gap-2.5">
+    {niveles.map(([id, nombre], i) => (
+      <li data-nivel={id} class:list={["flex items-end rounded-2xl bg-relleno px-3 py-3 font-semibold text-suave data-aqui:bg-lima data-aqui:text-botella max-sm:text-sm sm:px-4", ["h-14", "h-20", "h-26"][i]]}>{nombre}</li>
+    ))}
+  </ol>
+  <p role="status" class="mt-4 min-h-[4.5em]"><strong data-final class="block letra-figura"></strong> <span data-porque></span></p>
+  <ComoSeLee>
+    Elige un ejemplo o responde a las preguntas. La primera condición separa la firma simple de las demás, y para que sea
+    cualificada se tienen que cumplir las tres. Es una orientación docente, no un dictamen jurídico.
+  </ComoSeLee>
+</nivel-de-firma>
+
+<script>
+  import { nivelDeFirma } from "../practica/figuras";
+
+  const condiciones = ["vincula", "prestador", "dispositivo"] as const;
+
+  class NivelDeFirmaPki extends HTMLElement {
+    connectedCallback() {
+      const de = (id: string, valor: string) => this.querySelector<HTMLInputElement>(`[name=firma-${id}][value="${valor}"]`)!;
+      const elegido = () => this.querySelector<HTMLInputElement>("[name=ejemplo-firma]:checked");
+      const pinta = () => {
+        const [vincula, prestador, dispositivo] = condiciones.map((id) => de(id, "1").checked);
+        const { nivel, porque } = nivelDeFirma({ vincula, prestador, dispositivo });
+        for (const escalon of this.querySelectorAll<HTMLElement>("[data-nivel]")) escalon.toggleAttribute("data-aqui", escalon.dataset.nivel === nivel);
+        this.querySelector("[data-final]")!.textContent = `Firma ${nivel}`;
+        this.querySelector("[data-porque]")!.textContent = porque;
+      };
+      const copia = () => {
+        const valores = elegido()?.value;
+        if (valores) condiciones.forEach((id, i) => (de(id, valores[i]).checked = true));
+      };
+      this.addEventListener("change", (e) => {
+        if ((e.target as HTMLInputElement).name === "ejemplo-firma") copia();
+        else {
+          // Las respuestas ya no son las del ejemplo, salvo que coincidan con otro.
+          const valores = condiciones.map((id) => (de(id, "1").checked ? "1" : "0")).join("");
+          for (const ejemplo of this.querySelectorAll<HTMLInputElement>("[name=ejemplo-firma]")) ejemplo.checked = ejemplo.value === valores;
+        }
+        pinta();
+      });
+      copia();
+      pinta();
+    }
+  }
+  customElements.define("nivel-de-firma", NivelDeFirmaPki);
+</script>

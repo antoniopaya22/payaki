@@ -47,6 +47,8 @@ export interface Laboratorio {
   archivos?: Record<string, string>;
   /** Lo que se ejecuta en la carpeta, sin que se vea, antes de empezar */
   antes?: string;
+  /** La terminal dibuja quién firma a quién con los archivos de la carpeta. No se activa donde eso daría la respuesta. */
+  plano?: true;
   /** Archivos que aprovecha el laboratorio siguiente */
   deja?: string[];
   pasos: Paso[];

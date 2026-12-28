@@ -9,6 +9,7 @@ export const certificadoDeWeb: Laboratorio = {
   remate: "de una web",
   resumen: "Desde la solicitud hasta la cadena que envía el servidor, con el fallo de configuración más habitual.",
   minutos: 15,
+  plano: true,
   intro: "`tienda.example` necesita un certificado. Asumirás los dos papeles: primero el de la web, que lo solicita, y después el de la CA, que lo firma.",
   viene: "ca-intermedia",
   deja: ["raiz.pem", "intermedia.key", "intermedia.pem", "web.key", "web.pem"],

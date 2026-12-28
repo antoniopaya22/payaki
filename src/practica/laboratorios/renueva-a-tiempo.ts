@@ -9,6 +9,7 @@ export const renuevaATiempo: Laboratorio = {
   remate: "de certificados",
   resumen: "Haz un inventario, renueva con un script y analiza qué ocurre con un reloj incorrecto.",
   minutos: 15,
+  plano: true,
   intro: "Una empresa de riego tiene cinco servicios con certificado, en `activos/`. Los certificados públicos duran cada vez menos: 200 días como máximo en 2026, 100 desde marzo de 2027 y 47 desde marzo de 2029. La gestión manual ya no es viable.",
   archivos: {
     "ca.cnf": `[ca]\ndefault_ca = ca\n\n${seccion("ca")}`,

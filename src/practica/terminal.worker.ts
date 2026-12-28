@@ -2,13 +2,15 @@
 import { CASA, Consola, type Archivos } from "./consola.ts";
 import { descargaOpenssl } from "./descarga.ts";
 import { esPregunta, prepara } from "./laboratorio.ts";
+import { motor } from "./motor.ts";
+import { Plano, type Nodo } from "./plano.ts";
 import { laboratorios } from "./laboratorios/todos.ts";
 import { comoLaboratorio } from "./reto.ts";
 import { deTerminal } from "./retos/todos.ts";
 
 export type Peticion =
   /** `archivos` son los guardados. Si no hay, se prepara la carpeta desde el principio. */
-  | { tipo: "abre"; laboratorio?: string; archivos?: Archivos; hechos: number[] }
+  | { tipo: "abre"; laboratorio?: string; archivos?: Archivos; hechos: number[]; plano: boolean }
   | { tipo: "ejecuta"; orden: string }
   /** Respuesta a una pregunta de OpenSSL o al editor. `null` es Ctrl+D o cerrar sin guardar. */
   | { tipo: "contesta"; texto: string | null }
@@ -20,6 +22,7 @@ export type Aviso =
   | { tipo: "pregunta"; texto: string }
   | { tipo: "edita"; nombre: string; contenido: string }
   | { tipo: "archivos"; archivos: Archivos }
+  | { tipo: "plano"; nodos: Nodo[] }
   /** Pasos recién conseguidos y, si el siguiente está a medias, qué le falta */
   | { tipo: "pasos"; hechos: number[]; pega?: { paso: number; texto: string } }
   | { tipo: "fallo"; texto: string };
@@ -36,9 +39,22 @@ const espera = (aviso: Aviso) =>
 let consola: Consola;
 let pasos: (typeof laboratorios)[number]["pasos"] = [];
 let hechos = new Set<number>();
+let plano: Plano | undefined;
 
-async function abre({ laboratorio: id, archivos, hechos: ya }: Extract<Peticion, { tipo: "abre" }>) {
-  consola = new Consola(await descargaOpenssl(), {
+/** Enseña los archivos y, cuando esté, el plano. Si mientras tanto cambian, ese plano ya no vale. */
+let turno = 0;
+async function ensena() {
+  const este = ++turno;
+  const archivos = await consola.archivos();
+  avisa({ tipo: "archivos", archivos });
+  const nodos = await plano?.traza(archivos).catch(() => []);
+  if (nodos && este === turno) avisa({ tipo: "plano", nodos });
+}
+
+async function abre({ laboratorio: id, archivos, hechos: ya, plano: conPlano }: Extract<Peticion, { tipo: "abre" }>) {
+  const binario = await descargaOpenssl();
+  if (conPlano) plano = new Plano(motor(binario));
+  consola = new Consola(binario, {
     pregunta: (texto) => espera({ tipo: "pregunta", texto }),
     edita: (nombre, contenido) => espera({ tipo: "edita", nombre, contenido }),
   });
@@ -47,7 +63,7 @@ async function abre({ laboratorio: id, archivos, hechos: ya }: Extract<Peticion,
   hechos = new Set(ya);
   if (archivos) for (const [nombre, contenido] of Object.entries(archivos)) await consola.escribe(nombre, contenido);
   else if (laboratorio) await prepara(consola, laboratorios, laboratorio);
-  avisa({ tipo: "archivos", archivos: await consola.archivos() });
+  void ensena();
   avisa({ tipo: "lista", carpeta: carpeta() });
 }
 
@@ -73,13 +89,13 @@ addEventListener("message", async ({ data }: MessageEvent<Peticion>) => {
     else if (data.tipo === "abre") await abre(data);
     else if (data.tipo === "escribe") {
       await consola.escribe(data.nombre, data.contenido);
-      avisa({ tipo: "archivos", archivos: await consola.archivos() });
+      void ensena();
       await corrige("", "");
     } else {
       const { texto, codigo, incompleta } = await consola.ejecuta(data.orden);
       avisa({ tipo: "respuesta", texto, codigo, carpeta: carpeta(), incompleta });
       if (incompleta) return;
-      avisa({ tipo: "archivos", archivos: await consola.archivos() });
+      void ensena();
       await corrige(data.orden, texto);
     }
   } catch (error) {
