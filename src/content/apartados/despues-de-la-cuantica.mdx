@@ -41,8 +41,8 @@ actuales. Solo son prioritarias las que deben conservar su validez durante años
 arranque seguro de un vehículo o un contrato a treinta años.
 
 No hay consenso sobre cuándo estará disponible una máquina de ese tipo. Sí hay un calendario para la
-transición: la propuesta del NIST desaconseja RSA y las curvas elípticas después de 2030 y los excluye
-después de 2035.
+transición: el del NIST, definitivo desde octubre de 2026, desaconseja RSA y las curvas elípticas después
+de 2030 y los excluye después de 2035.
 
 ## Los nuevos algoritmos
 
@@ -54,6 +54,10 @@ tampoco un ordenador cuántico sabe resolver con eficiencia. El NIST publicó tr
 | **ML-KEM** | Acordar claves | Retículos |
 | **ML-DSA** | Firmar | Retículos |
 | **SLH-DSA** | Firmar, con un enfoque más conservador y firmas de gran tamaño | Funciones resumen |
+
+Un **retículo** es un conjunto de puntos repartidos de forma regular en un espacio de cientos de
+dimensiones. Dada una posición cualquiera, encontrar el punto más cercano es un problema que no se sabe
+resolver con eficiencia, ni siquiera con un ordenador cuántico.
 
 ML-KEM y ML-DSA no son intercambiables: el primero no firma y el segundo no acuerda claves. Su principal
 inconveniente es el tamaño:
@@ -90,7 +94,7 @@ Se necesita OpenSSL 3.5 o posterior. También puedes utilizar la terminal de est
 
 ```bash
 openssl genpkey -algorithm ML-DSA-65 -out futuro.key
-openssl req -x509 -new -key futuro.key -subj "/CN=Raíz de prueba" -days 30 -out futuro.pem
+openssl req -x509 -new -utf8 -key futuro.key -subj "/CN=Raíz de prueba" -days 30 -out futuro.pem
 openssl x509 -in futuro.pem -outform DER | wc -c
 ```
 

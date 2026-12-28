@@ -139,7 +139,7 @@ export interface Relevo {
   destruida: boolean;
 }
 
-/** Meses afectados. Al cifrar se expone lo que ya estaba protegido; al firmar, lo que venga después. */
+/** Meses afectados. Al cifrar se expone todo lo que protegió esa clave, también después del robo; al firmar, lo que venga después. */
 export function relevo({ uso, renueva, robo, cual, destruida }: Relevo): { meses: number[]; porque: string } {
   const meses = (desde: number, hasta: number) => Array.from({ length: Math.max(0, hasta - desde + 1) }, (_, i) => desde + i);
   if (cual === "nueva" && robo < renueva) return { meses: [], porque: "En ese mes la clave nueva todavía no existe." };
@@ -147,11 +147,11 @@ export function relevo({ uso, renueva, robo, cual, destruida }: Relevo): { meses
   if (uso === "cifrar") {
     if (cual === "nueva") {
       const desde = destruida ? 1 : renueva;
-      return { meses: meses(desde, robo), porque: destruida ? "Al renovar se volvió a cifrar todo con la clave nueva, así que ahora lo abre todo. La copia de los datos y la clave no deben guardarse juntas." : "Se puede leer lo cifrado desde la renovación. Lo anterior se cifró con otra clave." };
+      return { meses: meses(desde, MESES), porque: destruida ? "Al renovar se volvió a cifrar todo con la clave nueva, así que ahora lo abre todo, y también lo que se cifre hasta la próxima renovación." : "Se puede leer lo cifrado desde la renovación, y lo que se cifre hasta la próxima. Lo anterior se cifró con otra clave." };
     }
-    return { meses: meses(1, Math.min(robo, renueva - 1)), porque: robo < renueva ? "Se puede leer todo lo cifrado hasta el robo. Renovar después no lo arregla." : "Se puede leer lo cifrado antes de la renovación, aunque la clave ya no se utilice." };
+    return { meses: meses(1, renueva - 1), porque: robo < renueva ? "Se puede leer todo lo cifrado con esa clave: lo anterior al robo y lo posterior, hasta que se sustituye. Renovar solo protege lo que se cifre después." : "Se puede leer lo cifrado antes de la renovación, aunque la clave ya no se utilice." };
   }
-  if (cual === "nueva") return { meses: meses(robo, MESES), porque: "El atacante puede firmar desde el robo hasta que se revoque el certificado. Lo firmado antes no se ve afectado." };
+  if (cual === "nueva") return { meses: meses(robo, MESES), porque: "El atacante puede firmar desde el robo hasta que se revoque el certificado. Lo firmado antes solo se distingue de una falsificación si lleva un sello de tiempo." };
   return robo < renueva
     ? { meses: meses(robo, MESES), porque: "El atacante puede firmar desde el robo. Renovar no lo detiene: el certificado anterior sigue siendo válido hasta que se revoca." }
     : { meses: meses(robo, MESES), porque: "La clave ya no se utiliza, pero su certificado sigue siendo válido. Hay que revocarlo al renovar o destruir la clave." };
@@ -286,13 +286,13 @@ export function recomienda({ uso, largo, donde }: Necesidad): Recomendacion {
         : { algoritmo: "Argon2id", porque: "Cada intento consume tiempo y memoria, lo que encarece los ataques con tarjetas gráficas. Necesita una sal distinta para cada usuario.", evita: "Una función resumen sin sal ni coste, como SHA-256 sola.", ojo: largo ? "Aumenta el coste con los años y vuelve a calcular cada contraseña cuando el usuario inicie sesión." : undefined };
     case "acordar":
       return antiguo
-        ? { algoritmo: "ECDH con P-256", porque: "Es el acuerdo con más compatibilidad que ofrece secreto hacia adelante.", evita: "Transportar la clave cifrada con RSA.", ojo: largo ? "No protege un secreto después de 2035. Si debe durar tanto, hay que actualizar el equipo antes de enviarlo." : undefined }
+        ? { algoritmo: "ECDHE con P-256", porque: "Es el acuerdo con más compatibilidad que ofrece secreto hacia adelante, porque genera claves nuevas en cada conexión.", evita: "Transportar la clave cifrada con RSA.", ojo: largo ? "No protege un secreto después de 2035. Si debe durar tanto, hay que actualizar el equipo antes de enviarlo." : undefined }
         : { algoritmo: "X25519 con ML-KEM-768", porque: `Combina una curva y un algoritmo poscuántico: para descubrir el secreto habría que romper los dos. ${donde === "web" ? "Los navegadores actuales ya lo utilizan." : "Está disponible desde OpenSSL 3.5."}`, evita: "Transportar la clave cifrada con RSA.", ojo: donde === "web" ? "Mantén X25519 como alternativa para los clientes que todavía no lo admitan." : undefined };
     case "firmar":
       if (donde === "web") return { algoritmo: "ECDSA con P-256", porque: "Lo admiten las CA públicas y todos los navegadores, y sus firmas ocupan 64 bytes.", evita: "SHA-1 y las claves RSA de menos de 2048 bits.", ojo: largo ? "Los certificados de web duran meses, así que se podrá cambiar de algoritmo al renovarlos." : undefined };
       if (antiguo) return { algoritmo: "RSA de 3072 bits", porque: "Es la firma con mayor compatibilidad. Utiliza PSS si el sistema lo admite.", evita: "SHA-1 y las claves RSA de menos de 2048 bits.", ojo: largo ? "Conviene planificar la sustitución: las firmas que deban durar después de 2035 necesitan un algoritmo poscuántico." : undefined };
       return largo
-        ? { algoritmo: "ML-DSA-65", porque: "Resiste a los ordenadores cuánticos conocidos y está disponible desde OpenSSL 3.5.", evita: "RSA y las curvas elípticas, sin otra firma que las acompañe.", ojo: "Sus firmas ocupan 3309 bytes. Comprueba que las admiten todos los programas que vayan a verificarlas." }
+        ? { algoritmo: "ML-DSA-65", porque: "Está diseñado para resistir los ataques de un ordenador cuántico y está disponible desde OpenSSL 3.5.", evita: "RSA y las curvas elípticas, sin otra firma que las acompañe.", ojo: "Sus firmas ocupan 3309 bytes. Comprueba que las admiten todos los programas que vayan a verificarlas." }
         : { algoritmo: "Ed25519", porque: "Es rápido, ocupa poco y no necesita un número aleatorio en cada firma.", evita: "SHA-1 y las claves RSA de menos de 2048 bits.", ojo: "Si algún programa no lo admite, utiliza ECDSA con P-256." };
   }
 }
@@ -305,4 +305,79 @@ export function nivelDeFirma({ vincula, prestador, dispositivo }: { vincula: boo
   if (prestador && dispositivo) return { nivel: "cualificada", porque: "Equivale a la firma manuscrita en toda la Unión Europea." };
   if (prestador) return { nivel: "avanzada", porque: "El certificado es cualificado, pero la clave no está en un dispositivo cualificado. Es una firma avanzada basada en un certificado cualificado." };
   return { nivel: "avanzada", porque: dispositivo ? "El dispositivo es adecuado, pero el emisor del certificado no figura en la lista de confianza." : "Identifica al firmante y detecta cambios, pero el emisor del certificado no figura en la lista de confianza." };
+}
+
+/* ---------- ElGamal con números pequeños ---------- */
+
+/** El primo y la base. Los mensajes van de 1 a 200, para que el doble también quepa. */
+export const GAMAL = { p: 467, g: 2 };
+export type Cifrado = [efimero: number, oculto: number];
+
+export function cifraGamal(mensaje: number, publica: number, exponente: number): Cifrado {
+  return [potencia(GAMAL.g, exponente, GAMAL.p), (mensaje * potencia(publica, exponente, GAMAL.p)) % GAMAL.p];
+}
+export const abreGamal = ([efimero, oculto]: Cifrado, privada: number) => (oculto * potencia(efimero, GAMAL.p - 1 - privada, GAMAL.p)) % GAMAL.p;
+/** Lo que obtiene quien conoce el primer mensaje y supone que el segundo se cifró con el mismo exponente */
+export const deduceGamal = (primero: number, [, uno]: Cifrado, [, dos]: Cifrado) => (((dos * potencia(uno, GAMAL.p - 2, GAMAL.p)) % GAMAL.p) * primero) % GAMAL.p;
+
+/* ---------- Factores de autenticación ---------- */
+
+export type Metodo = "contrasena" | "pregunta" | "sms" | "codigo" | "passkey";
+export type Intento = "filtracion" | "sim" | "web" | "sesion";
+type Categoria = "sabe" | "tiene" | "es";
+
+const CATEGORIAS: Record<Metodo, Categoria[]> = { contrasena: ["sabe"], pregunta: ["sabe"], sms: ["tiene"], codigo: ["tiene"], passkey: ["tiene", "es"] };
+const FALTA: Record<Metodo, string> = { contrasena: "la contraseña", pregunta: "la respuesta a la pregunta", sms: "el código del SMS", codigo: "el código de la aplicación", passkey: "la passkey" };
+const CONSIGUE: Record<Exclude<Intento, "sesion">, Metodo[]> = {
+  filtracion: ["contrasena", "pregunta"],
+  sim: ["contrasena", "pregunta", "sms"],
+  web: ["contrasena", "pregunta", "sms", "codigo"],
+};
+
+const enumera = (cosas: string[]) => cosas.join(", ").replace(/, ([^,]*)$/, " y $1");
+
+/** Cuántos factores distintos hay. Dos métodos de la misma categoría cuentan como uno. */
+export function factores(puestos: ReadonlySet<Metodo>): { cuantos: number; porque: string } {
+  const categorias = [...new Set([...puestos].flatMap((m) => CATEGORIAS[m]))];
+  const cuantos = categorias.length;
+  if (!cuantos) return { cuantos, porque: "Elige al menos un método." };
+  const suyas = enumera(categorias.map((c) => `algo que se ${c}`));
+  if (cuantos === 1) return { cuantos, porque: puestos.size > 1 ? `Son dos métodos de la misma categoría: ${suyas}.` : `Solo se exige ${suyas}.` };
+  if (puestos.size === 1) return { cuantos, porque: "En un solo paso se comprueba algo que se tiene, el dispositivo, y algo que se es, la huella que lo desbloquea." };
+  return { cuantos, porque: `Se combina ${suyas}.` };
+}
+
+/** Si el atacante entra en la cuenta. Necesita superar todos los métodos que se exigen. */
+export function entra(puestos: ReadonlySet<Metodo>, intento: Intento): { entra: boolean; porque: string } {
+  if (!puestos.size) return { entra: true, porque: "No se pide nada." };
+  if (intento === "sesion") return { entra: true, porque: "Espera a que el titular inicie sesión y utiliza la sesión ya abierta." };
+  const falta = [...puestos].filter((m) => !CONSIGUE[intento].includes(m));
+  if (!falta.length) return { entra: true, porque: "Consigue todo lo que se exige." };
+  if (intento === "web" && falta.includes("passkey")) return { entra: false, porque: "La passkey solo responde a la dirección auténtica." };
+  return { entra: false, porque: `Le falta ${enumera(falta.map((m) => FALTA[m]))}.` };
+}
+
+/* ---------- Un generador con poca aleatoriedad ---------- */
+
+/** Con espacio entre los miles, como en los textos */
+export const miles = (n: number) => n.toLocaleString("es-ES").replaceAll(".", "\u00a0");
+
+/** Años que llevaría probar la mitad de las claves de `bits` bits, como potencia de diez */
+export const anosProbando = (bits: number, porSegundo: number) => Math.round((bits - 1) * Math.log10(2) - Math.log10(porSegundo) - Math.log10(31_557_600));
+
+/* ---------- Sumar puntos sobre la curva continua ---------- */
+
+/** y² = x³ + ax + b. Con estos valores la curva es de una sola pieza y se dibuja bien. */
+export const CURVA = { a: -3, b: 4 };
+export type Punto = [x: number, y: number];
+export const altura = (x: number) => Math.sqrt(Math.max(0, x ** 3 + CURVA.a * x + CURVA.b));
+
+/** La recta que pasa por los dos puntos (o la tangente, si son el mismo), dónde vuelve a cortar la curva y la suma. Si es vertical no hay otro corte. */
+export function sumaPuntos([x1, y1]: Punto, [x2, y2]: Punto): { pendiente: number; corte: Punto; suma: Punto } | undefined {
+  const igual = Math.abs(x1 - x2) < 1e-9;
+  if (igual && Math.abs(y1 + y2) < 1e-9) return undefined;
+  const pendiente = igual ? (3 * x1 * x1 + CURVA.a) / (2 * y1) : (y2 - y1) / (x2 - x1);
+  const x = pendiente ** 2 - x1 - x2;
+  const y = y1 + pendiente * (x - x1);
+  return { pendiente, corte: [x, y], suma: [x, -y] };
 }

@@ -9,6 +9,7 @@ practicas: [identificar-autenticar-autorizar, es-mfa, que-protocolo-es, repite-u
 
 import Aviso from "../../components/Aviso.astro";
 import Escalones from "../../components/Escalones.astro";
+import Factores from "../../components/Factores.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
 
@@ -32,6 +33,10 @@ Los factores de autenticación se agrupan en tres categorías: algo que se **sab
 Una contraseña y una pregunta de seguridad pertenecen a la misma categoría, por lo que constituyen un
 solo factor. Una contraseña y un código generado en el móvil son dos factores: el atacante necesitaría
 conocer la contraseña y, además, disponer del dispositivo.
+
+No todos los factores ofrecen la misma protección. Combina varios métodos y comprueba qué ataques detienen:
+
+<Factores />
 
 <Aviso titulo="La recuperación de la cuenta también cuenta">
   Si la cuenta se puede recuperar con un simple correo, la seguridad real es la de ese correo, con

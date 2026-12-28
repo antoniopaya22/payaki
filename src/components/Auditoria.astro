@@ -1,0 +1,78 @@
+---
+// Cuatro certificados que circulan por la red, contrastados con los registros de la CA. Hay que decidir qué ha ocurrido con cada uno.
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const diagnosticos = [
+  ["bien", "Emisión correcta"],
+  ["indebida", "Emisión indebida"],
+  ["robo", "CA comprometida"],
+];
+// El nombre, si hay una solicitud aprobada, si figura en el registro de emisión y el porqué
+const certificados: [string, boolean, boolean, string][] = [
+  ["tienda.example", true, true, "Hay una solicitud aprobada y la CA conserva el registro de haberlo emitido."],
+  ["correo.example", false, true, "Lo firmó la CA, pero nadie lo aprobó. Como consta su número de serie, se puede revocar, y hay que averiguar quién lo tramitó."],
+  ["banco.example", false, false, "La firma es válida y la CA no tiene constancia de haberla hecho. O alguien firma con una copia de la clave, o ha entrado en la CA y ha alterado el registro, como en DigiNotar."],
+  ["nominas.example", true, true, "La solicitud, la aprobación y el registro coinciden."],
+];
+const cual = (aprobado: boolean, registrado: boolean) => (!registrado ? "robo" : aprobado ? "bien" : "indebida");
+---
+
+<auditoria-pki data-ancha class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Cuatro certificados localizados en la red, todos con la firma de la CA</p>
+  <ul class="mt-4 grid gap-2.5 in-data-clase:grid-cols-2">
+    {certificados.map(([nombre, aprobado, registrado, porque], i) => (
+      <li data-certificado={cual(aprobado, registrado)} class="rounded-2xl bg-relleno p-4 sm:p-5">
+        <fieldset>
+          <legend class="contents"><span class="letra-figura">{nombre}</span></legend>
+          <dl class="mt-1 flex flex-wrap gap-x-6 gap-y-0.5">
+            {[["Solicitud aprobada", aprobado], ["Registro de emisión de la CA", registrado]].map(([que, hay]) => (
+              <div class="flex gap-2"><dt>{que}:</dt><dd class="font-semibold">{hay ? "sí" : "no"}</dd></div>
+            ))}
+          </dl>
+          <div class="mt-3 flex flex-wrap gap-2 [&_.pildora:not(:has(:checked))]:bg-tarjeta">
+            {diagnosticos.map(([id, texto]) => <label class="pildora"><input type="radio" name={`audita-${i}`} value={id} class="sr-only" />{texto}</label>)}
+          </div>
+        </fieldset>
+        <div role="status">
+          <p data-aviso hidden data-va="si" class="group/va mt-3 flex gap-3 leading-snug"><span class="contents"><SiNo /></span><span data-texto data-porque={porque}></span></p>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <p data-final role="status" class="mt-4 min-h-[7.5em] font-medium sm:min-h-[4.5em]">Decide qué ha ocurrido con cada uno.</p>
+  <ComoSeLee>
+    La solicitud aprobada consta en la autoridad de registro. El registro de emisión lo mantiene la CA y anota cada certificado
+    que firma, con su número de serie.
+  </ComoSeLee>
+</auditoria-pki>
+
+<script>
+  const PISTA: Record<string, string> = {
+    bien: "No es correcto. Revisa los dos datos: para considerarla correcta, tienen que constar la aprobación y la emisión.",
+    indebida: "No es correcto. Una emisión indebida la firma la CA sin aprobación, y queda en su registro.",
+    robo: "No es correcto. Este certificado figura en el registro de la CA, así que lo emitió ella y su rastro se conserva.",
+  };
+
+  class AuditoriaPki extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("change", (e) => {
+        const elegido = e.target as HTMLInputElement;
+        const fila = elegido.closest<HTMLElement>("[data-certificado]")!;
+        const bien = elegido.value === fila.dataset.certificado;
+        const aviso = fila.querySelector<HTMLElement>("[data-aviso]")!;
+        const texto = aviso.querySelector<HTMLElement>("[data-texto]")!;
+        fila.toggleAttribute("data-resuelto", bien);
+        aviso.dataset.va = bien ? "si" : "no";
+        aviso.hidden = false;
+        texto.textContent = bien ? texto.dataset.porque! : PISTA[elegido.value];
+        const faltan = this.querySelectorAll("[data-certificado]:not([data-resuelto])").length;
+        this.querySelector("[data-final]")!.textContent = faltan
+          ? `Quedan ${faltan} por resolver.`.replace("Quedan 1", "Queda 1")
+          : "Con la emisión indebida basta con revocar el certificado y corregir el procedimiento. En el caso de banco.example no: puede haber otros certificados que nadie ha localizado, así que hay que revocar el certificado de la CA.";
+      });
+    }
+  }
+  customElements.define("auditoria-pki", AuditoriaPki);
+</script>

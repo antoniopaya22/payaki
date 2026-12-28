@@ -65,15 +65,15 @@ aprecia al calcular cuánto tiempo puede utilizarse un certificado robado:
 
 <Exposicion />
 
-Por este motivo la web
-pública ha adoptado otras medidas: los navegadores reciben un resumen de los certificados revocados,
-Let's Encrypt retiró su servicio OCSP en 2025 y la duración máxima de los certificados se reduce de
-forma progresiva. En una red corporativa sí es posible exigir una lista actualizada para permitir el
-acceso.
+Por este motivo la web pública ha adoptado otras medidas: los navegadores reciben un resumen de los
+certificados revocados, Let's Encrypt retiró su servicio OCSP en 2025 y la duración máxima de los
+certificados se reduce de forma progresiva. En una red corporativa sí es posible exigir una lista
+actualizada para permitir el acceso.
 
 <Aviso titulo="`openssl verify` no comprueba la revocación por defecto">
-  La orden responde `OK` con un certificado revocado, porque solo revisa la cadena, las fechas y los
-  usos. Para incluir la lista de revocación hay que proporcionarla y añadir la opción `-crl_check`.
+  La orden responde `OK` con un certificado revocado, porque solo revisa la cadena y las
+  fechas. Para incluir la lista de revocación hay que proporcionarla y añadir la opción `-crl_check`.
+  Tampoco comprueba el uso ni el nombre si no se piden con `-purpose` y `-verify_hostname`.
 </Aviso>
 
 ## Respuesta ante la filtración de una clave

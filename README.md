@@ -43,6 +43,9 @@ Las cuentas de las figuras interactivas están en `src/practica/figuras.ts`, con
 aparece en un texto un término del glosario, se enlaza con su definición. Para que se reconozca uno nuevo,
 añádele `busca` en `src/data/glosario.ts`.
 
+En el modo clase, cada figura debe caber entera en la pantalla. Si es larga, ponle `data-ancha`, o `data-dos` y
+divide su contenido en dos `data-lado`, que al proyectar se colocan uno junto al otro.
+
 Cada práctica debe estar en un solo apartado y después de la que genera los archivos que necesita. Las
 pruebas lo comprueban.
 
@@ -53,7 +56,8 @@ pruebas lo comprueban.
 portada, están en `src/lib/tu-pki.ts`.
 
 El avance de cada persona se guarda en su navegador (`guardado.ts`) y `avance.ts` lo interpreta. Desde la
-página «Tu avance» se puede descargar y llevar a otro equipo.
+página «Tu avance» se puede descargar y llevar a otro equipo. Las fichas falladas vuelven al cabo de 1, 3, 7 y
+21 días (`ESPERA`, en `avance.ts`).
 
 ## El ejercicio de certificados
 

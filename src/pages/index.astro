@@ -91,7 +91,7 @@ const [primera] = paradas;
 </Base>
 
 <script>
-  import { estadoDe, fallos, siguiente, type Parada } from "../practica/avance";
+  import { estadoDe, pendientes, siguiente, type Parada } from "../practica/avance";
   import { lee } from "../practica/guardado";
   import type { Pieza } from "../lib/tu-pki";
 
@@ -131,8 +131,8 @@ const [primera] = paradas;
       barra.value = paradas.slice(desde, desde + barra.max).filter((p) => estado(p) === "hecho").length;
     }
 
-    const flojas = Object.entries(fallos())
-      .map(([id, suyos]) => ({ titulo: paradas.find((p) => p.id === id && p.tipo === "Fichas")?.titulo, cuantos: suyos.length }))
+    const flojas = pendientes()
+      .porMazo.map(({ id, cuantas }) => ({ titulo: paradas.find((p) => p.id === id && p.tipo === "Fichas")?.titulo, cuantos: cuantas }))
       .filter(({ titulo }) => titulo)
       .sort((a, b) => b.cuantos - a.cuantos);
     uno("[data-atraganta]").hidden = !flojas.length;

@@ -10,6 +10,7 @@ practicas: [cuando-termina-una-clave, adivina-una-clave, cambia-la-clave-maestra
 import Aviso from "../../components/Aviso.astro";
 import ClaveEncerrada from "../../components/ClaveEncerrada.astro";
 import Escalones from "../../components/Escalones.astro";
+import PocoAzar from "../../components/PocoAzar.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import RelevoClaves from "../../components/RelevoClaves.astro";
 
@@ -28,7 +29,9 @@ suficiente aleatoriedad.
 
 Entre 2006 y 2008, una modificación en Debian dejó a OpenSSL casi sin aleatoriedad. Las claves tenían
 el tamaño correcto y aparentaban ser normales, pero solo existían 32 768 posibles de cada tipo. Un
-atacante podía generarlas todas y compararlas.
+atacante podía generarlas todas y compararlas:
+
+<PocoAzar />
 
 Un PIN de cuatro cifras tiene solo 10 000 combinaciones y es aceptable porque el sistema se bloquea
 tras varios intentos. Con una clave no existe ese límite: el atacante dispone de la clave pública y
@@ -73,9 +76,13 @@ objetivo de un ataque.
 ## Periodicidad de la renovación
 
 La frecuencia depende del uso y de la exposición. La clave de un servidor web, conectado de forma
-permanente, debería renovarse en semanas o meses, y de forma automática. La de una CA intermedia, cada
-pocos años. La de una CA raíz puede durar veinte, porque permanece desconectada, se usa en contadas
-ocasiones y sustituirla obliga a actualizar todos los equipos que confían en ella.
+permanente, debería renovarse en semanas o meses, y de forma automática.
+
+Entre las que más duran están las de las autoridades de certificación, que se explican en el tema
+siguiente. La de una CA intermedia se renueva cada pocos años. La de una CA raíz privada puede durar
+veinte, porque permanece desconectada, se usa en contadas ocasiones y sustituirla obliga a actualizar
+todos los equipos que confían en ella. En la web pública el plazo es menor: Mozilla retira la confianza
+a las raíces cuya clave tiene más de quince años.
 
 Al renovar una clave, pon en servicio la nueva antes de retirar la anterior. La renovación no protege
 la información que ya se haya obtenido con la clave antigua.
@@ -91,8 +98,9 @@ El alcance de un robo depende de para qué se utiliza la clave y de cuándo se r
 <RelevoClaves />
 
 Conviene tener copia de seguridad de las claves de cifrado, porque su pérdida impide recuperar los
-datos. No conviene en el caso de las claves de firma: si existen dos copias, ya no se puede afirmar
-que solo el titular pudo firmar.
+datos. No conviene en las claves con las que firma una persona: si existen dos copias, ya no se puede
+afirmar que solo el titular pudo firmar. La clave de una CA es una excepción. Se guarda una copia cifrada,
+bajo el control de varias personas, porque perderla obligaría a sustituir la CA.
 
 <Pregunta
   texto="Roban la clave de un servidor. Se renueva el certificado, pero se reutiliza la misma clave para no modificar la configuración. ¿Queda resuelto el problema?"

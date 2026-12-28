@@ -58,9 +58,9 @@ export const casos: Caso[] = [
     id: "raiz",
     boton: "Raíz desconocida",
     cadena: [{ nombre: "CA desconocida", nota: "No está en tu equipo", falta: true }, intermedia, web],
-    comprobaciones: [firmas, { ...confianza, detalle: "No está instalada en tu equipo", tipo: "invalido" }, nombre, plazo],
+    comprobaciones: [{ ...firmas, detalle: "La de la intermedia no se puede comprobar", tipo: "duda" }, { ...confianza, detalle: "No está instalada en tu equipo", tipo: "invalido" }, nombre, plazo],
     aceptado: false,
-    motivo: "Las firmas son correctas, pero proceden de una raíz que no es de confianza.",
+    motivo: "La cadena termina en una raíz que no es de confianza, y sin su clave pública no se puede comprobar quién firmó la intermedia.",
   },
   {
     id: "intermedia",

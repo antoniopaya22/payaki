@@ -61,9 +61,12 @@ queden obsoletos.
 
 ## Firma de programas
 
-Windows, macOS, Android y los gestores de paquetes comprueban la firma del software antes de
-instalarlo. La firma identifica al autor y garantiza que el programa no se ha modificado, pero no que
-sea seguro: existen programas maliciosos firmados con certificados robados o adquiridos.
+Windows, macOS, Android y los gestores de paquetes comprueban la firma del software antes de instalarlo.
+La firma acredita con qué clave se firmó el programa y que no se ha modificado. Solo identifica al autor
+si una CA ha comprobado su identidad, como ocurre en Windows y macOS; en Android, los certificados son
+autofirmados y sirven para que solo el mismo desarrollador pueda publicar actualizaciones. Tampoco
+garantiza que el programa sea seguro: existen programas maliciosos firmados con certificados robados o
+adquiridos.
 
 Para el desarrollador, la clave de firma es un activo crítico. Quien la obtenga podrá distribuir una
 actualización maliciosa a todos los usuarios. Debe custodiarse en un HSM y utilizarse desde un sistema
@@ -76,7 +79,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout ana
 echo 'El precio del equipo es de 200 euros' > contrato.txt
 
 openssl cms -sign -in contrato.txt -signer ana.pem -inkey ana.key -outform PEM -out contrato.p7s
-openssl cms -verify -content contrato.txt -in contrato.p7s -inform PEM -CAfile ana.pem -purpose any
+openssl cms -verify -content contrato.txt -in contrato.p7s -inform PEM -CAfile ana.pem
 ```
 
 Modifica el importe en `contrato.txt` y repite la verificación.

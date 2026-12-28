@@ -5,24 +5,39 @@ import { ruta } from "../lib/rutas";
 import { barajas } from "../practica/barajas";
 ---
 
-<Base titulo="Repaso" descripcion="Las fichas que has fallado, todas juntas, hasta que las aciertes.">
+<Base titulo="Repaso" descripcion="Las fichas que has fallado, el día que conviene volver a verlas.">
   <div class="mx-auto max-w-[61rem] px-5 pt-8 pb-24 md:px-8 md:pt-14">
     <p class="font-medium text-suave"><a class="enlace" href={ruta("avance/")}>Tu avance</a></p>
     <h1 class="mt-2 letra-titulo">Fichas <em>por repasar</em></h1>
     <p class="mt-4 mb-8 max-w-3xl letra-entrada text-suave">
-      Las fichas que has fallado, de todos los temas. Cada una se retira cuando la aciertas a la primera.
+      Cada ficha que fallas vuelve al día siguiente. Si la aciertas, tarda tres días en volver, después siete y después
+      veintiuno, y entonces se retira.
     </p>
     <Baraja barajas={barajas} repaso />
     <div data-limpio hidden class="max-w-3xl rounded-3xl bg-tarjeta p-7 sm:p-9">
-      <h2 class="letra-tarjeta">No tienes fichas pendientes</h2>
-      <p class="mt-2 text-lg text-suave">Las fichas que falles en los temas aparecerán aquí. Hay {barajas.length} mazos disponibles.</p>
-      <a class="boton mt-5" href={ruta("temas/")}>Ver los temas</a>
+      <h2 class="letra-tarjeta">No hay fichas para hoy</h2>
+      <p data-dice class="mt-2 text-lg text-suave">Las fichas que falles en los temas aparecerán aquí. Hay {barajas.length} mazos disponibles.</p>
+      <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <a class="boton" href={ruta("temas/")}>Ver los temas</a>
+        <button type="button" data-adelanta hidden class="enlace relative dedo rounded-md">Repasarlas ahora</button>
+      </div>
     </div>
   </div>
 </Base>
 
 <script>
-  import { fallos } from "../practica/avance";
+  import { cuando, pendientes } from "../practica/avance";
 
-  document.querySelector<HTMLElement>("[data-limpio]")!.hidden = Object.keys(fallos()).length > 0;
+  const limpio = document.querySelector<HTMLElement>("[data-limpio]")!;
+  const { hoy, guardadas, proxima } = pendientes();
+  limpio.hidden = hoy > 0;
+  if (guardadas && !hoy) {
+    limpio.querySelector("[data-dice]")!.textContent = `Tienes ${guardadas === 1 ? "una guardada" : `${guardadas} guardadas`}, y el próximo repaso será ${cuando(proxima!)}. Si las repasas antes, no cambia la fecha.`;
+    const adelanta = limpio.querySelector<HTMLElement>("[data-adelanta]")!;
+    adelanta.hidden = false;
+    adelanta.addEventListener("click", () => {
+      limpio.hidden = true;
+      (document.querySelector("baraja-pki") as HTMLElement & { empieza(conFoco: boolean, adelanta: boolean): void }).empieza(true, true);
+    });
+  }
 </script>

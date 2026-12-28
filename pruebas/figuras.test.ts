@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ataques, conclusion, conecta, defiende, duplica, exposicion, expuesto, firmaEnElTiempo, nivelDeFirma, potencia, primo, recomienda, recorre, relevo, rsa, tiempo, type Amenaza, type Equipo, type Medida, type Pieza, type Proteccion } from "../src/practica/figuras.ts";
+import { abreGamal, altura, anosProbando, ataques, cifraGamal, conclusion, conecta, deduceGamal, defiende, duplica, entra, exposicion, expuesto, factores, firmaEnElTiempo, GAMAL, nivelDeFirma, potencia, primo, recomienda, recorre, relevo, rsa, sumaPuntos, tiempo, type Amenaza, type Equipo, type Intento, type Medida, type Metodo, type Pieza, type Proteccion, type Punto } from "../src/practica/figuras.ts";
 
 const protecciones: Proteccion[] = ["cifrado", "huella", "codigo", "firma"];
 const combinaciones = Array.from({ length: 16 }, (_, n) => new Set(protecciones.filter((_, i) => n & (1 << i))));
@@ -55,12 +55,12 @@ test("los plazos se escriben en días y horas", () => {
   assert.deepEqual([1, 24, 25, 76, 0].map(tiempo), ["1 hora", "1 día", "1 día y 1 hora", "3 días y 4 horas", "0 horas"]);
 });
 
-test("robar una clave de cifrado expone el pasado; robar una de firma, el futuro", () => {
+test("robar una clave de cifrado expone todo lo que cifró; robar una de firma, el futuro", () => {
   const caso = { renueva: 7, robo: 4, cual: "anterior", destruida: false } as const;
-  assert.deepEqual(relevo({ ...caso, uso: "cifrar" }).meses, [1, 2, 3, 4]);
+  assert.deepEqual(relevo({ ...caso, uso: "cifrar" }).meses, [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(relevo({ ...caso, uso: "firmar" }).meses, [4, 5, 6, 7, 8, 9, 10, 11, 12]);
   assert.deepEqual(relevo({ ...caso, uso: "cifrar", robo: 10 }).meses, [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(relevo({ ...caso, uso: "cifrar", robo: 10, cual: "nueva" }).meses, [7, 8, 9, 10]);
+  assert.deepEqual(relevo({ ...caso, uso: "cifrar", robo: 10, cual: "nueva" }).meses, [7, 8, 9, 10, 11, 12]);
   for (const uso of ["cifrar", "firmar"] as const) {
     assert.deepEqual(relevo({ ...caso, uso, robo: 10, destruida: true }).meses, []);
     assert.deepEqual(relevo({ ...caso, uso, cual: "nueva" }).meses, []);
@@ -138,4 +138,65 @@ test("solo es cualificada con las tres condiciones", () => {
   assert.equal(nivel(true, true, true), "cualificada");
   for (const [a, b] of [[true, false], [false, true], [false, false]]) assert.equal(nivel(true, a, b), "avanzada");
   assert.equal(nivel(false, true, true), "simple");
+});
+
+test("ElGamal: se descifra, es maleable y repetir el exponente descubre el otro mensaje", () => {
+  const { p, g } = GAMAL;
+  for (const privada of [3, 127, 400]) {
+    const publica = potencia(g, privada, p);
+    for (const k of [5, 88, 311])
+      for (const m of [1, 40, 200]) {
+        const [a, b] = cifraGamal(m, publica, k);
+        assert.equal(abreGamal([a, b], privada), m);
+        assert.equal(abreGamal([a, (b * 2) % p], privada), 2 * m);
+        assert.equal(deduceGamal(m, [a, b], cifraGamal(75, publica, k)), 75);
+        assert.notEqual(deduceGamal(m, [a, b], cifraGamal(75, publica, k + 1)), 75);
+      }
+  }
+});
+
+test("los factores se cuentan por categorías, no por métodos", () => {
+  const cuantos = (...m: Metodo[]) => factores(new Set(m)).cuantos;
+  assert.equal(cuantos(), 0);
+  assert.equal(cuantos("contrasena", "pregunta"), 1);
+  assert.equal(cuantos("sms", "codigo"), 1);
+  assert.equal(cuantos("contrasena", "sms"), 2);
+  assert.equal(cuantos("passkey"), 2);
+  assert.equal(cuantos("contrasena", "passkey"), 3);
+});
+
+test("solo la passkey detiene una web falsa, y nada evita el robo de la sesión", () => {
+  const metodos: Metodo[] = ["contrasena", "pregunta", "sms", "codigo", "passkey"];
+  for (let n = 1; n < 32; n++) {
+    const puestos = new Set(metodos.filter((_, i) => n & (1 << i)));
+    const pasa = (intento: Intento) => entra(puestos, intento).entra;
+    assert.equal(pasa("web"), !puestos.has("passkey"));
+    assert.equal(pasa("sesion"), true);
+    assert.equal(pasa("filtracion"), !["sms", "codigo", "passkey"].some((m) => puestos.has(m as Metodo)));
+    if (pasa("filtracion")) assert.ok(pasa("sim"));
+  }
+  assert.equal(entra(new Set(["sms", "codigo"]), "filtracion").porque, "Le falta el código del SMS y el código de la aplicación.");
+});
+
+test("los años de probar claves salen en su orden de magnitud", () => {
+  assert.equal(anosProbando(256, 1e5), 64);
+  assert.equal(anosProbando(56, 1e5), 4);
+});
+
+test("la suma de dos puntos cae en la curva y no depende del orden", () => {
+  const enCurva = ([x, y]: Punto) => Math.abs(y * y - altura(x) ** 2) < 1e-6 * Math.max(1, x ** 3);
+  const puntos: Punto[] = [-2, -0.5, 0, 1, 2.5].flatMap((x): Punto[] => [[x, altura(x)], [x, -altura(x)]]);
+  for (const P of puntos)
+    for (const Q of puntos) {
+      const suma = sumaPuntos(P, Q)?.suma;
+      assert.equal(suma === undefined, P[0] === Q[0] && P[1] === -Q[1]);
+      if (!suma) continue;
+      assert.ok(enCurva(suma), `${P} + ${Q}`);
+      const alReves = sumaPuntos(Q, P)!.suma;
+      assert.ok(Math.abs(suma[0] - alReves[0]) < 1e-9 && Math.abs(suma[1] - alReves[1]) < 1e-9);
+    }
+  // (P + Q) − Q vuelve a P
+  const [P, Q] = [puntos[2], puntos[7]];
+  const vuelve = sumaPuntos(sumaPuntos(P, Q)!.suma, [Q[0], -Q[1]])!.suma;
+  assert.ok(Math.abs(vuelve[0] - P[0]) < 1e-6 && Math.abs(vuelve[1] - P[1]) < 1e-6);
 });

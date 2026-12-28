@@ -1,6 +1,6 @@
 ---
 // Fichas para clasificar. Salen de una en una y las falladas vuelven hasta acertarlas. Lo que se falla
-// queda apuntado, y con `repaso` solo sale eso.
+// queda apuntado, y con `repaso` solo sale eso: lo que toca hoy o, si se adelanta, todo lo guardado.
 import { marca } from "../practica/avance";
 import type { Baraja } from "../practica/barajas";
 import Codigo from "./Codigo.astro";
@@ -62,7 +62,7 @@ const fichas = barajas.flatMap(({ id, pregunta, opciones, fichas }) =>
 </baraja-pki>
 
 <script>
-  import { apunta, fallos } from "../practica/avance";
+  import { apunta, cuando, fallos, hoy, pendientes } from "../practica/avance";
   import { guarda, lee } from "../practica/guardado";
 
   class BarajaPki extends HTMLElement {
@@ -83,9 +83,10 @@ const fichas = barajas.flatMap(({ id, pregunta, opciones, fichas }) =>
       this.empieza();
     }
 
-    empieza(conFoco = false) {
+    empieza(conFoco = false, adelanta = false) {
       const falladas = fallos();
-      this.fichas = this.repaso ? this.todas.filter(({ dataset: { baraja, ficha } }) => falladas[baraja!]?.includes(ficha!)) : this.todas;
+      const dia = adelanta ? Infinity : hoy();
+      this.fichas = this.repaso ? this.todas.filter(({ dataset: { baraja, ficha } }) => falladas[baraja!]?.[ficha!]?.[1] <= dia) : this.todas;
       this.hidden = !this.fichas.length;
       if (this.hidden) return;
       this.uno<HTMLProgressElement>("[data-barra]").max = this.fichas.length;
@@ -159,13 +160,16 @@ const fichas = barajas.flatMap(({ id, pregunta, opciones, fichas }) =>
       this.uno("[data-mesa]").hidden = true;
       this.uno("[data-fin]").hidden = false;
       const titulo = this.uno("[data-fin] h2");
+      const { proxima } = pendientes();
       titulo.textContent = aciertos === this.fichas.length ? "Todas correctas al primer intento" : `${aciertos} de ${this.fichas.length} al primer intento`;
       this.uno("[data-moraleja]").textContent = this.falladas.size
-        ? "Las que has fallado quedan guardadas para repasarlas más adelante."
+        ? "Las que has fallado volverán a salir mañana y, si las aciertas, cada vez más espaciadas."
         : this.repaso
-          ? "No tienes ninguna pendiente."
-          : "Repítelo dentro de unos días para afianzarlo.";
-      this.uno("[data-otra]").hidden = this.repaso && !this.falladas.size;
+          ? proxima === undefined
+            ? "No te queda ninguna ficha guardada."
+            : `El próximo repaso será ${cuando(proxima)}.`
+          : "Solo se guardan para repasar las que fallas.";
+      this.uno("[data-otra]").hidden = this.repaso;
       titulo.focus();
     }
   }

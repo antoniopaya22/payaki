@@ -7,8 +7,8 @@ const ramas = [
 ];
 const consecuencias: Record<string, string> = {
   r: "Todos los certificados que dependen de ella dejan de ser fiables. No hay ninguna autoridad superior que pueda revocarla: hay que retirar la raíz de cada equipo e instalar otra. Por eso se guarda sin conexión.",
-  w: "Permite emitir certificados para cualquier web. La raíz revoca esta intermedia, se crea otra y se vuelven a emitir sus certificados. La rama de personas no se ve afectada.",
-  p: "Permite suplantar a cualquier persona de la empresa. La raíz revoca esta intermedia y se vuelven a emitir sus certificados. La rama de webs no se ve afectada.",
+  w: "Permite emitir certificados para cualquier web. La raíz revoca esta intermedia, se crea otra y se vuelven a emitir sus certificados. La rama de personas no se ve afectada, siempre que el certificado de esta intermedia limite sus usos a las webs.",
+  p: "Permite suplantar a cualquier persona de la empresa. La raíz revoca esta intermedia y se vuelven a emitir sus certificados. La rama de webs no se ve afectada, siempre que el certificado de esta intermedia limite sus usos a las personas.",
   hoja: "Solo afecta a este titular. Se crea una clave nueva, se solicita otro certificado y se revoca el anterior.",
 };
 const boton =

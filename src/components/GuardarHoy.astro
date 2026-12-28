@@ -78,7 +78,7 @@ const ejemplos = [["Clave de una wifi", 1], ["Contrato comercial", 7], ["Secreto
       this.querySelector("[data-cuanto]")!.textContent = anos ? `Quedaría al descubierto durante ${cuantos(anos)}` : "Llegas a tiempo";
       this.querySelector("[data-porque]")!.textContent = !anos
         ? "Cuando exista la máquina, la información enviada con el algoritmo antiguo ya no tendrá que ser secreta."
-        : dura >= maquina
+        : dura > maquina
           ? "Ni siquiera cambiando hoy se protegería lo que ya se ha enviado: basta con que alguien lo haya guardado."
           : `Habría que terminar el cambio en ${hoy + maquina - dura} como muy tarde. Quien haya guardado los mensajes podrá leerlos cuando exista la máquina.`;
     }

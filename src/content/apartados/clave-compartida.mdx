@@ -25,12 +25,15 @@ pocas claves.
 
 DES, de 1977, tenía 2⁵⁶ claves, que hoy se pueden recorrer en un día con el equipo adecuado. AES-128
 tiene 2¹²⁸. Cada bit adicional duplica el trabajo del atacante, de modo que probar todas las claves
-es inviable. AES-256 mantiene un margen suficiente incluso frente a un ordenador cuántico, y es el
-algoritmo que protege los discos, los móviles y la mayoría de las conexiones actuales.
+es inviable. AES-256 mantiene un margen suficiente incluso frente a un ordenador cuántico. Con claves de
+128 o de 256 bits, AES protege los discos, los móviles y la mayoría de las conexiones actuales.
 
 ## Confidencialidad sin integridad
 
-Cifrar un mensaje no impide que alguien lo modifique. Con algunos modos de cifrado, un atacante que
+AES cifra bloques de 16 bytes. El **modo de cifrado** determina cómo se combinan esos bloques cuando el
+mensaje es más largo, y de él dependen algunas garantías.
+
+Cifrar un mensaje no impide que alguien lo modifique. Con algunos modos, un atacante que
 no conoce la clave puede alterar una parte concreta del contenido. En una orden de pago, si sabe en
 qué posición está el importe, puede cambiarlo sin llegar a leerlo.
 
@@ -52,10 +55,11 @@ Una clave es una secuencia de bits aleatorios. Una contraseña la elige una pers
 patrones previsibles: «Primavera2026!» incluye mayúsculas, minúsculas, números y símbolos, y aun así
 es de las primeras que prueba un programa de ataque.
 
-Cuando una clave debe obtenerse a partir de una contraseña, se utiliza una función de derivación,
-como PBKDF2 o Argon2. Estas funciones son lentas a propósito: el retraso es imperceptible para un
-usuario, pero hace inviable probar millones de contraseñas. También incorporan una **sal**, un valor
-aleatorio y público, distinto en cada caso, que impide reutilizar cálculos hechos de antemano.
+Cuando una clave debe obtenerse a partir de una contraseña, se utiliza una función de derivación, como
+PBKDF2 o Argon2. Estas funciones son lentas a propósito: el retraso es imperceptible para un usuario,
+pero encarece mucho cada intento del atacante. No bastan para proteger una contraseña previsible.
+También incorporan una **sal**, un valor aleatorio y público, distinto en cada caso, que impide
+reutilizar cálculos hechos de antemano.
 
 ## El reparto de la clave
 

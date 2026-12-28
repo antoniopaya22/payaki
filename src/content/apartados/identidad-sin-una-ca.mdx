@@ -8,6 +8,7 @@ practicas: [verdad-o-mito]
 ---
 
 import Aviso from "../../components/Aviso.astro";
+import Bloques from "../../components/Bloques.astro";
 import MuestraLoJusto from "../../components/MuestraLoJusto.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
@@ -23,12 +24,15 @@ Para evaluar cualquiera de ellos resultan útiles tres preguntas:
 
 ## Cadenas de bloques
 
-Una cadena de bloques es un historial compartido que ningún participante puede modificar por sí solo.
+Una cadena de bloques es un historial compartido que ningún participante puede modificar por sí solo:
+qué se añade se decide por **consenso** entre todos.
 Resulta adecuada para demostrar que un dato existía en una fecha y no se ha alterado.
 
 No comprueba, sin embargo, la veracidad de lo que se registra. Si alguien declara que una clave
 pertenece a otra persona, la cadena conservará esa afirmación falsa de forma permanente. Tampoco ofrece
-un procedimiento para recuperar una clave perdida.
+un procedimiento para recuperar una clave perdida. Puedes comprobar qué detecta y qué no:
+
+<Bloques />
 
 Si solo se necesita un historial que no se pueda alterar, un árbol de Merkle como el de Certificate
 Transparency cumple esa función sin una cadena de bloques.
@@ -57,7 +61,7 @@ obtenido el título de Enfermería. La titular guarda la credencial y decide a q
     { de: 0, a: 1, nombre: "Credencial firmada", texto: "Indica la titulación y la clave de su titular, que la guarda en su cartera digital.", cifrado: true, gana: [[], ["Credencial firmada"], [], ["Mensajes que no puede leer"]] },
     { de: 2, a: 1, nombre: "Solicitud del título", texto: "Incluye un reto nuevo, para que no sirva una respuesta grabada.", cifrado: true, gana: [[], ["Reto del hospital"], [], []] },
     { de: 1, a: 2, nombre: "Presentación", texto: "La credencial, completa o parcial, y una firma del reto con la clave de la titular.", cifrado: true, gana: [[], [], ["Credencial", "Firma del reto"], []] },
-    { de: 2, a: 2, nombre: "Comprobación", texto: "Verifica las dos firmas y que la credencial no figure en la lista de revocadas, sin contactar con la universidad.", gana: [[], [], ["Titulación comprobada"], []] },
+    { de: 2, a: 2, nombre: "Comprobación", texto: "Verifica las dos firmas y que la credencial no figure en la lista de revocadas. Descarga la lista entera, para que la universidad no sepa qué credencial se comprueba.", gana: [[], [], ["Titulación comprobada"], []] },
   ]}
 />
 

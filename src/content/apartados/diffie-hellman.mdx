@@ -9,6 +9,7 @@ practicas: [diffie-hellman, elgamal, alguien-en-medio]
 
 import Aviso from "../../components/Aviso.astro";
 import Cuenta from "../../components/Cuenta.astro";
+import ElGamalVivo from "../../components/ElGamalVivo.astro";
 import Protocolo from "../../components/Protocolo.astro";
 
 Ana y Bruno necesitan acordar una clave secreta, pero solo disponen de un canal que otras personas
@@ -88,7 +89,7 @@ Mallory no ha resuelto ningún logaritmo discreto, por lo que utilizar números 
 evitaría. El fallo es que ninguna de las partes ha comprobado con quién estaba acordando la clave.
 
 La solución es **firmar los valores públicos** con una clave que la otra parte pueda verificar. Es lo
-que ocurre en cada conexión HTTPS: el servidor firma su parte del acuerdo con la clave de su
+que ocurre en cada conexión HTTPS nueva: el servidor firma su parte del acuerdo con la clave de su
 certificado.
 
 ## Del secreto a las claves
@@ -108,9 +109,14 @@ ElGamal convierte el mismo acuerdo en un sistema de cifrado. Quien envía elige 
 aleatorio, calcula el secreto con la clave pública del destinatario y multiplica el mensaje por ese
 valor. Como el exponente cambia en cada envío, el mismo mensaje nunca produce el mismo resultado.
 
-Tiene dos limitaciones que se trabajan en los ejercicios. Si se repite el exponente, conocer un
-mensaje permite obtener el otro. Y el cifrado es maleable: si alguien multiplica el texto cifrado por
-dos, el destinatario obtendrá el doble del valor original.
+Tiene dos limitaciones. Si se repite el exponente, conocer un mensaje permite obtener el otro. Y el
+cifrado es maleable: si alguien multiplica el texto cifrado por dos, el destinatario obtendrá el doble
+del valor original. Compruébalo:
+
+<ElGamalVivo />
+
+Por ese motivo, ElGamal no se utiliza solo: el mensaje se protege además con un mecanismo que detecta las
+modificaciones.
 
 <Aviso titulo="Diffie-Hellman en tu navegador">
   En los detalles de seguridad de una web suele aparecer X25519, que es Diffie-Hellman sobre una

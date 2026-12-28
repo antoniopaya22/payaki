@@ -8,21 +8,25 @@ const campana = (centro: number) =>
   }).join("L");
 ---
 
-<umbral-biometrico class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+<umbral-biometrico data-dos class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
   <p class="letra-figura">Umbral de aceptación de un lector</p>
-  <svg viewBox="0 0 400 160" aria-hidden="true" class="mt-4 w-full rounded-2xl bg-relleno">
-    <path d={`M0,150L${campana(34)}L400,150Z`} class="fill-invalido/35 stroke-invalido" stroke-width="2"></path>
-    <path d={`M0,150L${campana(68)}L400,150Z`} class="fill-valido/35 stroke-valido" stroke-width="2"></path>
-    <path data-raya d="M200 0V160" class="stroke-tinta" stroke-width="3"></path>
-  </svg>
-  <div class="mt-2 flex justify-between gap-4 letra-nota"><p class="font-semibold text-invalido">Otras personas</p><p class="font-semibold text-valido">Titular</p></div>
-  <label for="umbral" class="mt-4 block font-semibold">Similitud mínima exigida: <span data-valor>50</span>&nbsp;%</label>
-  <input id="umbral" type="range" min="15" max="85" value="50" class="mt-2 h-8 w-full accent-marca" />
-  <div role="status"><dl class="mt-3 grid grid-cols-2 gap-3">
-    <div class="rounded-2xl bg-relleno p-4"><dt class="letra-nota leading-snug text-suave">Acepta a otra persona (FAR)</dt><dd data-far class="mt-1 letra-cifra"></dd></div>
-    <div class="rounded-2xl bg-relleno p-4"><dt class="letra-nota leading-snug text-suave">Rechaza al titular (FRR)</dt><dd data-frr class="mt-1 letra-cifra"></dd></div>
-  </dl>
-  <p data-conclusion class="mt-3 min-h-[3em] font-medium"></p></div>
+  <div data-lado>
+    <svg viewBox="0 0 400 160" aria-hidden="true" class="mt-4 w-full rounded-2xl bg-relleno">
+      <path d={`M0,150L${campana(34)}L400,150Z`} class="fill-invalido/35 stroke-invalido" stroke-width="2"></path>
+      <path d={`M0,150L${campana(68)}L400,150Z`} class="fill-valido/35 stroke-valido" stroke-width="2"></path>
+      <path data-raya d="M200 0V160" class="stroke-tinta" stroke-width="3"></path>
+    </svg>
+    <div class="mt-2 flex justify-between gap-4 letra-nota"><p class="font-semibold text-invalido">Otras personas</p><p class="font-semibold text-valido">Titular</p></div>
+  </div>
+  <div data-lado>
+    <label for="umbral" class="mt-4 block font-semibold">Similitud mínima exigida: <span data-valor>50</span>&nbsp;%</label>
+    <input id="umbral" type="range" min="15" max="85" value="50" class="mt-2 h-8 w-full accent-marca" />
+    <div role="status"><dl class="mt-3 grid grid-cols-2 gap-3">
+      <div class="rounded-2xl bg-relleno p-4"><dt class="letra-nota leading-snug text-suave">Acepta a otra persona (FAR)</dt><dd data-far class="mt-1 letra-cifra"></dd></div>
+      <div class="rounded-2xl bg-relleno p-4"><dt class="letra-nota leading-snug text-suave">Rechaza al titular (FRR)</dt><dd data-frr class="mt-1 letra-cifra"></dd></div>
+    </dl>
+    <p data-conclusion class="mt-3 min-h-[3em] font-medium"></p></div>
+  </div>
   <ComoSeLee>
     La curva roja representa los intentos de otras personas y la verde, los del titular. Cuanto más a la derecha, más se
     parece la lectura a la registrada. La línea vertical es la similitud que exige el lector: la parte roja que queda a su
@@ -31,28 +35,28 @@ const campana = (centro: number) =>
 </umbral-biometrico>
 
 <script>
-  class UmbralBiometrico extends HTMLElement {
-    connectedCallback() {
-      const campo = this.querySelector("input")!;
-      const debajo = (x: number, centro: number) => 1 / (1 + Math.exp(-(x - centro) / 7));
-      const porcentaje = (n: number) => `${(n * 100).toLocaleString("es-ES", { maximumFractionDigits: n < 0.1 ? 1 : 0 })} %`;
-      const pinta = () => {
-        const x = Number(campo.value);
-        this.querySelector("[data-raya]")!.setAttribute("d", `M${x * 4} 0V160`);
-        this.querySelector("[data-valor]")!.textContent = campo.value;
-        const [ajenos, suyos] = [1 - debajo(x, 34), debajo(x, 68)];
-        this.querySelector("[data-conclusion]")!.textContent =
-          ajenos > suyos * 3
-            ? "Es cómodo para el titular, pero acepta a demasiadas personas. Solo sirve donde un acceso indebido tenga poca importancia."
-            : suyos > ajenos * 3
-              ? "Casi nadie entra por error, a cambio de que el titular tenga que repetir la lectura. Es lo habitual en accesos críticos."
-              : "Los dos errores son parecidos. Este punto se llama EER y se usa para comparar lectores.";
-        this.querySelector("[data-far]")!.textContent = porcentaje(1 - debajo(x, 34));
-        this.querySelector("[data-frr]")!.textContent = porcentaje(debajo(x, 68));
-      };
-      campo.addEventListener("input", pinta);
-      pinta();
+    class UmbralBiometrico extends HTMLElement {
+      connectedCallback() {
+        const campo = this.querySelector("input")!;
+        const debajo = (x: number, centro: number) => 1 / (1 + Math.exp(-(x - centro) / 7));
+        const porcentaje = (n: number) => `${(n * 100).toLocaleString("es-ES", { maximumFractionDigits: n < 0.1 ? 1 : 0 })} %`;
+        const pinta = () => {
+          const x = Number(campo.value);
+          this.querySelector("[data-raya]")!.setAttribute("d", `M${x * 4} 0V160`);
+          this.querySelector("[data-valor]")!.textContent = campo.value;
+          const [ajenos, suyos] = [1 - debajo(x, 34), debajo(x, 68)];
+          this.querySelector("[data-conclusion]")!.textContent =
+            ajenos > suyos * 3
+              ? "Es cómodo para el titular, pero acepta a demasiadas personas. Solo sirve donde un acceso indebido tenga poca importancia."
+              : suyos > ajenos * 3
+                ? "Casi nadie entra por error, a cambio de que el titular tenga que repetir la lectura. Es lo habitual en accesos críticos."
+                : "Los dos errores son parecidos. El punto en el que se igualan se llama EER y se usa para comparar lectores.";
+          this.querySelector("[data-far]")!.textContent = porcentaje(1 - debajo(x, 34));
+          this.querySelector("[data-frr]")!.textContent = porcentaje(debajo(x, 68));
+        };
+        campo.addEventListener("input", pinta);
+        pinta();
+      }
     }
-  }
-  customElements.define("umbral-biometrico", UmbralBiometrico);
-</script>
+    customElements.define("umbral-biometrico", UmbralBiometrico);
+  </script>

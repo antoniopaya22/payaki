@@ -11,10 +11,18 @@ import Aviso from "../../components/Aviso.astro";
 import CurvaViva from "../../components/CurvaViva.astro";
 import Duplicacion from "../../components/Duplicacion.astro";
 import Pregunta from "../../components/Pregunta.astro";
+import SumaPuntos from "../../components/SumaPuntos.astro";
 
-Las curvas elípticas se suelen representar como una línea continua, pero en criptografía se trabaja
-con restos y la curva se convierte en un conjunto de puntos aislados. Sobre esos puntos se define una
-operación, la suma, que permite pasar de uno a otro.
+Una curva elíptica es el conjunto de puntos que cumplen una ecuación como *y² = x³ + ax + b*. Sobre esos
+puntos se define una operación, la suma, que permite pasar de uno a otro. Con la curva dibujada como una
+línea continua se ve cómo funciona:
+
+<SumaPuntos />
+
+En criptografía se trabaja con restos y la curva se convierte en un conjunto de puntos aislados. Ya no hay
+una recta que dibujar, pero se aplican las mismas fórmulas. La pendiente es *λ = (y₂ − y₁) / (x₂ − x₁)* o,
+al sumar un punto consigo mismo, *λ = (3x² + a) / 2y*. Con ella se obtiene el resultado:
+*x₃ = λ² − x₁ − x₂*, *y₃ = λ · (x₁ − x₃) − y₁*. Dividir equivale a multiplicar por el inverso.
 
 Se parte de un punto público *G* y se suma consigo mismo un número determinado de veces. En la figura,
 cada suma es un salto:

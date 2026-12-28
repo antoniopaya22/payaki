@@ -25,8 +25,8 @@ evita manejar números desmesurados.
 <Escalones pasos={[
   ["Elegir dos primos", "`p` y `q`, muy grandes, aleatorios y secretos."],
   ["Multiplicarlos", "`n = p · q`. Este número se publica."],
-  ["Elegir el exponente público", "`e`, casi siempre 65537. No puede compartir factores con `(p − 1) · (q − 1)`. La clave pública es la pareja `n` y `e`."],
-  ["Calcular el exponente privado", "`d` es el número que invierte el efecto de `e`. Para calcularlo se necesitan `p` y `q`."],
+  ["Elegir el exponente público", "`e`, casi siempre 65537. No puede compartir factores con `φ(n) = (p − 1) · (q − 1)`. La clave pública es la pareja `n` y `e`."],
+  ["Calcular el exponente privado", "`d` es el inverso de `e` módulo `φ(n)`: el número que hace que `e · d` deje resto 1 al dividirlo entre `φ(n)`. Para calcularlo se necesitan `p` y `q`."],
 ]} />
 
 Para cifrar se eleva el mensaje a *e* y se toma el resto de dividir entre *n*. Para descifrar se

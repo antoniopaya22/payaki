@@ -42,7 +42,7 @@ const formas = [
 </busca-pin>
 
 <script>
-  import { tiempo } from "../practica/figuras";
+  import { miles, tiempo } from "../practica/figuras";
 
   const VUELTAS = 600_000;
   const texto = new TextEncoder();
@@ -105,7 +105,7 @@ const formas = [
       const lleva = () => performance.now() - empieza;
       const pinta = (n: number) => {
         this.uno("barra").setAttribute("value", String(n));
-        this.uno("lleva").textContent = n.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions);
+        this.uno("lleva").textContent = miles(n);
       };
       const di = (que: string) => (this.uno("dice").textContent = que);
       di("Probando…");
@@ -119,8 +119,8 @@ const formas = [
           const ms = Math.round(lleva());
           return di(
             forma === "huella"
-              ? `El PIN es ${pines[cual]}. Ha costado ${ms.toLocaleString("es-ES")} ms. No hay que repetir el cálculo con otro usuario: la misma lista de 10 000 huellas sirve para todos.`
-              : `El PIN es ${pines[cual]}. Ha costado ${ms.toLocaleString("es-ES")} ms. La sal impide reutilizar el cálculo con otro usuario, pero no protege un secreto con tan pocas posibilidades.`,
+              ? `El PIN es ${pines[cual]}. Ha costado ${miles(ms)} ms. No hay que repetir el cálculo con otro usuario: la misma lista de 10 000 huellas sirve para todos.`
+              : `El PIN es ${pines[cual]}. Ha costado ${miles(ms)} ms. La sal impide reutilizar el cálculo con otro usuario, pero no protege un secreto con tan pocas posibilidades.`,
           );
         }
         if (forma === "lenta" && lleva() > 3000) {

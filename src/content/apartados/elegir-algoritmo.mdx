@@ -22,6 +22,10 @@ analizados durante años por la comunidad científica, y bibliotecas que los imp
 | Acordar claves | X25519 con ML-KEM, X25519, P-256 | Transportar la clave con RSA |
 | Guardar contraseñas | Argon2id, scrypt, PBKDF2 | Una función resumen sin sal ni coste |
 
+Transportar la clave con RSA consiste en cifrarla con la clave pública del destinatario. En una conexión
+se desaconseja porque no ofrece secreto hacia adelante: quien robe después la clave privada podrá leer
+todo lo que se haya grabado.
+
 La elección depende también del entorno y de cuánto tiempo deba durar la protección:
 
 <ElegirAlgoritmo />
@@ -47,9 +51,9 @@ La elección depende también del entorno y de cuánto tiempo deba durar la prot
 En un documento, 3 KB adicionales son irrelevantes. En una conexión que transmite varios certificados
 y varias firmas, el aumento es apreciable.
 
-El NIST retiró DSA en 2023 para generar firmas nuevas. En su propuesta de transición, RSA y las curvas
-elípticas quedan desaconsejados después de 2030 y excluidos después de 2035. Conviene tenerlo en
-cuenta en los sistemas de larga duración, como una CA raíz.
+El NIST retiró DSA en 2023 para generar firmas nuevas. En su calendario de transición, publicado en
+octubre de 2026, RSA y las curvas elípticas quedan desaconsejados después de 2030 y excluidos después de
+2035. Conviene tenerlo en cuenta en los sistemas de larga duración, como una CA raíz.
 
 <Aviso titulo="HMAC no es una firma digital">
   HMAC detecta modificaciones y es muy rápido, pero se calcula con una clave compartida. Entre las

@@ -20,7 +20,8 @@ En un mismo equipo puede haber además varios almacenes:
 
 - La mayoría de las aplicaciones utilizan el del sistema.
 - Chrome utiliza uno propio, al que añade las raíces instaladas por el usuario o la empresa.
-- Firefox mantiene el suyo.
+- Firefox mantiene el suyo y, en Windows, macOS y Android, le añade las raíces instaladas en el sistema por
+  el usuario o la empresa.
 - Java utiliza el archivo `cacerts`.
 - Un contenedor solo tiene las raíces incluidas en su imagen, que en ocasiones son ninguna.
 
@@ -63,9 +64,10 @@ contener el certificado de la web y, a continuación, el de la intermedia.
 
 ## No desactivar la comprobación
 
-Algunos tutoriales recomiendan `verify=False` para resolver un error de certificado. El error
-desaparece porque el programa deja de comprobar con quién se comunica y queda expuesto a un ataque de
-intermediario. La solución correcta es añadir la raíz al almacén de la aplicación.
+Algunos tutoriales recomiendan `verify=False`, una opción de la biblioteca `requests` de Python, para
+resolver un error de certificado. El error desaparece porque el programa deja de comprobar con quién se
+comunica y queda expuesto a un ataque de intermediario. La solución correcta es añadir la raíz al
+almacén de la aplicación.
 
 <Pregunta
   texto="Una aplicación muestra un error de certificado con una web que funciona en el navegador. ¿Cuál es el primer paso?"

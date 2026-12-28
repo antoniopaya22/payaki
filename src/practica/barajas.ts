@@ -210,7 +210,7 @@ export const barajas: Baraja[] = [
     pregunta: "¿Cuál es la causa?",
     opciones: ["Falta la intermedia", "El nombre no coincide", "La raíz no es conocida", "Ha caducado", "Uso equivocado"],
     fichas: [
-      ["La web funciona en tu navegador, pero una aplicación muestra `unable to get local issuer certificate`.", "Falta la intermedia", "Es posible que el navegador la tuviera guardada o la haya descargado. El servidor debe enviarla."],
+      ["El servidor envía un solo certificado. La web funciona en tu navegador, pero una aplicación muestra `unable to get local issuer certificate`.", "Falta la intermedia", "Es posible que el navegador la tuviera guardada o la haya descargado. El servidor debe enviarla."],
       ["El certificado es para `tienda.example` y accedes a `api.tienda.example`.", "El nombre no coincide", "Hay que incluir ese nombre en el certificado."],
       ["Los portátiles nuevos rechazan la web interna de la empresa y los antiguos no.", "La raíz no es conocida", "En los nuevos no se ha instalado la CA de la empresa en el almacén de confianza."],
       ["Ayer funcionaba. Hoy fallan a la vez todos los clientes, sin que se haya hecho ningún cambio.", "Ha caducado", "Se produce sin que haya ningún cambio. Se evita automatizando la renovación."],

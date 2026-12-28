@@ -39,8 +39,9 @@ mTLS resulta útil cuando los clientes son conocidos y su número es limitado: s
 proveedores que acceden a una API o equipos que se conectan por VPN. Elimina las contraseñas
 compartidas y permite retirar el acceso de forma individual.
 
-No es adecuado para una web abierta al público, porque no es viable distribuir certificados a personas
-desconocidas.
+No suele ser adecuado para una web abierta al público, porque no es viable distribuir certificados a
+personas desconocidas. La excepción son los servicios cuyos usuarios ya tienen uno, como las sedes
+electrónicas de la Administración, que admiten el DNI electrónico.
 
 También exige una gestión continua. Hay que emitir, renovar y revocar los certificados. Sin un
 procedimiento definido, seguirán activos los de personas que ya no pertenecen a la organización.
@@ -66,20 +67,33 @@ acceso directo.
 
 ## Practícalo en tu equipo
 
-Utiliza los archivos del laboratorio. En una terminal, inicia el servidor:
+Crea dos CA, una para servidores y otra para clientes, y un certificado de cada una:
+
+```bash
+for ca in servidores clientes; do
+  openssl req -x509 -newkey rsa:2048 -noenc -keyout ca-$ca.key -out ca-$ca.pem -subj "/CN=CA de $ca"
+done
+openssl req -newkey rsa:2048 -noenc -keyout servidor.key -subj "/CN=localhost" -out servidor.csr
+openssl x509 -req -in servidor.csr -CA ca-servidores.pem -CAkey ca-servidores.key -out servidor.pem
+openssl req -newkey rsa:2048 -noenc -keyout cliente.key -subj "/CN=pedidos" -out cliente.csr
+openssl x509 -req -in cliente.csr -CA ca-clientes.pem -CAkey ca-clientes.key -out cliente.pem
+```
+
+Inicia el servidor:
 
 ```bash
 openssl s_server -accept 8443 -cert servidor.pem -key servidor.key -CAfile ca-clientes.pem -Verify 1 -verify_return_error
 ```
 
-En otra, conecta el cliente:
+En otra terminal, conecta el cliente:
 
 ```bash
-openssl s_client -connect localhost:8443 -CAfile ca.pem -cert cliente.pem -key cliente.key
+openssl s_client -connect localhost:8443 -CAfile ca-servidores.pem -cert cliente.pem -key cliente.key
 ```
 
 La opción `-Verify`, con mayúscula, exige el certificado del cliente. Con minúscula lo solicita, pero
-permite continuar si no se presenta.
+permite continuar si no se presenta. Repite la conexión sin `-cert` ni `-key`: el cliente da por buena la
+verificación, y es el servidor quien registra `peer did not return a certificate`.
 
 <Pregunta
   texto="El cliente muestra «Verify return code: 0 (ok)». ¿Significa que el servidor ha aceptado su certificado?"

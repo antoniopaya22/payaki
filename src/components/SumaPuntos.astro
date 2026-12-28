@@ -1,0 +1,143 @@
+---
+// Sumar dos puntos de una curva: la recta, el tercer corte y su simétrico. Se pueden arrastrar.
+import { altura, CURVA } from "../practica/figuras";
+import Casilla from "./Casilla.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+
+// De la parte alta de la derecha a la punta de la izquierda, y de ahí a la parte baja
+const PUNTA = -2.19582;
+const borde = 4.4;
+const recorrido = Array.from({ length: 121 }, (_, i) => {
+  const t = (i - 60) / 60;
+  const x = PUNTA + t * t * (borde - PUNTA);
+  return [x, -Math.sign(t) * altura(x)];
+});
+const trazo = recorrido.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(3)} ${(-y / 2).toFixed(3)}`).join("");
+---
+
+<suma-puntos data-ancha class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Suma dos puntos de la curva</p>
+  <div class="mt-4 grid gap-x-8 gap-y-5 in-data-clase:grid-cols-[1.35fr_1fr] in-data-clase:items-center">
+    <!-- La vertical va a la mitad de escala, para que la curva quepa. Las rectas siguen siendo rectas. -->
+    <svg viewBox="-3 -2.6 7.2 5.2" aria-hidden="true" class="w-full rounded-2xl bg-relleno select-none">
+      <path d="M-3 0H4.2" class="stroke-tinta/25" stroke-width="0.02"></path>
+      <path d={trazo} fill="none" class="stroke-marca" stroke-width="0.07"></path>
+      <path data-recta fill="none" class="stroke-tinta" stroke-width="0.035"></path>
+      <path data-salto fill="none" class="stroke-tinta" stroke-width="0.035" stroke-dasharray="0.09 0.09"></path>
+      <circle data-corte r="0.1" class="fill-tarjeta stroke-tinta" stroke-width="0.04"></circle>
+      {["p", "q", "suma"].map((id) => (
+        <g data-punto={id} class={id === "suma" ? "" : "cursor-grab touch-none"}>
+          <circle r="0.42" fill="transparent"></circle>
+          <circle r={id === "suma" ? "0.17" : "0.14"} class={id === "suma" ? "fill-lima stroke-botella" : "fill-tinta"} stroke-width="0.05"></circle>
+          <text data-letra class="fill-tinta font-titulo font-bold" font-size="0.3" text-anchor="middle"></text>
+        </g>
+      ))}
+    </svg>
+    <div>
+      <div class="grid gap-x-6 gap-y-2 sm:grid-cols-2 in-data-clase:grid-cols-1!">
+        {[["p", "P", 27], ["q", "Q", 15.5]].map(([id, nombre, valor]) => (
+          <div data-mando={id} class="transition-opacity has-disabled:opacity-45">
+            <label for={`punto-${id}`} class="font-semibold">Punto {nombre}</label>
+            <input id={`punto-${id}`} type="range" min="0" max="100" step="0.5" value={valor} class="mt-1 h-8 w-full accent-marca" />
+          </div>
+        ))}
+      </div>
+      <div class="mt-3"><Casilla name="duplica-punto">Sumar <em>P</em> consigo mismo</Casilla></div>
+      <div role="status" class="mt-4 min-h-[11em] sm:min-h-[7.5em]">
+        <ol class="grid gap-1.5">
+          {["recta", "corta", "refleja"].map((id, i) => <li class="flex gap-3"><strong class="font-titulo font-bold text-marca" aria-hidden="true">{i + 1}</strong><span data-dice={id}></span></li>)}
+        </ol>
+      </div>
+    </div>
+  </div>
+  <ComoSeLee>
+    La curva es y² = x³ − 3x + {CURVA.b}. Mueve los puntos con los controles o arrástralos sobre el dibujo. El círculo hueco es el tercer
+    corte de la recta con la curva, y el de color lima, el resultado de la suma.
+  </ComoSeLee>
+</suma-puntos>
+
+<script>
+  import { altura, sumaPuntos, type Punto } from "../practica/figuras";
+
+  const PUNTA = -2.19582;
+  const HASTA = 2.6;
+  /** De la posición del control, de 0 a 100, al punto de la curva, y al revés */
+  const enCurva = (valor: number): Punto => {
+    const t = (valor - 50) / 50;
+    const x = PUNTA + t * t * (HASTA - PUNTA);
+    return [x, -Math.sign(t) * altura(x)];
+  };
+  const enControl = (x: number, y: number) => 50 - 50 * Math.sign(y) * Math.sqrt(Math.min(1, Math.max(0, (x - PUNTA) / (HASTA - PUNTA))));
+  const n = (x: number) => x.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace("-", "−");
+  const escribe = ([x, y]: Punto) => `(${n(x)}; ${n(y)})`;
+
+  class SumaPuntosPki extends HTMLElement {
+    dibujo = this.querySelector("svg")!;
+    uno = <T extends Element>(cual: string) => this.querySelector<T>(cual)!;
+    mando = (id: string) => this.uno<HTMLInputElement>(`#punto-${id}`);
+    get doble() {
+      return this.uno<HTMLInputElement>("[name=duplica-punto]").checked;
+    }
+
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      for (const id of ["p", "q"]) {
+        const punto = this.uno<SVGGElement>(`[data-punto=${id}]`);
+        punto.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          punto.setPointerCapture(e.pointerId);
+        });
+        punto.addEventListener("pointermove", (e) => {
+          if (!punto.hasPointerCapture(e.pointerId)) return;
+          const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(this.dibujo.getScreenCTM()!.inverse());
+          this.mando(id).value = String(enControl(x, -y));
+          this.pinta();
+        });
+      }
+      this.pinta();
+    }
+
+    pinta() {
+      const { doble } = this;
+      this.mando("q").disabled = doble;
+      const P = enCurva(Number(this.mando("p").value));
+      const Q = doble ? P : enCurva(Number(this.mando("q").value));
+      for (const [id, punto] of [["p", P], ["q", Q]] as const) this.mando(id).setAttribute("aria-valuetext", escribe(punto));
+      const pon = (id: string, punto: Punto | undefined, letra: string) => {
+        const grupo = this.uno<SVGGElement>(`[data-punto=${id}]`);
+        grupo.style.display = punto ? "" : "none";
+        if (!punto) return;
+        const [x, y] = [punto[0], -punto[1] / 2];
+        for (const circulo of grupo.querySelectorAll("circle")) {
+          circulo.setAttribute("cx", String(x));
+          circulo.setAttribute("cy", String(y));
+        }
+        const rotulo = grupo.querySelector("text")!;
+        rotulo.textContent = letra;
+        rotulo.setAttribute("x", String(Math.min(x, 3.7)));
+        rotulo.setAttribute("y", String(y + (y > 0 ? 0.52 : -0.28)));
+      };
+      const resultado = sumaPuntos(P, Q);
+      pon("p", P, "P");
+      pon("q", doble ? undefined : Q, "Q");
+      const visible = resultado && Math.abs(resultado.corte[1]) < 4.9 ? resultado : undefined;
+      pon("suma", visible?.suma, doble ? "2P" : "P + Q");
+      const corte = this.uno<SVGCircleElement>("[data-corte]");
+      corte.style.display = visible ? "" : "none";
+      this.uno("[data-salto]").setAttribute("d", visible ? `M${visible.corte[0]} ${-visible.corte[1] / 2}V${visible.corte[1] / 2}` : "");
+      if (visible) {
+        corte.setAttribute("cx", String(visible.corte[0]));
+        corte.setAttribute("cy", String(-visible.corte[1] / 2));
+      }
+      const en = (x: number) => -(P[1] + resultado!.pendiente * (x - P[0])) / 2;
+      this.uno("[data-recta]").setAttribute("d", resultado ? `M-3 ${en(-3)}L4.2 ${en(4.2)}` : `M${P[0]} -2.6V2.6`);
+
+      const di = (id: string, texto: string) => (this.uno(`[data-dice=${id}]`).textContent = texto);
+      di("recta", `${doble ? "La recta tangente en P" : "La recta que pasa por P y Q"} ${resultado ? `tiene pendiente ${n(resultado.pendiente)}.` : "es vertical."}`);
+      di("corta", !resultado ? "No vuelve a cortar la curva." : `Corta la curva en un tercer punto, ${escribe(resultado.corte)}${visible ? "" : ", que queda fuera del dibujo"}.`);
+      di("refleja", !resultado ? "El resultado es el punto en el infinito, que en esta suma equivale al cero." : `Su simétrico respecto al eje es ${doble ? "2P" : "P\u00a0+\u00a0Q"}: ${escribe(resultado.suma)}.`);
+    }
+  }
+  customElements.define("suma-puntos", SumaPuntosPki);
+</script>

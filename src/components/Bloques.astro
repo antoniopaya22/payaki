@@ -1,0 +1,125 @@
+---
+// Una cadena de bloques pequeña, con huellas reales. Detecta las modificaciones, pero no las afirmaciones falsas.
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const textos = ["Contrato 118: 3 de marzo", "Clave de Lucía: 7A:E1", "Clave de Bruno: 90:4F"];
+---
+
+<cadena-bloques data-ancha data-textos={JSON.stringify(textos)} class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Las huellas se calculan en tu navegador, así que esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Modifica un registro y comprueba si la cadena lo detecta</p>
+  <ol class="mt-4 grid gap-2 @2xl:grid-cols-2">
+    {[...textos, ""].map((texto, i) => (
+      <li data-bloque={i} data-va="si" hidden={i === textos.length} class="group/va rounded-2xl bg-relleno p-4 data-[va=no]:bg-invalido-fondo">
+        <div class="flex items-center justify-between gap-3">
+          <label for={`bloque-${i}`} class="font-semibold">Bloque {i + 1}</label>
+          <span class="contents"><SiNo class="size-6" /></span>
+        </div>
+        <input id={`bloque-${i}`} type="text" value={texto} maxlength="60" autocomplete="off" spellcheck="false" class="mt-2 h-12 w-full rounded-xl bg-tarjeta px-3.5" />
+        <dl class="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 letra-codigo">
+          <dt class="font-texto text-suave">Bloque anterior</dt>
+          <dd data-anterior class="text-right"></dd>
+          <dt class="font-texto text-suave">Su huella</dt>
+          <dd data-huella class="text-right font-semibold"></dd>
+        </dl>
+      </li>
+    ))}
+  </ol>
+  <div class="mt-4 flex flex-wrap gap-2.5">
+    <button type="button" data-rehace class="boton boton-2 bg-relleno! hover:bg-claro! disabled:opacity-45">Recalcular las huellas</button>
+    <button type="button" data-miente class="boton boton-2 bg-relleno! hover:bg-claro! disabled:opacity-45">Registrar una afirmación falsa</button>
+    <button type="button" data-vuelve class="boton boton-2 bg-relleno! hover:bg-claro! disabled:opacity-45">Restaurar la cadena</button>
+  </div>
+  <p data-final data-va="si" role="status" class="mt-4 min-h-[9.5em] rounded-2xl bg-valido-fondo px-5 py-4 data-[va=no]:bg-invalido-fondo sm:min-h-[6em]"><strong class="block letra-figura"></strong> <span></span></p>
+  <ComoSeLee>
+    Cada bloque guarda la huella del anterior, y de cada una se muestran los primeros caracteres. Un bloque aparece en rojo si
+    la huella que tiene apuntada no coincide con la del bloque anterior. Los demás participantes conservan su propia copia.
+  </ComoSeLee>
+</cadena-bloques>
+
+<script>
+  const FALSA = "Clave de Lucía: D3:88";
+  const huella = async (texto: string) =>
+    [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+  class CadenaBloques extends HTMLElement {
+    originales = JSON.parse(this.dataset.textos!) as string[];
+    bloques = [...this.querySelectorAll<HTMLElement>("[data-bloque]")];
+    /** La huella del bloque anterior que cada uno tiene apuntada */
+    apuntadas: string[] = [];
+    /** Las huellas que conservan los demás participantes */
+    ajenas: string[] = [];
+    mentira = false;
+    turno = 0;
+    uno = <T extends HTMLElement>(cual: string) => this.querySelector<T>(`[data-${cual}]`)!;
+
+    connectedCallback() {
+      this.addEventListener("input", () => void this.pinta());
+      this.uno("rehace").addEventListener("click", () => void this.rehace());
+      this.uno("miente").addEventListener("click", () => {
+        this.mentira = true;
+        void this.rehace(true);
+      });
+      this.uno("vuelve").addEventListener("click", () => {
+        this.mentira = false;
+        this.originales.forEach((texto, i) => (this.campo(i).value = texto));
+        void this.rehace(true);
+      });
+      this.originales.forEach((texto, i) => (this.campo(i).value = texto));
+      void this.rehace(true);
+    }
+
+    campo = (i: number) => this.bloques[i].querySelector("input")!;
+
+    get cuantos() {
+      return this.originales.length + (this.mentira ? 1 : 0);
+    }
+
+    /** Cada bloque apunta la huella del anterior. Con `todos`, es la cadena que aceptan los demás. */
+    async rehace(todos = false) {
+      if (this.mentira && !this.campo(this.originales.length).value) this.campo(this.originales.length).value = FALSA;
+      if (!this.mentira) this.campo(this.originales.length).value = "";
+      const huellas: string[] = [];
+      this.apuntadas = [];
+      for (let i = 0; i < this.cuantos; i++) {
+        this.apuntadas.push(huellas[i - 1] ?? "0".repeat(64));
+        huellas.push(await huella(this.apuntadas[i] + this.campo(i).value));
+      }
+      if (todos) this.ajenas = huellas;
+      await this.pinta();
+    }
+
+    async pinta() {
+      const turno = ++this.turno;
+      const huellas = await Promise.all(this.apuntadas.map((anterior, i) => huella(anterior + this.campo(i).value)));
+      if (turno !== this.turno) return;
+      const rotos: number[] = [];
+      this.bloques.forEach((bloque, i) => {
+        bloque.hidden = i >= this.cuantos;
+        if (bloque.hidden) return;
+        const encaja = !i || this.apuntadas[i] === huellas[i - 1];
+        if (!encaja) rotos.push(i + 1);
+        bloque.dataset.va = encaja ? "si" : "no";
+        bloque.querySelector("[data-anterior]")!.textContent = i ? `${this.apuntadas[i].slice(0, 12)}…` : "ninguno";
+        bloque.querySelector("[data-huella]")!.textContent = `${huellas[i].slice(0, 12)}…`;
+      });
+      const igual = huellas.every((h, i) => h === this.ajenas[i]);
+      const [va, titulo, texto] = rotos.length
+        ? ["no", "Modificación detectada", `El bloque ${rotos[0]} tiene apuntada otra huella para el bloque ${rotos[0] - 1}. Para ocultarlo, habría que recalcular todos los bloques posteriores.`]
+        : !igual
+          ? ["no", "Copia rechazada", `La cadena vuelve a ser coherente, pero su última huella ya no es la que conservan los demás participantes, que empieza por ${this.ajenas.at(-1)!.slice(0, 6)}.`]
+          : this.mentira
+            ? ["si", "Cadena correcta, con una afirmación falsa", "La clave D3:88 es de Mallory, que la ha registrado a nombre de Lucía. Todas las huellas coinciden y los participantes la aceptan: comprueban que nadie altera el registro, no que sea cierto."]
+            : ["si", "Cadena correcta", "Todas las huellas coinciden con las que conservan los demás participantes."];
+      const final = this.uno("final");
+      final.dataset.va = va;
+      final.querySelector("strong")!.textContent = titulo;
+      final.querySelector("span")!.textContent = texto;
+      this.uno<HTMLButtonElement>("rehace").disabled = !rotos.length;
+      this.uno<HTMLButtonElement>("miente").disabled = this.mentira || va === "no";
+      this.uno<HTMLButtonElement>("vuelve").disabled = igual && !this.mentira;
+    }
+  }
+  customElements.define("cadena-bloques", CadenaBloques);
+</script>

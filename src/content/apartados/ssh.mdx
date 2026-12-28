@@ -64,18 +64,19 @@ que impiden saber a quién corresponde cada acceso.
 
 <Aviso titulo="Certificados de SSH">
   SSH admite certificados con un formato propio, distinto de X.509. Una CA firma las claves de los
-  usuarios y ya no hace falta distribuirlas a cada servidor. Además, caducan, lo que permite conceder
-  accesos de unas horas.
+  usuarios y ya no hace falta distribuirlas a cada servidor. Además, se les puede
+  fijar una caducidad con la opción `-V`, lo que permite conceder accesos de unas horas.
 </Aviso>
 
 La clave privada debe protegerse con contraseña. El agente de SSH la mantiene disponible durante la
-sesión para no tener que escribirla en cada conexión. No conviene reenviar el agente a servidores que
-no sean de confianza, porque su administrador podría utilizar las claves mientras dure la conexión.
+sesión para no tener que escribirla en cada conexión. Con `ssh -A` se reenvía el agente: desde el servidor
+al que te conectas puedes entrar en otro con tus claves, sin copiarlas. No conviene hacerlo en servidores
+que no sean de confianza, porque su administrador podría utilizarlas mientras dure la conexión.
 
 ## Túneles
 
 SSH permite transportar otras conexiones por el mismo canal. Hay tres opciones, y se distinguen por el
-equipo en el que se abre el puerto:
+equipo en el que se abre el puerto y por si el destino es fijo o lo elige cada conexión:
 
 <Tuneles />
 

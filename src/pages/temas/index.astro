@@ -58,7 +58,7 @@ const temas = await recorrido();
 </Base>
 
 <script>
-  import { estadoDe, fallos, siguiente, type Parada } from "../../practica/avance";
+  import { estadoDe, pendientes, siguiente, type Parada } from "../../practica/avance";
 
   const temas = [...document.querySelectorAll<HTMLDetailsElement>("[data-temas] > details")];
   const enlaces = [...document.querySelectorAll<HTMLAnchorElement>("[data-temas] a[data-id]")];
@@ -96,9 +96,9 @@ const temas = await recorrido();
       plan.push(p);
       if (plan.length === 2) break;
     }
-    const flojas = Object.values(fallos()).flat().length;
+    const { hoy: flojas } = pendientes();
     const frases = plan.map(({ tipo, titulo }) => `${verbos[tipo]} «${titulo}»`);
-    if (flojas && frases.length < 2) frases.push(flojas === 1 ? "repasar la ficha pendiente" : `repasar las ${flojas} fichas pendientes`);
+    if (flojas && frases.length < 2) frases.push(flojas === 1 ? "repasar la ficha que toca hoy" : `repasar las ${flojas} fichas que tocan hoy`);
     document.querySelector("[data-plan]")!.textContent = `Puedes ${frases.join(" y ")}.`;
     const venga = document.querySelector<HTMLAnchorElement>("[data-venga]")!;
     venga.href = toca.destino;

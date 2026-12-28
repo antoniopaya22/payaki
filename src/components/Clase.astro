@@ -52,11 +52,31 @@ const boton = "boton boton-2 bg-relleno! hover:bg-claro!";
       justify-content: center;
       min-height: 100%;
       max-width: none;
-      padding: 1.25rem 2rem;
+      padding: 0.75rem 2rem;
     }
     & .prosa,
     & [data-en-clase] {
       margin: 0;
+    }
+    & .figura.bg-tarjeta:not(.overflow-hidden) {
+      padding-block: 1.1rem;
+    }
+    /* Las figuras largas llevan dos partes, `data-lado`, que al proyectar se ponen una junto a la otra. */
+    & main > div:has([data-en-clase]:is([data-dos], [data-ancha], casos-protocolo)) {
+      grid-template-columns: minmax(0, 78rem);
+    }
+    & [data-dos] {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 1rem 2rem;
+
+      & > :not([data-lado]) {
+        grid-column: 1 / -1;
+      }
+      & > [data-lado] > :first-child {
+        margin-top: 0;
+      }
     }
     /* De los mensajes se encarga la barra, y quién habla no se pierde de vista. */
     & [data-mandos] {
@@ -64,7 +84,7 @@ const boton = "boton boton-2 bg-relleno! hover:bg-claro!";
     }
     & [data-quienes] {
       position: sticky;
-      top: -1.25rem;
+      top: -0.75rem;
       z-index: 1;
       padding-block: 0.5rem;
       background: var(--tarjeta);
@@ -103,8 +123,9 @@ const boton = "boton boton-2 bg-relleno! hover:bg-claro!";
       addEventListener("keydown", (e) => this.tecla(e));
       addEventListener("resize", () => this.dentro && this.ajusta());
       const pedida = new URLSearchParams(location.search).get("clase");
-      // Con las letras cargadas, que si no se mide mal.
-      if (pedida !== null) void document.fonts.ready.then(() => this.ve(pedida === "fin" ? this.laminas.length - 1 : Number(pedida) || 0));
+      // Con las letras y las figuras cargadas, que si no se mide mal.
+      const piezas = this.laminas.map(({ localName }) => localName.includes("-") && customElements.whenDefined(localName));
+      if (pedida !== null) void Promise.all([document.fonts.ready, ...piezas]).then(() => this.ve(pedida === "fin" ? this.laminas.length - 1 : Number(pedida) || 0));
     }
 
     get dentro() {

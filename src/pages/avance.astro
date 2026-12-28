@@ -50,8 +50,8 @@ const paradas = temas.flatMap(({ paradas }) => paradas);
 
     <div class="mt-3 grid items-start gap-3 lg:grid-cols-2">
       <section data-si-empezado aria-labelledby="pendiente" class="h-full rounded-3xl bg-tarjeta p-6 sm:p-8">
-        <h2 id="pendiente" class="letra-tarjeta" data-pendientes>No tienes fichas pendientes</h2>
-        <p class="mt-2 text-suave">Las fichas que fallas quedan pendientes hasta que las aciertas a la primera.</p>
+        <h2 id="pendiente" class="letra-tarjeta" data-pendientes>No hay fichas para hoy</h2>
+        <p data-cuando class="mt-2 text-suave">Las fichas que falles volverán al día siguiente y, si las aciertas, cada vez más espaciadas.</p>
         <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
           <a data-repasa hidden class="boton boton-figura" href={ruta("repaso/")}>Repasar</a>
           <a class="enlace relative dedo" href={ruta("simulacro/")}>Hacer un simulacro</a>
@@ -77,7 +77,7 @@ const paradas = temas.flatMap(({ paradas }) => paradas);
 </Base>
 
 <script>
-  import { estadoDe, fallos, siguiente, type Parada } from "../practica/avance";
+  import { cuando, estadoDe, pendientes, siguiente, type Parada } from "../practica/avance";
   import { copia, olvida, recupera } from "../practica/guardado";
 
   const uno = <T extends HTMLElement>(cual: string) => document.querySelector<T>(cual)!;
@@ -99,9 +99,10 @@ const paradas = temas.flatMap(({ paradas }) => paradas);
       uno("[data-siguiente-titulo]").textContent = toca.titulo;
       uno<HTMLAnchorElement>("[data-siguiente-enlace]").href = toca.destino;
     }
-    const pendientes = Object.values(fallos()).flat().length;
-    uno("[data-pendientes]").textContent = !pendientes ? "No tienes fichas pendientes" : pendientes === 1 ? "Tienes una ficha por repasar" : `Tienes ${pendientes} fichas por repasar`;
-    uno("[data-repasa]").hidden = !pendientes;
+    const { hoy, guardadas, proxima } = pendientes();
+    uno("[data-pendientes]").textContent = !hoy ? "No hay fichas para hoy" : hoy === 1 ? "Hoy toca repasar una ficha" : `Hoy toca repasar ${hoy} fichas`;
+    if (guardadas && !hoy) uno("[data-cuando]").textContent = `Tienes ${guardadas === 1 ? "una guardada" : `${guardadas} guardadas`}. El próximo repaso será ${cuando(proxima!)}.`;
+    uno("[data-repasa]").hidden = !hoy;
   }
 
   uno("[data-descarga]").addEventListener("click", () => {

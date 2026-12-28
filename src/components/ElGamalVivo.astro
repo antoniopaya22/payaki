@@ -1,0 +1,92 @@
+---
+// Dos pagos cifrados con ElGamal, con las cuentas a la vista. Se ve qué pasa al repetir el exponente y al multiplicar el cifrado.
+import Casilla from "./Casilla.astro";
+import ComoSeLee from "./ComoSeLee.astro";
+---
+
+<elgamal-vivo class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Dos pagos cifrados con la clave pública del banco</p>
+  <div class="mt-4 grid gap-3 sm:grid-cols-2">
+    {[["primero", "Primer pago", 40], ["segundo", "Segundo pago", 75]].map(([id, nombre, valor]) => (
+      <div data-pago={id} class="group rounded-2xl bg-relleno p-4 sm:p-5">
+        <label for={`gamal-${id}`} class="font-semibold">{nombre}: <span data-importe></span></label>
+        <input id={`gamal-${id}`} type="range" min="1" max="200" value={valor} class="mt-1 h-8 w-full accent-marca" />
+        <dl class="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
+          <dt>Exponente aleatorio</dt>
+          <dd data-exponente class="font-mono font-semibold"></dd>
+          <dt>Texto cifrado</dt>
+          <dd class="flex gap-1.5 font-mono font-semibold">
+            <span data-efimero class="rounded-lg bg-tarjeta px-2 transition-colors data-repetido:bg-lima data-repetido:text-botella"></span>
+            <span data-oculto class="rounded-lg bg-tarjeta px-2 transition-colors data-alterado:bg-invalido-fondo data-alterado:text-invalido"></span>
+          </dd>
+          <dt class="font-semibold">El banco descifra</dt>
+          <dd data-obtiene class="font-semibold"></dd>
+        </dl>
+      </div>
+    ))}
+  </div>
+  <div class="mt-3 flex flex-wrap gap-2">
+    <Casilla name="gamal-repite">Se repite el exponente</Casilla>
+    <Casilla name="gamal-dobla">El atacante duplica el segundo valor</Casilla>
+  </div>
+  <div data-final role="status" class="mt-4 grid min-h-[13em] content-start gap-2 rounded-2xl bg-bloque p-4 text-white sm:min-h-[8.5em] sm:p-5">
+    <p><strong class="font-semibold">Leer.</strong> <span data-lee></span></p>
+    <p><strong class="font-semibold">Modificar.</strong> <span data-modifica></span></p>
+  </div>
+  <ComoSeLee>
+    El texto cifrado son dos números. El primero depende solo del exponente aleatorio; el segundo es el importe multiplicado
+    por el secreto. Todas las operaciones se hacen módulo 467, un primo muy pequeño para que se puedan seguir. El atacante ve
+    los textos cifrados y, además, conoce el importe del primer pago.
+  </ComoSeLee>
+</elgamal-vivo>
+
+<script>
+  import { abreGamal, cifraGamal, deduceGamal, GAMAL, potencia, type Cifrado } from "../practica/figuras";
+
+  // La clave del banco y los exponentes de cada pago. En la práctica serían números de cientos de cifras.
+  const PRIVADA = 127;
+  const PUBLICA = potencia(GAMAL.g, PRIVADA, GAMAL.p);
+  const EXPONENTES = [88, 311];
+  const euros = (n: number) => `${n} €`;
+
+  class ElGamalVivo extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const puesta = (name: string) => this.querySelector<HTMLInputElement>(`[name=gamal-${name}]`)!.checked;
+      const [repite, dobla] = [puesta("repite"), puesta("dobla")];
+      const pagos = [...this.querySelectorAll<HTMLElement>("[data-pago]")];
+      const importes = pagos.map((pago) => Number(pago.querySelector("input")!.value));
+      const cifrados = importes.map((importe, i) => cifraGamal(importe, PUBLICA, EXPONENTES[repite ? 0 : i]));
+      const [primero, segundo] = cifrados;
+      const recibidos: Cifrado[] = [primero, dobla ? [segundo[0], (segundo[1] * 2) % GAMAL.p] : segundo];
+
+      pagos.forEach((pago, i) => {
+        const pon = (cual: string, texto: string | number) => {
+          const sitio = pago.querySelector<HTMLElement>(`[data-${cual}]`)!;
+          sitio.textContent = String(texto);
+          return sitio;
+        };
+        pon("importe", euros(importes[i]));
+        pago.querySelector("input")!.setAttribute("aria-valuetext", euros(importes[i]));
+        pon("exponente", EXPONENTES[repite ? 0 : i]);
+        pon("efimero", recibidos[i][0]).toggleAttribute("data-repetido", repite);
+        pon("oculto", recibidos[i][1]).toggleAttribute("data-alterado", dobla && i === 1);
+        pon("obtiene", euros(abreGamal(recibidos[i], PRIVADA)));
+      });
+
+      const deducido = deduceGamal(importes[0], primero, segundo);
+      this.querySelector("[data-lee]")!.textContent = repite
+        ? `El primer número es igual en los dos pagos, así que el secreto también lo es. Al dividir ${segundo[1]} entre ${primero[1]}, módulo 467, y multiplicar por ${importes[0]}, el atacante obtiene ${euros(deducido)}: el segundo pago.`
+        : `Si prueba la misma cuenta que con un exponente repetido, el atacante obtiene ${euros(deducido)}. ${deducido === importes[1] ? "Coincide por casualidad, y no tiene forma de saberlo." : "No es el segundo pago, porque cada uno se ha cifrado con un secreto distinto."}`;
+      this.querySelector("[data-modifica]")!.textContent = dobla
+        ? `El banco recibe una orden de ${euros(abreGamal(recibidos[1], PRIVADA))} en lugar de ${euros(importes[1])}, y no se produce ningún error. El atacante no ha necesitado conocer el importe.`
+        : "Nada indica al banco si el texto cifrado es el original. Duplica el segundo valor para comprobarlo.";
+    }
+  }
+  customElements.define("elgamal-vivo", ElGamalVivo);
+</script>

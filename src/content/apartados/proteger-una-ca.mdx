@@ -7,15 +7,15 @@ tema: incidentes
 practicas: [amenaza-o-control, roban-la-clave-de-una-ca, audita-una-ca]
 ---
 
+import Auditoria from "../../components/Auditoria.astro";
 import Aviso from "../../components/Aviso.astro";
 import DefiendeCa from "../../components/DefiendeCa.astro";
 import Jerarquia from "../../components/Jerarquia.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
 En 2011, un atacante accedió a los sistemas de DigiNotar, una CA neerlandesa, y emitió cientos de
-certificados fraudulentos. Uno de ellos era válido para todos los dominios de Google y se utilizó para
-espiar a usuarios en Irán. Los navegadores retiraron la confianza a DigiNotar y la empresa quebró en
-pocas semanas.
+certificados fraudulentos. Uno de ellos, para `*.google.com`, se utilizó para espiar a usuarios en Irán.
+Los navegadores retiraron la confianza a DigiNotar y la empresa quebró en pocas semanas.
 
 Quien controla una CA puede acreditar cualquier identidad y los demás la aceptarán. El alcance del daño
 depende de la clave comprometida:
@@ -33,8 +33,13 @@ obtuvo nueve certificados de Comodo con las credenciales de un colaborador que a
 de registro.
 
 El robo de la clave es más grave, porque el atacante puede emitir certificados sin que la CA lo sepa.
-En la emisión fraudulenta, los certificados salen de la propia CA y quedan registrados, de modo que se
-pueden identificar y revocar.
+En la emisión fraudulenta, los certificados salen de la propia CA y quedan registrados. Si los registros
+se conservan íntegros, se pueden identificar y revocar. En DigiNotar el atacante los alteró, y nunca se
+supo con certeza cuántos certificados había emitido.
+
+Una auditoría distingue los dos casos contrastando los certificados que circulan con los registros:
+
+<Auditoria />
 
 ## Medidas de protección
 
@@ -51,8 +56,7 @@ limitaciones de las demás. Elige un ataque y busca qué medidas lo detienen:
 
 <DefiendeCa />
 
-También es necesario comprobar que se aplican. Una auditoría contrasta las solicitudes con las
-aprobaciones, los certificados emitidos y los instalados, e investiga cualquier discrepancia.
+También es necesario comprobar que se aplican, con auditorías periódicas como la del ejemplo anterior.
 
 <Aviso titulo="Amenaza, vulnerabilidad y control">
   La **amenaza** es la causa potencial de un daño. La **vulnerabilidad** es la debilidad que permite
@@ -75,6 +79,6 @@ comunica y cómo se distribuye la nueva raíz.
   correcta={0}
 >
   La clave sí, porque no se puede extraer. Sin embargo, mientras conserve el acceso, el atacante puede
-  solicitar firmas. Al expulsarlo termina el riesgo: se revisa qué se ha firmado en ese periodo y se
-  revoca lo que no corresponda. Si hubiera copiado la clave, no sería posible.
+  solicitar firmas. Una vez expulsado no puede firmar nada más: se revisa qué se ha firmado en ese
+  periodo y se revoca lo que no corresponda. Si hubiera copiado la clave, expulsarlo no serviría.
 </Pregunta>

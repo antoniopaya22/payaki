@@ -20,7 +20,9 @@ una pulsera. Con ella se solicita en la taquilla un tique para cada atracción, 
 se comprueba el tique.
 
 La entrada y la taquilla forman el **KDC**, un servidor que conoce a todos los usuarios y servicios y
-comparte una clave con cada uno. La pulsera es el **TGT** y el tique es el **ticket de servicio**.
+comparte una clave con cada uno. La parte de la entrada se llama **AS** y entrega la pulsera, que es el
+**TGT**. La taquilla es el **TGS** y entrega los tiques, que son los **tickets de servicio**. El KDC
+protege los TGT con una clave que solo tiene él, la de una cuenta llamada `krbtgt`.
 
 <Protocolo
   titulo="Del inicio de sesión al servicio de archivos"
@@ -39,9 +41,6 @@ comparte una clave con cada uno. La pulsera es el **TGT** y el tique es el **tic
 />
 
 Para acceder a otro servicio se repite el proceso desde el paso 3, sin volver a utilizar la contraseña.
-
-El **TGS** no es un ticket, sino la parte del KDC que los emite. La parte que entrega el TGT se
-denomina **AS**.
 
 ## Quién puede abrir cada ticket
 

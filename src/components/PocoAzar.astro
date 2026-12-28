@@ -1,0 +1,104 @@
+---
+// Dos claves que parecen iguales de buenas. Una sale de un generador con pocas semillas y se encuentra probándolas todas.
+import ComoSeLee from "./ComoSeLee.astro";
+---
+
+<poco-azar class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Las claves se generan en tu navegador, así que esta figura necesita JavaScript.</p></noscript>
+  <fieldset>
+    <legend class="letra-figura">Una de estas claves procede del generador defectuoso. ¿Cuál?</legend>
+    <div class="mt-4 grid gap-2.5 sm:grid-cols-2">
+      {["A", "B"].map((letra, i) => (
+        <label data-clave={i} class="cursor-pointer rounded-2xl bg-relleno p-4 hover:bg-claro has-checked:bg-tinta has-checked:text-papel has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marca">
+          <input type="radio" name="clave-floja" value={i} class="sr-only" />
+          <span class="font-semibold">Clave {letra}</span>
+          <span data-hex aria-hidden="true" class="mt-1.5 block min-h-[6.6em] letra-codigo [overflow-wrap:anywhere] sm:min-h-[5em]"></span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+    <button type="button" data-prueba class="boton boton-figura">Probar las 32 768 claves</button>
+    <button type="button" data-otras hidden class="boton boton-2 bg-relleno! hover:bg-claro!">Generar otras dos</button>
+    <p data-lleva class="letra-cifra" aria-hidden="true"></p>
+  </div>
+  <progress data-barra max="32768" value="0" class="barra mt-4 h-3" aria-label="Claves probadas"></progress>
+  <div role="status" class="mt-4 min-h-[9em] sm:min-h-[6em]">
+    <p data-dice>Elige una y, después, haz lo mismo que haría un atacante: calcular las 32 768 claves que puede producir ese generador y compararlas con estas dos.</p>
+    <p data-otra-clave class="mt-2"></p>
+  </div>
+  <ComoSeLee>
+    Las dos son claves públicas de 256 bits. Para que el cálculo sea rápido, aquí la pública es la huella SHA-256 de la
+    privada; con claves reales la operación es otra, pero el ataque es el mismo. La búsqueda se hace en tu equipo y el
+    tiempo es real.
+  </ComoSeLee>
+</poco-azar>
+
+<script>
+  import { anosProbando, miles } from "../practica/figuras";
+
+  const SEMILLAS = 32_768;
+  const TANDA = 512;
+  const elevado = (n: number) => String(n).replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)]);
+  const huella = async (datos: Uint8Array<ArrayBuffer>) => new Uint8Array(await crypto.subtle.digest("SHA-256", datos));
+  const hex = (datos: Uint8Array) => [...datos].map((b) => b.toString(16).padStart(2, "0")).join("");
+  /** La clave pública que produce el generador defectuoso con una de sus semillas */
+  const floja = async (semilla: number) => huella(await huella(new Uint8Array([0x70, semilla >> 8, semilla & 255])));
+
+  class PocoAzar extends HTMLElement {
+    turno = 0;
+    claves: string[] = [];
+    uno = <T extends HTMLElement>(cual: string) => this.querySelector<T>(`[data-${cual}]`)!;
+
+    connectedCallback() {
+      this.uno("prueba").addEventListener("click", () => void this.busca());
+      this.uno("otras").addEventListener("click", () => void this.genera(true));
+      void this.genera();
+    }
+
+    async genera(conFoco = false) {
+      const turno = ++this.turno;
+      const [semilla] = crypto.getRandomValues(new Uint16Array(1));
+      const claves = [hex(await floja(semilla % SEMILLAS)), hex(await huella(crypto.getRandomValues(new Uint8Array(32))))];
+      if (turno !== this.turno) return;
+      this.claves = semilla & 0x8000 ? claves : claves.reverse();
+      this.querySelectorAll("[data-hex]").forEach((sitio, i) => (sitio.textContent = this.claves[i]));
+      for (const boton of this.querySelectorAll("input")) Object.assign(boton, { checked: false, disabled: false });
+      this.uno("barra").setAttribute("value", "0");
+      this.uno("lleva").textContent = "";
+      this.uno("prueba").hidden = false;
+      this.uno("otras").hidden = true;
+      this.uno("dice").textContent = "Elige una y, después, haz lo mismo que haría un atacante: calcular las 32 768 claves que puede producir ese generador y compararlas con estas dos.";
+      this.uno("otra-clave").textContent = "";
+      if (conFoco) this.querySelector("input")!.focus({ preventScroll: true });
+    }
+
+    async busca() {
+      const turno = ++this.turno;
+      const empieza = performance.now();
+      const elegida = this.querySelector<HTMLInputElement>("input:checked")?.value;
+      for (const boton of this.querySelectorAll("input")) boton.disabled = true;
+      this.uno("prueba").hidden = true;
+      this.uno("dice").textContent = "Probando…";
+      // Aunque se encuentre antes, se prueban todas: así se mide cuánto cuesta el ataque completo.
+      let cual = -1;
+      let donde = 0;
+      for (let i = 0; i < SEMILLAS; i += TANDA) {
+        const suyas = await Promise.all(Array.from({ length: TANDA }, async (_, k) => hex(await floja(i + k))));
+        if (turno !== this.turno) return;
+        suyas.forEach((clave, k) => {
+          if (this.claves.includes(clave)) [cual, donde] = [this.claves.indexOf(clave), i + k + 1];
+        });
+        this.uno("barra").setAttribute("value", String(i + TANDA));
+        this.uno("lleva").textContent = miles(i + TANDA);
+        await new Promise((r) => setTimeout(r));
+      }
+      const segundos = (performance.now() - empieza) / 1000;
+      const acierto = elegida === undefined ? "" : Number(elegida) === cual ? "Has acertado, aunque a simple vista no había forma de saberlo. " : "No era la que habías elegido, y a simple vista no había forma de saberlo. ";
+      this.uno("dice").textContent = `Era la ${"AB"[cual]}: coincide con la número ${miles(donde)}. ${acierto}Probarlas todas ha llevado ${segundos.toLocaleString("es-ES", { maximumFractionDigits: 1 })} segundos.`;
+      this.uno("otra-clave").textContent = `La ${"BA"[cual]} se generó con 256 bits de aleatoriedad. A este ritmo, encontrarla llevaría unos 10${elevado(anosProbando(256, SEMILLAS / segundos))} años.`;
+      this.uno("otras").hidden = false;
+    }
+  }
+  customElements.define("poco-azar", PocoAzar);
+</script>

@@ -83,7 +83,8 @@ solicitud» comprobarás las consecuencias de no hacerlo.
 
 <Aviso titulo="La clave privada no se entrega a la CA">
   Para emitir un certificado no se necesita la clave privada del titular. Si alguien la solicita, o se
-  ofrece a generarla, podrá suplantarlo. La única clave privada que custodia una CA es la suya.
+  ofrece a generarla, podrá suplantarlo. En los certificados de web, la única clave
+  privada que custodia una CA es la suya.
 </Aviso>
 
 ## Tipos de validación
@@ -113,7 +114,7 @@ La solicitud contiene la clave pública, pero no la privada. Este es el archivo 
   opciones={["Sí, porque la firma de la CA sigue siendo válida", "Sí, hasta que el certificado caduque", "No, porque falta la clave privada"]}
   correcta={2}
 >
-  No. En cada conexión, el navegador exige una firma realizada con la clave privada correspondiente al
+  No. En cada conexión nueva, el navegador exige una firma realizada con la clave privada correspondiente al
   certificado, y esa clave no se ha copiado. El certificado indica a quién pertenece la clave; la
   firma demuestra que quien responde la posee en ese momento.
 </Pregunta>
