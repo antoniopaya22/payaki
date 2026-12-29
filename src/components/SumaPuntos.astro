@@ -15,10 +15,10 @@ const recorrido = Array.from({ length: 121 }, (_, i) => {
 const trazo = recorrido.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(3)} ${(-y / 2).toFixed(3)}`).join("");
 ---
 
-<suma-puntos data-ancha class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+<suma-puntos class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
   <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
   <p class="letra-figura">Suma dos puntos de la curva</p>
-  <div class="mt-4 grid gap-x-8 gap-y-5 in-data-clase:grid-cols-[1.35fr_1fr] in-data-clase:items-center">
+  <div class="mt-4 grid gap-x-8 gap-y-5">
     <!-- La vertical va a la mitad de escala, para que la curva quepa. Las rectas siguen siendo rectas. -->
     <svg viewBox="-3 -2.6 7.2 5.2" aria-hidden="true" class="w-full rounded-2xl bg-relleno select-none">
       <path d="M-3 0H4.2" class="stroke-tinta/25" stroke-width="0.02"></path>
@@ -35,7 +35,7 @@ const trazo = recorrido.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(3)} ${(-
       ))}
     </svg>
     <div>
-      <div class="grid gap-x-6 gap-y-2 sm:grid-cols-2 in-data-clase:grid-cols-1!">
+      <div class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
         {[["p", "P", 27], ["q", "Q", 15.5]].map(([id, nombre, valor]) => (
           <div data-mando={id} class="transition-opacity has-disabled:opacity-45">
             <label for={`punto-${id}`} class="font-semibold">Punto {nombre}</label>

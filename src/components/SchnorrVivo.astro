@@ -14,7 +14,7 @@ const mandos = [["x", "Clave privada", 7], ["k", "Número secreto de esta firma"
 const pasos = [["P", "Clave pública", "P = x · G"], ["R", "Compromiso", "R = k · G"], ["e", "Resumen", "e = H(R, P, mensaje)"], ["s", "Respuesta", "s = k + e · x"]];
 ---
 
-<schnorr-vivo data-ancha data-puntos={JSON.stringify(multiplos)} class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+<schnorr-vivo data-puntos={JSON.stringify(multiplos)} class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
   <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
   <div class="grid gap-x-7 gap-y-5 @2xl:grid-cols-[1fr_15rem]">
     <div>

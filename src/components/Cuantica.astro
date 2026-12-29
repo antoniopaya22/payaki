@@ -14,13 +14,13 @@ const ficha =
   "pildora";
 ---
 
-<div data-ancha class="figura group/cu rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+<div class="figura group/cu rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
   <fieldset class="flex flex-wrap gap-2">
     <legend class="mb-3 letra-figura">Capacidad del atacante</legend>
     <label class={ficha}><input type="radio" name="atacante" value="hoy" checked class="sr-only" />Ordenadores actuales</label>
     <label class={ficha}><input type="radio" name="atacante" value="cuantico" class="sr-only" />Ordenador cuántico a gran escala</label>
   </fieldset>
-  <ul class="mt-4 grid gap-2 in-data-clase:grid-cols-2">
+  <ul class="mt-4 grid gap-2">
     {
       algoritmos.map(([nombre, uso, despues, nota]) => (
         <li class="grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-2xl bg-relleno px-4 py-3">

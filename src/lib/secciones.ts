@@ -11,7 +11,7 @@ export const secciones: Seccion[] = [
   { texto: "Inicio", destino: ruta() },
   { texto: "Temas", destino: ruta("temas/"), incluye: ["tema/", "practicar/"].map(ruta) },
   { texto: "Retos", destino: ruta("retos/") },
-  { texto: "Herramientas", destino: ruta("herramientas/"), incluye: ["glosario/", "simulacro/", "lector/", "clase/", "practicar/terminal/", "practicar/python/", "practicar/certificado/"].map(ruta) },
+  { texto: "Herramientas", destino: ruta("herramientas/"), incluye: ["glosario/", "simulacro/", "lector/", "practicar/terminal/", "practicar/python/", "practicar/certificado/"].map(ruta) },
 ];
 
 /** Cuánto de la dirección coincide con la sección. El inicio no cuenta, que es el principio de todas. */

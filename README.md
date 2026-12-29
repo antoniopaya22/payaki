@@ -45,9 +45,6 @@ están en `src/practica/efectos.ts`), y `Clasifica.astro`, un mapa que se comple
 aparece en un texto un término del glosario, se enlaza con su definición. Para que se reconozca uno nuevo,
 añádele `busca` en `src/data/glosario.ts`.
 
-En el modo clase, cada figura debe caber entera en la pantalla. Si es larga, ponle `data-ancha`, o `data-dos` y
-divide su contenido en dos `data-lado`, que al proyectar se colocan uno junto al otro.
-
 Cada práctica debe estar en un solo apartado y después de la que genera los archivos que necesita. Las
 pruebas lo comprueban.
 
@@ -129,12 +126,6 @@ OpenSSL y explica el resultado: `campos()` describe cada campo, `avisos()` seña
   aparecer y quedan guardadas para el repaso.
 - `cuentas.ts` genera ejercicios con números pequeños y explica cada solución con sus valores. Las pruebas
   resuelven 300 casos de cada tipo.
-
-## El modo clase
-
-`src/components/Clase.astro` muestra un apartado figura a figura, a pantalla completa, para proyectarlo. No
-requiere preparación: utiliza la cabecera, las figuras (`.figura`) y las tablas del apartado, y ajusta la letra al
-mayor tamaño posible en cada una. Se abre con el botón del apartado, desde `/clase/` o con `?clase=0` en la dirección.
 
 ## Sin conexión
 

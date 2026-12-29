@@ -15,44 +15,39 @@ const mandos = [
 ];
 ---
 
-<exposicion-pki data-dos class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+<exposicion-pki class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
   <p class="letra-figura">Cuánto tiempo sirve un certificado robado</p>
-  <div data-lado>
-    <div class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3 in-data-clase:grid-cols-1!">
-      {
-        mandos.map(({ id, nombre, inicial }) => (
-          <div class="flex flex-col justify-between">
-            <label for={`exposicion-${id}`} class="leading-snug"><span class="block text-suave">{nombre}</span><strong data-valor={id} class="font-semibold" /></label>
-            <input id={`exposicion-${id}`} data-mando={id} type="range" min="0" max="6" value={inicial} class="mt-1 h-8 w-full accent-marca" />
+  <div class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+    {
+      mandos.map(({ id, nombre, inicial }) => (
+        <div class="flex flex-col justify-between">
+          <label for={`exposicion-${id}`} class="leading-snug"><span class="block text-suave">{nombre}</span><strong data-valor={id} class="font-semibold" /></label>
+          <input id={`exposicion-${id}`} data-mando={id} type="range" min="0" max="6" value={inicial} class="mt-1 h-8 w-full accent-marca" />
+        </div>
+      ))
+    }
+  </div>
+  <div class="mt-3"><Casilla name="bloqueada">El atacante impide descargar la lista</Casilla></div>
+  <ul class="mt-5 grid gap-5">
+    {
+      equipos.map(([id, nombre]) => (
+        <li data-equipo={id}>
+          <p class="flex flex-wrap items-baseline justify-between gap-x-4"><span class="font-semibold">{nombre}</span><strong data-total class="font-semibold tabular-nums" /></p>
+          <div aria-hidden="true" class="mt-1.5 flex h-9 overflow-hidden rounded-xl bg-relleno">
+            <span data-antes class="shrink-0 bg-invalido transition-[width] duration-200" />
+            <span data-despues class="tramo shrink-0 transition-[width] duration-200" />
           </div>
-        ))
-      }
-    </div>
-    <div class="mt-3"><Casilla name="bloqueada">El atacante impide descargar la lista</Casilla></div>
-  </div>
-  <div data-lado>
-
-    <ul class="mt-5 grid gap-5">
-      {
-        equipos.map(([id, nombre]) => (
-          <li data-equipo={id}>
-            <p class="flex flex-wrap items-baseline justify-between gap-x-4"><span class="font-semibold">{nombre}</span><strong data-total class="font-semibold tabular-nums" /></p>
-            <div aria-hidden="true" class="mt-1.5 flex h-9 overflow-hidden rounded-xl bg-relleno">
-              <span data-antes class="shrink-0 bg-invalido transition-[width] duration-200" />
-              <span data-despues class="tramo shrink-0 transition-[width] duration-200" />
-            </div>
-            <p data-porque class="mt-1.5 leading-snug text-suave" />
-          </li>
-        ))
-      }
-    </ul>
-    <div aria-hidden="true" class="mt-3 flex justify-between letra-nota text-suave"><span>Robo de la clave</span><span>14 días</span></div>
-    <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 letra-nota">
-      <span class="flex items-center gap-2"><span class="size-4 rounded bg-invalido" aria-hidden="true" />Todavía no se ha revocado</span>
-      <span class="flex items-center gap-2"><span class="tramo size-4 rounded" aria-hidden="true" />Revocado, pero este equipo lo acepta</span>
-    </p>
-    <p data-conclusion role="status" class="mt-4 min-h-[3em] font-medium"></p>
-  </div>
+          <p data-porque class="mt-1.5 leading-snug text-suave" />
+        </li>
+      ))
+    }
+  </ul>
+  <div aria-hidden="true" class="mt-3 flex justify-between letra-nota text-suave"><span>Robo de la clave</span><span>14 días</span></div>
+  <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 letra-nota">
+    <span class="flex items-center gap-2"><span class="size-4 rounded bg-invalido" aria-hidden="true" />Todavía no se ha revocado</span>
+    <span class="flex items-center gap-2"><span class="tramo size-4 rounded" aria-hidden="true" />Revocado, pero este equipo lo acepta</span>
+  </p>
+  <p data-conclusion role="status" class="mt-4 min-h-[3em] font-medium"></p>
   <ComoSeLee>
     Cada barra empieza en el momento del robo y termina cuando ese equipo deja de aceptar el certificado, en el peor de los
     casos. Las que superan los 14 días llegan hasta el borde; el plazo completo figura a la derecha.

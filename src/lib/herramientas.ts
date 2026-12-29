@@ -5,6 +5,5 @@ export const herramientas = [
   { titulo: "Python", texto: "Un editor con la biblioteca cryptography. El programa se ejecuta en tu navegador.", destino: "practicar/python/", boton: "Abrir el editor", clase: "bg-tarjeta", suave: "text-suave" },
   { titulo: "Lector de certificados", texto: "Pega un certificado y consulta el significado de cada campo y los puntos que conviene revisar. No sale de tu navegador.", destino: "lector/", boton: "Leer un certificado", clase: "bg-claro lg:col-span-2", suave: "" },
   { titulo: "¿Es válido este certificado?", texto: "Un caso distinto cada vez. Examínalo, decide si lo aceptas e indica qué falla.", destino: "practicar/certificado/", boton: "Ver un caso", clase: "bg-tarjeta", suave: "text-suave" },
-  { titulo: "Glosario", texto: "CRL, OCSP, SAN, HSM… Las siglas y los términos de PKI, explicados en una o dos frases.", destino: "glosario/", boton: "Buscar un término", clase: "bg-tarjeta", suave: "text-suave" },
-  { titulo: "Modo clase", texto: "Las figuras de cada apartado a pantalla completa, una a una, para proyectarlas.", destino: "clase/", boton: "Elegir un apartado", clase: "bg-tarjeta", suave: "text-suave" },
+  { titulo: "Glosario", texto: "CRL, OCSP, SAN, HSM… Las siglas y los términos de PKI, explicados en una o dos frases.", destino: "glosario/", boton: "Buscar un término", clase: "bg-tarjeta sm:col-span-2", suave: "text-suave" },
 ];

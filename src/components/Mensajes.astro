@@ -51,7 +51,7 @@ const nombreEn = (de: number, a: number) => {
 ---
 
 <protocolo-pki data-caso hidden={hidden || undefined} class="mt-4 block">
-  <div data-quienes aria-hidden="true" class="grid gap-2 text-center font-semibold" style={`grid-template-columns: repeat(${n}, minmax(0, 1fr))`}>
+  <div aria-hidden="true" class="grid gap-2 text-center font-semibold" style={`grid-template-columns: repeat(${n}, minmax(0, 1fr))`}>
     {quienes.map((quien, i) => <p class:list={["mx-auto w-full max-w-44 rounded-xl px-1 py-2 leading-tight max-sm:text-[0.9375rem] sm:px-2", i === atacante ? "bg-invalido-fondo text-invalido" : "bg-bloque text-white"]}>{quien.replace(".", ".\u200b")}</p>)}
   </div>
 
@@ -105,7 +105,7 @@ const nombreEn = (de: number, a: number) => {
     <p data-cuenta role="status" class="ml-auto letra-nota text-suave tabular-nums">1 de {mensajes.length}</p>
   </div>
 
-  <div class="mt-6 in-data-clase:mt-1">
+  <div class="mt-6">
     <p class="font-semibold">Qué tiene cada parte en este momento</p>
     <div class="mt-2.5 grid gap-2.5 sm:grid-cols-(--partes)" style={`--partes: repeat(${n}, minmax(0, 1fr))`}>
       {

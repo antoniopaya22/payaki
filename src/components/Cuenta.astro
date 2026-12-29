@@ -9,10 +9,10 @@ interface Props {
 const { id } = Astro.props;
 ---
 
-<cuenta-pki data-cuenta={id} data-ancha class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-8">
+<cuenta-pki data-cuenta={id} class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-8">
   <noscript><p>Los casos se crean en tu navegador, así que este ejercicio necesita JavaScript.</p></noscript>
   <p data-planteamiento class="letra-figura"></p>
-  <ol data-apartados class="mt-6 grid gap-6 in-data-clase:grid-cols-2"></ol>
+  <ol data-apartados class="mt-6 grid gap-6"></ol>
   <div data-fin hidden class="mt-7 rounded-2xl bg-claro p-5">
     <p data-moraleja></p>
   </div>

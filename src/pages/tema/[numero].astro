@@ -75,19 +75,12 @@ const minutos = paradas.reduce((suma, { tipo, minutos }) => suma + (tipo === "Le
     </div>
 
     <aside aria-label="El tema" class="max-xl:hidden">
-      <div class="sticky top-14 grid gap-3">
-        <section aria-label="Avance" class="rounded-3xl bg-tarjeta p-6">
-          <p data-lleva class="font-semibold">{paradas.length} actividades</p>
-          <progress data-barra max={paradas.length} value="0" aria-label={`Hecho del tema ${numero}`} class="barra mt-2.5 h-3"></progress>
-          <a data-seguir class="boton mt-5 w-full" href={paradas[0].destino}>Empezar</a>
-          <p class="mt-4 leading-snug text-suave">{apartados.length} apartados, unos {minutos} minutos de lectura.</p>
-        </section>
-        <section aria-labelledby="proyectar" class="rounded-3xl bg-tarjeta p-6">
-          <h2 id="proyectar" class="letra-figura">Para proyectar</h2>
-          <p class="mt-1.5 mb-3 leading-snug text-suave">Las figuras del tema, a pantalla completa y una a una.</p>
-          <a class="enlace" href={`${apartados[0].apartado.destino}?clase=0`}>Abrir el modo clase</a>
-        </section>
-      </div>
+      <section aria-label="Avance" class="sticky top-14 rounded-3xl bg-tarjeta p-6">
+        <p data-lleva class="font-semibold">{paradas.length} actividades</p>
+        <progress data-barra max={paradas.length} value="0" aria-label={`Hecho del tema ${numero}`} class="barra mt-2.5 h-3"></progress>
+        <a data-seguir class="boton mt-5 w-full" href={paradas[0].destino}>Empezar</a>
+        <p class="mt-4 leading-snug text-suave">{apartados.length} apartados, unos {minutos} minutos de lectura.</p>
+      </section>
     </aside>
   </div>
 </Base>

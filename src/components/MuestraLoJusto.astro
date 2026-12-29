@@ -13,35 +13,31 @@ const datos = [
 ];
 ---
 
-<muestra-lo-justo data-dos class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+<muestra-lo-justo class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
   <noscript><p class="mb-3">Las huellas se calculan en tu navegador, así que esta figura necesita JavaScript.</p></noscript>
   <p class="letra-figura">Un hospital pide a Lucía que acredite su titulación</p>
-  <div data-lado>
-    <fieldset class="mt-3">
-      <legend class="mb-2 font-semibold">Datos que muestra Lucía</legend>
-      <div class="flex flex-wrap gap-2">{datos.map(([id, nombre]) => <Casilla name="muestra" value={id} checked={id === "titulo"}>{nombre}</Casilla>)}</div>
-    </fieldset>
-    <div class="mt-5 rounded-2xl bg-bloque p-4 text-white sm:p-5">
-      <p class="letra-figura">Lo que recibe el hospital</p>
-      <dl class="mt-3 grid gap-1.5">
-        {datos.map(([id, nombre, valor]) => (
-          <div data-dato={id} data-valor={valor} class="group grid gap-x-4 rounded-xl bg-bloque-2/50 px-3.5 py-2.5 data-visto:bg-lima data-visto:text-botella @md:grid-cols-[11rem_1fr]">
-            <dt class="font-semibold"><span class="group-data-visto:hidden">Dato oculto</span><span class="hidden group-data-visto:inline">{nombre}</span></dt>
-            <dd class="min-w-0 truncate group-not-data-visto:font-mono group-not-data-visto:text-sm group-not-data-visto:leading-6 group-not-data-visto:text-white/75"></dd>
-          </div>
-        ))}
-      </dl>
-      <p class="mt-3 letra-nota text-white/75">Firma de la universidad sobre las cinco huellas</p>
-      <p data-firma class="truncate font-mono text-sm text-lima"></p>
-    </div>
+  <fieldset class="mt-3">
+    <legend class="mb-2 font-semibold">Datos que muestra Lucía</legend>
+    <div class="flex flex-wrap gap-2">{datos.map(([id, nombre]) => <Casilla name="muestra" value={id} checked={id === "titulo"}>{nombre}</Casilla>)}</div>
+  </fieldset>
+  <div class="mt-5 rounded-2xl bg-bloque p-4 text-white sm:p-5">
+    <p class="letra-figura">Lo que recibe el hospital</p>
+    <dl class="mt-3 grid gap-1.5">
+      {datos.map(([id, nombre, valor]) => (
+        <div data-dato={id} data-valor={valor} class="group grid gap-x-4 rounded-xl bg-bloque-2/50 px-3.5 py-2.5 data-visto:bg-lima data-visto:text-botella @md:grid-cols-[11rem_1fr]">
+          <dt class="font-semibold"><span class="group-data-visto:hidden">Dato oculto</span><span class="hidden group-data-visto:inline">{nombre}</span></dt>
+          <dd class="min-w-0 truncate group-not-data-visto:font-mono group-not-data-visto:text-sm group-not-data-visto:leading-6 group-not-data-visto:text-white/75"></dd>
+        </div>
+      ))}
+    </dl>
+    <p class="mt-3 letra-nota text-white/75">Firma de la universidad sobre las cinco huellas</p>
+    <p data-firma class="truncate font-mono text-sm text-lima"></p>
   </div>
-  <div data-lado>
-    <div data-final data-va="si" role="status" class="group/va mt-4 flex min-h-[7em] gap-3.5 rounded-2xl bg-valido-fondo px-4 py-4 data-[va=no]:bg-invalido-fondo sm:min-h-[5.5em]">
-      <span class="contents"><SiNo class="size-8" /></span>
-      <p><strong class="block letra-figura"></strong> <span></span></p>
-    </div>
-    <div class="mt-3"><Casilla name="falsea">Lucía cambia el título por «Grado en Medicina»</Casilla></div>
+  <div data-final data-va="si" role="status" class="group/va mt-4 flex min-h-[7em] gap-3.5 rounded-2xl bg-valido-fondo px-4 py-4 data-[va=no]:bg-invalido-fondo sm:min-h-[5.5em]">
+    <span class="contents"><SiNo class="size-8" /></span>
+    <p><strong class="block letra-figura"></strong> <span></span></p>
   </div>
+  <div class="mt-3"><Casilla name="falsea">Lucía cambia el título por «Grado en Medicina»</Casilla></div>
   <ComoSeLee>
     La universidad calcula la huella de cada dato junto con un valor al azar, y firma la lista de huellas. Lucía envía la lista
     firmada y, solo de los datos que quiere mostrar, el contenido y su valor al azar. Sin él, un dato oculto no se puede

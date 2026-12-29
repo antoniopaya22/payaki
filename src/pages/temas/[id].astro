@@ -1,6 +1,5 @@
 ---
 import { render } from "astro:content";
-import Clase from "../../components/Clase.astro";
 import Definicion from "../../components/Definicion.astro";
 import ListaParadas from "../../components/ListaParadas.astro";
 import Siguiente from "../../components/Siguiente.astro";
@@ -13,10 +12,10 @@ import { ruta } from "../../lib/rutas";
 
 export async function getStaticPaths() {
   const apartados = await apartadosOrdenados();
-  return apartados.map((apartado, i) => ({ params: { id: apartado.id }, props: { apartado, anterior: apartados[i - 1], siguiente: apartados[i + 1] } }));
+  return apartados.map((apartado, i) => ({ params: { id: apartado.id }, props: { apartado, anterior: apartados[i - 1] } }));
 }
 
-const { apartado, anterior, siguiente } = Astro.props;
+const { apartado, anterior } = Astro.props;
 const { titulo, remate, resumen, practicas } = apartado.data;
 const { Content, headings } = await render(apartado);
 const titulares = headings.filter(({ depth }) => depth === 2);
@@ -25,13 +24,9 @@ if (practicas.length) titulares.push({ depth: 2, slug: "practica", text: "Pract√
 
 <Base titulo={titulo} descripcion={resumen} estudio>
   <div class="mx-auto grid max-w-[44rem] gap-x-12 px-5 pt-8 pb-24 md:pt-14 lg:max-w-[49rem] lg:px-10 xl:max-w-[67rem] xl:grid-cols-[minmax(0,1fr)_13rem]">
-    <Clase titulo={titulo} anterior={anterior?.id} siguiente={siguiente?.id} />
     <article class="min-w-0">
       <header>
-        <div class="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <Situacion />
-          <button type="button" data-entra hidden class="boton boton-2 min-h-10! bg-relleno! py-1.5! hover:bg-claro! max-md:hidden!">Modo clase</button>
-        </div>
+        <Situacion />
         <h1 class="mt-2 letra-titulo">
           <Titulo titulo={titulo} remate={remate} />
         </h1>

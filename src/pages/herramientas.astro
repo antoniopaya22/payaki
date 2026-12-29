@@ -17,7 +17,7 @@ import { ruta } from "../lib/rutas";
               <p class:list={["mt-2 max-w-md leading-snug sm:text-lg sm:leading-snug", suave]}>{texto}</p>
             </div>
             {/* Se puede pulsar toda la tarjeta */}
-            <a href={ruta(destino)} class:list={["boton after:absolute after:inset-0 after:rounded-3xl", i > 0 && (clase === "bg-tarjeta" ? "boton-2 bg-relleno! group-hover:bg-claro!" : "boton-2")]}>{boton}</a>
+            <a href={ruta(destino)} class:list={["boton after:absolute after:inset-0 after:rounded-3xl", i > 0 && (clase.startsWith("bg-tarjeta") ? "boton-2 bg-relleno! group-hover:bg-claro!" : "boton-2")]}>{boton}</a>
           </li>
         ))
       }

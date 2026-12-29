@@ -33,7 +33,7 @@ const grupos: [string, Campo[]][] = [
 ];
 ---
 
-<certificado-abierto data-ancha class="figura block text-base leading-normal">
+<certificado-abierto class="figura block text-base leading-normal">
   <div class="overflow-hidden rounded-3xl bg-tarjeta">
     <div class="flex items-center gap-4 bg-lima p-5 text-botella sm:px-7">
       <Cerradura class="h-14 shrink-0" />
@@ -43,44 +43,41 @@ const grupos: [string, Campo[]][] = [
       </div>
     </div>
 
-    <!-- Proyectado, la firma ocupa el hueco que dejan los tres grupos. -->
-    <div class="in-data-clase:grid in-data-clase:grid-cols-2 in-data-clase:items-start in-data-clase:gap-5 in-data-clase:p-5">
-      <div class="grid gap-5 p-3 pt-5 sm:p-5 in-data-clase:contents">
-        {
-          grupos.map(([grupo, campos]) => (
-            <div>
-              <p class="px-3 letra-figura">{grupo}</p>
-              <ul class="mt-1.5 grid gap-1">
-                {campos.map(({ id, nombre, valor, texto, falso }) => (
-                  <li class="campo rounded-2xl" data-campo={id} data-ganancia={falso[1]}>
-                    <button type="button" aria-expanded="false" aria-controls={`campo-${id}`} class="grid w-full gap-x-4 rounded-2xl px-3 py-2.5 text-left hover:bg-relleno sm:grid-cols-[11.5rem_1fr]">
-                      <span class="font-semibold">{nombre}</span>
-                      <span data-valor data-bueno={valor} data-falso={falso[0]} class="letra-codigo font-medium text-marca [overflow-wrap:anywhere]">{valor}</span>
-                    </button>
-                    <div id={`campo-${id}`} hidden class="px-3 pb-4 sm:pl-[13.25rem]">
-                      <p><Codigo texto={texto} /></p>
-                      <button type="button" data-falsifica class="boton boton-figura mt-3 min-h-11! px-5!">Falsificar este campo</button>
-                      <p data-efecto role="status" class="mt-3 rounded-xl bg-invalido-fondo px-4 py-3 font-medium text-invalido empty:hidden"></p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        }
-      </div>
-
-      <div data-firma class="m-3 mt-0 rounded-2xl bg-valido-fondo p-4 sm:m-5 sm:mt-0 sm:p-5 in-data-clase:m-0">
-        <div class="flex items-start gap-3.5">
-          <span data-bien><Estado tipo="valido" class="size-8" /></span>
-          <span data-mal hidden><Estado tipo="invalido" class="size-8" /></span>
-          <div class="min-w-0">
-            <p data-resultado class="letra-figura">Firma de la CA válida</p>
-            <p data-porque class="mt-1">Protege todos los campos anteriores. La ha calculado la CA con su clave privada.</p>
+    <div class="grid gap-5 p-3 pt-5 sm:p-5">
+      {
+        grupos.map(([grupo, campos]) => (
+          <div>
+            <p class="px-3 letra-figura">{grupo}</p>
+            <ul class="mt-1.5 grid gap-1">
+              {campos.map(({ id, nombre, valor, texto, falso }) => (
+                <li class="campo rounded-2xl" data-campo={id} data-ganancia={falso[1]}>
+                  <button type="button" aria-expanded="false" aria-controls={`campo-${id}`} class="grid w-full gap-x-4 rounded-2xl px-3 py-2.5 text-left hover:bg-relleno sm:grid-cols-[11.5rem_1fr]">
+                    <span class="font-semibold">{nombre}</span>
+                    <span data-valor data-bueno={valor} data-falso={falso[0]} class="letra-codigo font-medium text-marca [overflow-wrap:anywhere]">{valor}</span>
+                  </button>
+                  <div id={`campo-${id}`} hidden class="px-3 pb-4 sm:pl-[13.25rem]">
+                    <p><Codigo texto={texto} /></p>
+                    <button type="button" data-falsifica class="boton boton-figura mt-3 min-h-11! px-5!">Falsificar este campo</button>
+                    <p data-efecto role="status" class="mt-3 rounded-xl bg-invalido-fondo px-4 py-3 font-medium text-invalido empty:hidden"></p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
+        ))
+      }
+    </div>
+
+    <div data-firma class="m-3 mt-0 rounded-2xl bg-valido-fondo p-4 sm:m-5 sm:mt-0 sm:p-5">
+      <div class="flex items-start gap-3.5">
+        <span data-bien><Estado tipo="valido" class="size-8" /></span>
+        <span data-mal hidden><Estado tipo="invalido" class="size-8" /></span>
+        <div class="min-w-0">
+          <p data-resultado class="letra-figura">Firma de la CA válida</p>
+          <p data-porque class="mt-1">Protege todos los campos anteriores. La ha calculado la CA con su clave privada.</p>
         </div>
-        <p data-bytes class="mt-3 letra-codigo [overflow-wrap:anywhere]" aria-hidden="true"></p>
       </div>
+      <p data-bytes class="mt-3 letra-codigo [overflow-wrap:anywhere]" aria-hidden="true"></p>
     </div>
   </div>
   <ComoSeLee>
