@@ -2,9 +2,9 @@
 titulo: Firmar documentos y programas
 remate: y programas
 resumen: Qué comprobar además de la firma y cómo conservar su validez a largo plazo.
-orden: 20
-tema: uso
-practicas: [cinco-contratos, un-programa-que-durara]
+orden: 23
+tema: firmas
+practicas: [un-programa-que-durara]
 ---
 
 import Aviso from "../../components/Aviso.astro";
@@ -12,15 +12,9 @@ import FirmaEnElTiempo from "../../components/FirmaEnElTiempo.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
 
-Cuando un programa indica que la firma de un contrato es correcta, confirma que se corresponde con el
-documento. Antes de aceptarlo hay que comprobar cuatro aspectos más:
-
-1. **Titular.** El certificado pertenece a la persona esperada.
-2. **Emisor.** Lo ha emitido una CA de confianza.
-3. **Uso.** Es un certificado apto para firmar documentos, no el de una web.
-4. **Vigencia.** Era válido en la fecha de la firma y no estaba revocado.
-
-En el laboratorio aplicarás estas comprobaciones a cinco contratos.
+La firma digital se utiliza en contratos, facturas, trámites con la Administración, correos, recetas, títulos
+académicos y actualizaciones de programas. En todos los casos demuestra el origen y detecta cambios. Lo que
+varía es quién la comprueba, durante cuánto tiempo y qué ocurre si se rechaza.
 
 <Aviso titulo="La imagen de una firma no es una firma digital">
   Insertar en un PDF la imagen de una firma manuscrita no ofrece protección. Se puede copiar a otro

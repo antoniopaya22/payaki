@@ -232,7 +232,7 @@ const curva: Cuenta = {
 
 const numeroRepetido: Cuenta = {
   id: "numero-repetido",
-  tema: "algoritmos",
+  tema: "firmas",
   titulo: "Obtén la clave a partir de dos firmas",
   remate: "de dos firmas",
   resumen: "Dos firmas ECDSA utilizan el mismo número aleatorio. Calcula la clave privada a partir de ellas.",

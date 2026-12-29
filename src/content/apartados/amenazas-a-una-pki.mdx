@@ -1,0 +1,86 @@
+---
+titulo: Amenazas y vulnerabilidades de una PKI
+remate: de una PKI
+resumen: Diez formas de atacar una PKI, dónde actúa cada una y qué la hace posible.
+orden: 32
+tema: seguridad
+practicas: [amenaza-o-control]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Clasifica from "../../components/Clasifica.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Una PKI es tan segura como la más débil de sus partes. La clave de la CA puede estar en un HSM dentro de una
+sala blindada y servir de poco si quien aprueba las solicitudes atiende a cualquiera que llame por
+teléfono.
+
+Para analizar los riesgos conviene distinguir dos conceptos. La **amenaza** es lo que puede ocurrir. La
+**vulnerabilidad** es la debilidad que lo permite. No se puede evitar que alguien quiera robar una clave,
+pero sí que la encuentre en un archivo sin proteger.
+
+## Dónde actúa cada amenaza
+
+Las diez amenazas más habituales afectan a cinco partes de una PKI. Coloca cada una en la suya:
+
+<Clasifica
+  titulo="¿Qué parte de la PKI está fallando?"
+  sitios={[
+    ["Claves", "Cómo se generan y se custodian"],
+    ["Emisión", "Qué se comprueba antes de firmar"],
+    ["Validación", "Qué comprueba quien confía"],
+    ["Sistemas", "Programas y equipos de la PKI"],
+    ["Personas y procedimientos", "Quién hace qué, y cómo"],
+  ]}
+  cosas={[
+    { texto: "La clave de una CA intermedia aparece en la copia de seguridad de un servidor.", sitio: 0, nombre: "Clave expuesta", porque: "La vulnerabilidad es la custodia: esa clave no debería haber salido de un HSM." },
+    { texto: "Un atacante factoriza la clave RSA de 512 bits de un equipo antiguo.", sitio: 0, nombre: "Fuerza bruta", porque: "Una clave demasiado corta se puede obtener a partir de la pública." },
+    { texto: "Una CA emite un certificado para un dominio tras un correo enviado desde otra dirección.", sitio: 1, nombre: "Emisión indebida", porque: "No se comprobó que el solicitante controlara el dominio." },
+    { texto: "Una aplicación acepta cualquier certificado, y alguien en la wifi se hace pasar por el servidor.", sitio: 2, nombre: "Intermediario", porque: "El ataque es posible porque la aplicación no valida la cadena ni el nombre." },
+    { texto: "Un certificado robado se revocó ayer, pero el servidor sigue aceptándolo.", sitio: 2, nombre: "Revocación ineficaz", porque: "Revocar no sirve si quien confía no consulta la lista o la tiene desactualizada." },
+    { texto: "Un programa instala su propia raíz en el almacén de confianza del equipo.", sitio: 2, nombre: "Raíz añadida", porque: "A partir de ese momento, el equipo da por buena cualquier cadena que termine en ella." },
+    { texto: "Un nombre con caracteres especiales en una solicitud modifica una consulta a la base de datos de la CA.", sitio: 3, nombre: "Inyección", porque: "Los datos de una solicitud los escribe un desconocido y hay que tratarlos como tales." },
+    { texto: "El servidor de la CA lleva dos años sin actualizar y tiene un fallo conocido.", sitio: 3, nombre: "Falta de parches", porque: "Un intruso en ese servidor puede solicitar firmas, aunque no pueda copiar la clave." },
+    { texto: "Alguien llama al operador, dice ser del departamento técnico y consigue que apruebe una solicitud.", sitio: 4, nombre: "Ingeniería social", porque: "Se evita con formación y con un procedimiento que no admita excepciones por teléfono." },
+    { texto: "Nadie sabe cuántos certificados hay ni quién los solicitó.", sitio: 4, nombre: "Mala gestión", porque: "Sin inventario no se puede renovar a tiempo ni revocar cuando es necesario." },
+  ]}
+>
+  Un mismo ataque puede afectar a varias partes. Aquí se pregunta por la que hay que corregir para que no se repita.
+</Clasifica>
+
+Solo dos de las diez afectan directamente a la criptografía. Las demás se deben a lo que hay alrededor:
+qué se comprueba, cómo se configura y quién toma las decisiones.
+
+## Cómo priorizar
+
+No todas requieren la misma atención. Para cada una se valoran dos aspectos:
+
+- **Probabilidad.** El phishing a quien aprueba solicitudes es mucho más frecuente que el robo de un HSM.
+- **Impacto.** Comprometer la raíz afecta a todos los certificados; comprometer un servidor, a uno.
+
+Una amenaza poco probable y muy grave, como el compromiso de la raíz, se cubre con prevención y con un plan
+escrito. Una frecuente y de impacto limitado, como un certificado caducado, se cubre con automatización.
+
+| Amenaza | Vulnerabilidad que la permite | Medida principal |
+| --- | --- | --- |
+| Robo de claves | Claves en archivos | HSM y control de acceso |
+| Emisión indebida | Validación insuficiente | Comprobaciones obligatorias y doble aprobación |
+| Intermediario | Validación desactivada | Bibliotecas con sus opciones por defecto |
+| Uso de certificados revocados | Listas desactualizadas | Publicación frecuente y vigencias cortas |
+| Intrusión en los sistemas | Falta de parches, exposición a la red | Actualizaciones, segmentación y raíz sin conexión |
+| Engaño al personal | Procedimientos con excepciones | Formación y procedimientos sin atajos |
+
+<Aviso titulo="Las amenazas internas también cuentan">
+  Quien administra una PKI tiene los medios para abusar de ella. No se trata de desconfiar de una persona
+  concreta, sino de que ninguna pueda completar por sí sola una operación crítica. Esa medida también la
+  protege a ella, porque acredita que no pudo hacerlo.
+</Aviso>
+
+<Pregunta
+  texto="Una CA guarda su clave en un HSM y no la han robado, pero ha emitido un certificado para un dominio ajeno. ¿Qué ha fallado?"
+  opciones={["El HSM, que no protegió la clave", "El algoritmo de firma", "La comprobación previa a la emisión"]}
+  correcta={2}
+>
+  La clave ha estado protegida en todo momento y la firma es correcta. El fallo está en lo que se aceptó
+  firmar. Un HSM evita que se copie la clave, no que se utilice para emitir un certificado indebido.
+</Pregunta>

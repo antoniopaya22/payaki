@@ -2,7 +2,7 @@
 titulo: Cómo funciona RSA
 remate: RSA
 resumen: Multiplicar dos números primos es fácil; factorizar el resultado, no. De esa diferencia salen las dos claves.
-orden: 6
+orden: 12
 tema: algoritmos
 practicas: [rsa, primo-compartido, adivina-el-voto]
 ---
@@ -53,6 +53,10 @@ comparar los resultados. Aumentar el tamaño de la clave no lo evitaría.
 
 La solución es incorporar valores aleatorios y una estructura que se verifica al recibir el mensaje.
 RSA-OAEP lo hace al cifrar y RSA-PSS al firmar.
+
+El relleno ocupa parte del espacio. Con OAEP y SHA-256, una clave de 2048 bits cifra como máximo 190
+bytes, y una de 3072, 318. Es suficiente para una clave AES, que ocupa 32, pero no para un documento. Por
+eso RSA se utiliza siempre dentro de un cifrado híbrido.
 
 El relleno anterior, PKCS #1 v1.5, sigue presente en las firmas de muchos certificados y en ese uso
 se considera aceptable. Para cifrar no debe utilizarse: se conocen ataques desde 1998.

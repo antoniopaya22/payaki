@@ -20,7 +20,7 @@ const situacion = await situa(aqui);
           <div aria-hidden="true" class="mx-auto h-1.5 w-11 rounded-full bg-claro" />
           <div class="mt-2 flex items-center justify-between gap-4">
             <p id="titulo-hoja" class="letra-figura">
-              {situacion.tema.numero}. {situacion.tema.titulo}
+              <a href={situacion.tema.destino}>{situacion.tema.numero}. {situacion.tema.titulo}</a>
             </p>
             <button type="button" popovertarget="hoja" popovertargetaction="hide" class="-mr-2 min-h-11 rounded-xl px-3 font-medium text-suave hover:text-tinta">
               Cerrar

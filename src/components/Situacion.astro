@@ -1,7 +1,6 @@
 ---
 // Encima del título: en qué tema se está y por qué parada se va. De paso apunta que se ha estado aquí.
 import { situa } from "../lib/recorrido";
-import { ruta } from "../lib/rutas";
 
 const situacion = await situa(Astro.url.pathname);
 if (!situacion) throw new Error(`${Astro.url.pathname} no está en el recorrido`);
@@ -9,7 +8,7 @@ const { tema, parada, puesto } = situacion;
 ---
 
 <p class="font-medium text-suave" data-situacion={parada.id}>
-  <a class="enlace" href={ruta(`temas/#${tema.id}`)}>{tema.titulo}</a> · {puesto} de {tema.paradas.length} · {parada.minutos} minutos
+  <a class="enlace" href={tema.destino}>{tema.numero}. {tema.titulo}</a> · {puesto} de {tema.paradas.length} · {parada.minutos} minutos
 </p>
 
 <script>

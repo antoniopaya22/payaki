@@ -2,8 +2,8 @@
 titulo: Autenticación con Kerberos
 remate: con Kerberos
 resumen: Un único inicio de sesión para todos los servicios de una organización, mediante tickets.
-orden: 23
-tema: identidad
+orden: 20
+tema: protocolos
 practicas: [haz-de-kerberos]
 ---
 
@@ -13,7 +13,8 @@ import Protocolo from "../../components/Protocolo.astro";
 import Tickets from "../../components/Tickets.astro";
 
 Kerberos permite introducir la contraseña una sola vez al comenzar la jornada y acceder después a los
-servicios de la organización sin repetirla. Es el sistema que utilizan los dominios de Windows.
+servicios de la organización sin repetirla. Nació en el MIT en los años ochenta, dentro del proyecto Athena,
+y su versión 5 es la que utilizan hoy los dominios de Windows y muchas redes de Linux.
 
 Funciona de forma parecida a un parque de atracciones. En la entrada se comprueba el pago y se entrega
 una pulsera. Con ella se solicita en la taquilla un tique para cada atracción, y en la atracción solo
@@ -69,12 +70,25 @@ El último caso es equivalente al robo de la clave raíz en una PKI.
 
 <Aviso titulo="Kerberos no concede permisos">
   Kerberos acredita la identidad. Cada servicio decide a qué puede acceder el usuario. En Windows, el
-  ticket incluye además la lista de grupos para facilitar esa decisión.
+  ticket incluye además el **PAC**, una estructura firmada por el KDC con los grupos del usuario, para
+  facilitar esa decisión.
 </Aviso>
 
 La clave de cada usuario se deriva de su contraseña. Con AES, la derivación es lenta e incluye una sal.
 El método anterior, basado en RC4, utiliza directamente un *hash* de la contraseña, y Windows lo está
 retirando. Conviene localizar y actualizar los sistemas que todavía lo usen.
+
+## Órdenes habituales
+
+```bash
+kinit lucia                        # solicita el TGT con la contraseña
+klist                              # muestra los tickets y cuándo caducan
+kvno HTTP/intranet.empresa.example # solicita un ticket para ese servicio
+kdestroy                           # elimina los tickets guardados
+```
+
+El KDC atiende en el puerto 88. Si una petición falla, responde con un mensaje `KRB_ERROR`; el más frecuente es
+`KRB_AP_ERR_SKEW`, que indica que los relojes no coinciden.
 
 ## Comparación con TLS y SSH
 

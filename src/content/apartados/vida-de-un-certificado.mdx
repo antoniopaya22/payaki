@@ -1,0 +1,89 @@
+---
+titulo: Ciclo de vida de un certificado
+remate: de un certificado
+resumen: Desde la solicitud hasta la caducidad, y por qué renovar un certificado no garantiza que se esté utilizando.
+orden: 10
+tema: pki
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import DosNodos from "../../components/DosNodos.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Un certificado tiene fecha de inicio y de fin. Entre las dos hay que solicitarlo, instalarlo, vigilarlo
+y sustituirlo. Gran parte de las interrupciones de servicio relacionadas con una PKI no se deben a un
+ataque, sino a que una de esas tareas no se hizo a tiempo.
+
+<Escalones pasos={[
+  ["Solicitud", "El titular genera sus claves y envía una CSR, firmada con la privada. La clave privada no sale de su equipo."],
+  ["Validación y emisión", "La RA comprueba los datos y la CA firma el certificado, con las fechas y los usos que establece su política."],
+  ["Despliegue y vigilancia", "Se instala en todos los servidores que lo necesitan, se recarga el servicio y se anota en un inventario con su fecha de fin."],
+  ["Renovación o revocación", "Se sustituye antes de que caduque. Si la clave se ha visto comprometida, se revoca sin esperar a esa fecha."],
+]} />
+
+## Renovar y desplegar
+
+Renovar consiste en obtener un certificado nuevo. Eso no cambia nada en los servidores: hay que copiar
+el archivo en cada uno y conseguir que el servicio lo cargue. Realiza la renovación completa de esta
+web, que reparte sus visitas entre dos nodos:
+
+<DosNodos />
+
+El error más frecuente es dar la tarea por terminada demasiado pronto. El inventario muestra el
+certificado nuevo, el archivo está en el disco y los usuarios siguen recibiendo el anterior. Si además
+hay varios nodos y falta uno, el fallo es intermitente.
+
+Por eso la comprobación final no se hace en la CA ni en el disco, sino **desde fuera**, conectándose a
+cada nodo como lo haría un usuario:
+
+```bash
+openssl s_client -connect 203.0.113.10:443 -servername tienda.example </dev/null 2>/dev/null \
+  | openssl x509 -noout -serial -enddate
+```
+
+La dirección identifica el nodo y `-servername`, la web. Los números de serie de todos los nodos tienen
+que coincidir con el del certificado nuevo.
+
+## Vigilar las fechas
+
+La fecha de fin no debe depender de la memoria de una persona. Esta orden se puede programar para que
+avise con 30 días de antelación:
+
+```bash
+openssl x509 -in web.pem -noout -checkend 2592000 || echo "Caduca en menos de 30 días"
+```
+
+El número son los segundos que hay en 30 días. La vigilancia tiene que cubrir también los equipos que no
+son servidores web: balanceadores, impresoras, conexiones entre aplicaciones y certificados de las CA
+intermedias.
+
+<Aviso titulo="La clave también se renueva">
+  Al renovar es recomendable generar una clave nueva. Reutilizar la anterior es más cómodo, pero si
+  alguien la había copiado sin que se supiera, seguirá siendo válida con el certificado nuevo.
+</Aviso>
+
+## Cuando algo falla
+
+Ante un certificado que da problemas, el orden de las preguntas ahorra tiempo:
+
+1. **¿La clave privada puede estar en manos de otra persona?** Entonces no es una renovación: hay que
+   cambiar la clave y revocar.
+2. **¿Ha caducado?** Se renueva y se despliega en todos los nodos.
+3. **¿Falla en unos equipos y en otros no?** Suele faltar la CA intermedia o ser distinto el almacén de
+   confianza.
+4. **¿Falla solo a veces?** Hay que comparar los números de serie de cada nodo.
+
+La primera pregunta es la más importante, porque es la única en la que retrasarse beneficia a un
+atacante.
+
+<Pregunta
+  texto="El certificado de una web se renovó ayer. Hoy, algunos usuarios ven un aviso de certificado caducado y otros no. ¿Qué conviene comprobar primero?"
+  opciones={["Si la CA ha revocado el certificado nuevo", "Qué certificado entrega cada nodo", "Si los usuarios tienen el navegador actualizado"]}
+  correcta={1}
+>
+  Un fallo intermitente apunta a que no todos los nodos entregan el mismo certificado. Hay que conectarse
+  a cada uno y comparar los números de serie. Lo habitual es que en alguno falte copiar el archivo o
+  recargar el servicio.
+</Pregunta>

@@ -2,14 +2,13 @@
 titulo: Qué algoritmo elegir
 remate: elegir
 resumen: Algoritmos recomendados para cifrar, firmar y acordar claves, y cuáles conviene retirar.
-orden: 9
+orden: 15
 tema: algoritmos
-practicas: [compara-cuatro-firmas]
+practicas: []
 ---
 
 import Aviso from "../../components/Aviso.astro";
 import ElegirAlgoritmo from "../../components/ElegirAlgoritmo.astro";
-import Tamanos from "../../components/Tamanos.astro";
 
 La primera recomendación es no diseñar algoritmos propios. Existe un conjunto reducido de algoritmos
 analizados durante años por la comunidad científica, y bibliotecas que los implementan correctamente:
@@ -30,35 +29,33 @@ La elección depende también del entorno y de cuánto tiempo deba durar la prot
 
 <ElegirAlgoritmo />
 
-## Algoritmos de firma
+## Niveles de seguridad
 
-- **RSA-PSS** es compatible con la mayoría de los sistemas y su verificación es muy rápida, pero sus
-  claves y firmas ocupan más.
-- **ECDSA** es el más habitual en los certificados nuevos. Requiere un número aleatorio de calidad en
-  cada firma.
-- **Ed25519** evita ese riesgo, porque obtiene el número a partir de la clave y del mensaje. A cambio,
-  no todos los programas lo admiten y las CA públicas no lo utilizan en los certificados de web.
-- **ML-DSA** resiste a los ordenadores cuánticos y ya está disponible en OpenSSL. Su principal
-  inconveniente es el tamaño:
+El tamaño de una clave no se puede comparar entre algoritmos distintos. Para hacerlo se utiliza el **nivel de
+seguridad**: 128 bits significa que el mejor ataque conocido requiere unas 2¹²⁸ operaciones.
 
-<Tamanos
-  titulo="Tamaño de claves y firmas"
-  medidas={["Clave pública", "Firma"]}
-  filas={[["Ed25519", 32, 64], ["ECDSA con P-256", 64, 64], ["RSA-3072", 384, 384], ["ML-DSA-65", 1952, 3309], ["SLH-DSA-128s", 32, 7856]]}
-  nota="Un certificado contiene una clave y una firma, y en cada conexión se envían varios."
-/>
+| Nivel | AES | RSA y Diffie-Hellman | Curvas elípticas | Función resumen |
+| --- | --- | --- | --- | --- |
+| 112 bits | — | 2048 | 224 | SHA-224 |
+| 128 bits | 128 | 3072 | 256 | SHA-256 |
+| 192 bits | 192 | 7680 | 384 | SHA-384 |
+| 256 bits | 256 | 15360 | 521 | SHA-512 |
 
-En un documento, 3 KB adicionales son irrelevantes. En una conexión que transmite varios certificados
-y varias firmas, el aumento es apreciable.
+Una conexión tiene el nivel de su componente más débil. Cifrar con AES-256 una clave protegida con RSA-2048
+da 112 bits, no 256. La tabla explica también por qué se prefieren las curvas elípticas: en RSA, subir de
+nivel obliga a utilizar claves enormes.
+
+Los algoritmos de firma se comparan con detalle en el tema 5.
+
+## Hasta cuándo
 
 El NIST retiró DSA en 2023 para generar firmas nuevas. En su calendario de transición, publicado en
 octubre de 2026, RSA y las curvas elípticas quedan desaconsejados después de 2030 y excluidos después de
 2035. Conviene tenerlo en cuenta en los sistemas de larga duración, como una CA raíz.
 
-<Aviso titulo="HMAC no es una firma digital">
-  HMAC detecta modificaciones y es muy rápido, pero se calcula con una clave compartida. Entre las
-  dos partes es suficiente para conocer el origen de un mensaje. Ante un tercero no lo demuestra,
-  porque cualquiera de las dos pudo generarlo.
+<Aviso titulo="El nivel se refiere a ordenadores convencionales">
+  Un ordenador cuántico a gran escala rompería RSA, Diffie-Hellman y las curvas elípticas de cualquier tamaño.
+  AES y las funciones resumen resisten mucho mejor, y basta con elegir los tamaños mayores.
 </Aviso>
 
 ## Cómo interpretar una noticia sobre un algoritmo roto

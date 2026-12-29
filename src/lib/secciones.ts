@@ -9,7 +9,7 @@ export interface Seccion {
 
 export const secciones: Seccion[] = [
   { texto: "Inicio", destino: ruta() },
-  { texto: "Temas", destino: ruta("temas/"), incluye: [ruta("practicar/")] },
+  { texto: "Temas", destino: ruta("temas/"), incluye: ["tema/", "practicar/"].map(ruta) },
   { texto: "Retos", destino: ruta("retos/") },
   { texto: "Herramientas", destino: ruta("herramientas/"), incluye: ["glosario/", "simulacro/", "lector/", "clase/", "practicar/terminal/", "practicar/python/", "practicar/certificado/"].map(ruta) },
 ];

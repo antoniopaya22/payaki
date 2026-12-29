@@ -1,0 +1,86 @@
+---
+titulo: Rotación y revocación de claves
+remate: de claves
+resumen: Cómo sustituir una clave sin interrumpir el servicio y qué hacer cuando la han robado.
+orden: 27
+tema: claves
+practicas: [cuando-termina-una-clave]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+import RelevoClaves from "../../components/RelevoClaves.astro";
+import VentanaRotacion from "../../components/VentanaRotacion.astro";
+
+Cuanto más tiempo se utiliza una clave, más datos dependen de ella y más ocasiones hay de que alguien la
+copie sin que se sepa. **Rotar** es sustituirla de forma planificada. **Revocar** es dejar de aceptarla
+antes de tiempo porque hay un motivo para desconfiar. La primera se hace sin prisa; la segunda, no.
+
+## Periodicidad
+
+La frecuencia depende del uso y de la exposición:
+
+- **Un servidor web**, conectado de forma permanente, debería renovar su clave en semanas o meses, y de
+  forma automática.
+- **Una CA intermedia** se renueva cada pocos años.
+- **Una CA raíz privada** puede durar veinte, porque permanece desconectada, se usa en contadas ocasiones
+  y sustituirla obliga a actualizar todos los equipos que confían en ella. En la web pública el plazo es
+  menor: Mozilla retira la confianza a las raíces cuya clave tiene más de quince años.
+
+Una rotación que se hace cada mes de forma automática es más segura que una anual y manual. No solo por
+el plazo: el día que haya que cambiar la clave con urgencia, el procedimiento ya estará probado.
+
+## La ventana de transición
+
+No se puede cambiar una clave en todos los sistemas en el mismo instante. Además, puede haber mensajes
+firmados con la anterior que todavía no se han comprobado. Durante un tiempo hay que aceptar las dos.
+
+Ajusta las fechas para que no se rechace ningún mensaje legítimo y la clave antigua no se acepte más de lo
+necesario:
+
+<VentanaRotacion />
+
+El procedimiento se repite en cualquier sistema:
+
+<Escalones pasos={[
+  ["Preparar", "Generar K2 y distribuirla a quienes tienen que comprobarla, antes de utilizarla."],
+  ["Cambiar", "Empezar a firmar con K2. Cada mensaje indica con qué clave se ha firmado, mediante un identificador."],
+  ["Verificar", "Comprobar que nadie sigue utilizando K1. Los registros lo confirman."],
+  ["Retirar", "Dejar de aceptar K1 en todos los servicios, destruirla si no hay que conservarla y anotarlo."],
+]} />
+
+Las claves de cifrado requieren un cuidado adicional. Para leer los datos antiguos hace falta la clave
+antigua, así que no se puede destruir hasta que esos datos se hayan cifrado de nuevo o ya no se
+necesiten.
+
+## Pérdida y robo
+
+Si se **pierde** una clave, su titular no puede utilizarla, pero tampoco nadie más. Si la clave es
+**robada**, otra persona puede suplantar al titular. En ese caso no hay ventana de transición: se retira
+de inmediato, aunque alguna operación falle.
+
+Una clave robada sigue funcionando. Las firmas que genera el atacante son matemáticamente correctas, y
+cada servicio las aceptará hasta que reciba el aviso. Por eso revocar no consiste en borrar la clave, sino
+en conseguir que **todos** los que la aceptan dejen de hacerlo, y en comprobarlo.
+
+El alcance de un robo depende de para qué se utiliza la clave y de cuándo se renovó. Compara los casos:
+
+<RelevoClaves />
+
+La rotación no protege la información que ya se haya obtenido con la clave antigua.
+
+<Aviso titulo="Después de una revocación">
+  Anota qué clave se ha retirado, cuándo, por qué y quién lo decidió. Revisa qué se ha firmado o
+  descifrado con ella desde la fecha probable del robo y averigua cómo ocurrió. Sin ese análisis, la clave
+  nueva puede correr la misma suerte.
+</Aviso>
+
+<Pregunta
+  texto="Roban la clave de un servidor. Se renueva el certificado, pero se reutiliza la misma clave para no modificar la configuración. ¿Queda resuelto el problema?"
+  opciones={["No, el atacante conserva la clave privada", "Sí, el certificado anterior ya no se utiliza", "Sí, si además se revoca el anterior"]}
+  correcta={0}
+>
+  No. El certificado es nuevo, pero el atacante conserva la clave privada que le corresponde. Hay que
+  generar otra clave, solicitar un certificado con ella y revocar el anterior.
+</Pregunta>

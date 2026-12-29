@@ -62,10 +62,10 @@ test("lo que se deja en blanco cuenta como fallo", () => {
 test("el tema flojo sale cuando se repite, no con un solo fallo", () => {
   const con = (...lista: Record<string, number>[]) => flojo(lista.map((flojos) => ({ cuando: 0, bien: 0, de: 10, flojos }) satisfies Hecho));
   assert.equal(con(), undefined);
-  assert.equal(con({ uso: 1 }), undefined);
-  assert.equal(con({ uso: 1, normas: 1 }, { uso: 1 }), "uso");
-  assert.equal(con({ uso: 2, normas: 2 }), undefined);
-  assert.equal(con({ uso: 9 }, {}, {}, {}, {}, { normas: 2 }), "normas");
+  assert.equal(con({ claves: 1 }), undefined);
+  assert.equal(con({ claves: 1, politicas: 1 }, { claves: 1 }), "claves");
+  assert.equal(con({ claves: 2, politicas: 2 }), undefined);
+  assert.equal(con({ claves: 9 }, {}, {}, {}, {}, { politicas: 2 }), "politicas");
 });
 
 test("el tiempo se dice en minutos y, al final, en segundos", () => {

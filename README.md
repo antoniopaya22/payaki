@@ -29,7 +29,7 @@ titulo: La cadena de confianza
 remate: de confianza # final del título, que se escribe en color
 resumen: Una frase que explique qué se aprende.
 orden: 1 # posición en el recorrido, sin huecos
-tema: certificados # uno de los de src/practica/laboratorios/todos.ts
+tema: pki # uno de los de src/practica/laboratorios/todos.ts
 practicas: [ca-intermedia, que-campo-miro] # laboratorios, fichas y ejercicios de cálculo
 ---
 ```
@@ -39,7 +39,9 @@ Los componentes que se pueden usar dentro están en `src/components/`, y los col
 muestra los principales. Para representar un protocolo mensaje a mensaje se utiliza `Protocolo.astro`, que
 indica también qué tiene cada parte y puede incluir varios casos y una pregunta intermedia.
 
-Las cuentas de las figuras interactivas están en `src/practica/figuras.ts`, con sus pruebas. La primera vez que
+Las cuentas de las figuras interactivas están en `src/practica/figuras.ts`, con sus pruebas. Hay dos figuras que
+se pueden reutilizar: `Efectos.astro`, en la que se marcan opciones y se ve qué ocurre en cada situación (los cálculos
+están en `src/practica/efectos.ts`), y `Clasifica.astro`, un mapa que se completa al colocar cada cosa en su sitio. La primera vez que
 aparece en un texto un término del glosario, se enlaza con su definición. Para que se reconozca uno nuevo,
 añádele `busca` en `src/data/glosario.ts`.
 
@@ -48,6 +50,11 @@ divide su contenido en dos `data-lado`, que al proyectar se colocan uno junto al
 
 Cada práctica debe estar en un solo apartado y después de la que genera los archivos que necesita. Las
 pruebas lo comprueban.
+
+## Los temas
+
+Son diez, en el mismo orden que las presentaciones de clase, y se definen en `src/practica/laboratorios/todos.ts`.
+Cada uno tiene una dirección fija por su número (`/tema/3/`), para poder enlazarlo desde una diapositiva.
 
 ## El recorrido y el avance
 

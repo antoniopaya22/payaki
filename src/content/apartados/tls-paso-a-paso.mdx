@@ -2,8 +2,8 @@
 titulo: Una conexión TLS paso a paso
 remate: paso a paso
 resumen: Mensajes que intercambian el navegador y el servidor antes de transmitir el primer dato.
-orden: 17
-tema: uso
+orden: 18
+tema: protocolos
 practicas: [tls-mensaje-a-mensaje, una-conexion-segura-a-mano]
 ---
 
@@ -11,7 +11,7 @@ import Aviso from "../../components/Aviso.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
 
-TLS es el protocolo que protege las conexiones HTTPS. Combina todos los elementos anteriores: acuerdo
+TLS combina todos los mecanismos vistos hasta ahora: acuerdo
 de claves, firma digital, certificados y cifrado simétrico. La negociación dura unas milésimas de
 segundo; aquí puedes recorrerla mensaje a mensaje:
 
@@ -58,13 +58,12 @@ con quién se está comunicando.
   es *tlenda* y no *tienda*. Comprobar la dirección corresponde al usuario.
 </Aviso>
 
-## Versiones del protocolo
+## Reanudar una conexión
 
-SSL, TLS 1.0 y TLS 1.1 están retirados por ataques como POODLE y BEAST. TLS 1.2 sigue siendo adecuado
-si se seleccionan bien los algoritmos. TLS 1.3 eliminó las opciones inseguras y reduce la negociación
-en un viaje de ida y vuelta.
+TLS 1.3 necesita un viaje de ida y vuelta para negociar, uno menos que TLS 1.2. Al volver a una web ya
+visitada se puede ahorrar parte del trabajo con una clave acordada en la conexión anterior.
 
-TLS 1.3 permite además enviar datos en el primer mensaje a webs ya visitadas (0-RTT). Un atacante
+Permite incluso enviar datos en el primer mensaje (0-RTT). Un atacante
 podría capturar esos datos y reenviarlos, por lo que solo debe usarse en operaciones que puedan
 repetirse sin consecuencias, como consultar una noticia, y nunca en una transferencia.
 

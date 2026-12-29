@@ -1,0 +1,102 @@
+---
+titulo: Almacenamiento seguro de claves
+remate: de claves
+resumen: Dónde se guarda una clave, quién puede utilizarla y cómo se evita que alguien llegue a leerla.
+orden: 26
+tema: claves
+practicas: [cambia-la-clave-maestra]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import ClaveEncerrada from "../../components/ClaveEncerrada.astro";
+import Efectos from "../../components/Efectos.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Una clave permanece almacenada la mayor parte de su vida, y es entonces cuando está más expuesta.
+Guardarla de forma segura significa evitar tres cosas: que la copie quien no debe, que la utilice quien
+no debe y que se pierda.
+
+## Dónde se guarda
+
+| Método | Adecuado para | Limitación |
+| --- | --- | --- |
+| Archivo cifrado con contraseña | Equipo personal y pruebas | Al utilizarla, la clave queda en la memoria del equipo |
+| Almacén del sistema operativo o chip de seguridad | Portátiles y móviles | La clave no se puede trasladar a otro equipo |
+| Servicio de gestión de claves | Aplicaciones y servidores | Hay que proteger la credencial con la que se accede al servicio |
+| Módulo de seguridad hardware (HSM) | Claves críticas, como la de una CA | Coste y administración especializada |
+
+En un HSM, la clave se genera y se utiliza en su interior. Las aplicaciones solicitan firmas, pero no
+acceden a la clave. El navegador ofrece una versión reducida de este mecanismo. Intenta extraerla:
+
+<ClaveEncerrada />
+
+Lo que nunca debe hacerse es incluir una clave en el código, en la imagen de un contenedor o en un
+repositorio. Aunque se elimine después, permanece en el historial.
+
+## Utilizar una clave sin poder leerla
+
+Impedir la copia no evita el uso indebido. Quien tenga permiso para solicitar firmas puede solicitar las
+que no debe. Por eso se separan las funciones: quien administra las claves no las utiliza, quien las
+utiliza no las administra y quien revisa no puede hacer ninguna de las dos cosas.
+
+Este servicio de claves se configuró con prisa y todos tienen permisos de más. Corrígelo sin que deje de
+funcionar:
+
+<Efectos
+  calculo="permisos"
+  casillas={{
+    titulo: "Permisos concedidos",
+    opciones: [
+      ["app-firma", "La aplicación solicita firmas"],
+      ["app-lee", "La aplicación lee la clave"],
+      ["admin-firma", "El administrador solicita firmas"],
+      ["admin-borra", "El administrador borra registros"],
+      ["auditor-ve", "El auditor consulta los registros"],
+      ["auditor-lee", "El auditor lee la clave"],
+    ],
+    puestas: ["app-firma", "app-lee", "admin-firma", "admin-borra", "auditor-ve", "auditor-lee"],
+  }}
+  resultado="Qué ocurre en cada situación"
+  efectos={[["servicio", "La aplicación firma los recibos del día"], ["copia", "Un intruso controla la aplicación"], ["rastro", "El administrador actúa de mala fe"], ["auditoria", "Se revisa quién ha utilizado la clave"]]}
+>
+  Los permisos se asignan a funciones y no a personas. Cuando alguien cambia de puesto, basta con cambiar su función. Este modelo se
+  conoce como control de acceso basado en roles (RBAC).
+</Efectos>
+
+El registro es parte de la protección. Debe indicar quién utilizó cada clave, cuándo y para qué, sin
+incluir nunca la propia clave, y guardarse donde el administrador no pueda modificarlo.
+
+## Claves que protegen otras claves
+
+En lugar de custodiar muchas claves por separado, es habitual cifrar cada archivo con una clave propia
+y proteger todas esas claves con una **clave maestra**. Es comparable a guardar las llaves de un
+edificio en una caja fuerte.
+
+La ventaja es que, al renovar la clave maestra, solo hay que volver a cifrar las claves de los
+archivos y no su contenido. El inconveniente es que la clave maestra se convierte en el principal
+objetivo de un ataque.
+
+## Copias de seguridad
+
+Conviene tener copia de seguridad de las claves de cifrado, porque su pérdida impide recuperar los
+datos. No conviene en las claves con las que firma una persona: si existen dos copias, ya no se puede
+afirmar que solo el titular pudo firmar.
+
+La clave de una CA es una excepción. Se guarda una copia cifrada, bajo el control de varias personas,
+porque perderla obligaría a sustituir la CA. Muchos HSM permiten exportar la clave cifrada para
+importarla en otro equipo del mismo tipo.
+
+<Aviso titulo="Limitaciones de un HSM">
+  Un HSM impide copiar la clave, pero no que alguien con acceso solicite firmas indebidas. Tampoco
+  protege una clave que se generó fuera y se importó después, porque puede existir otra copia.
+</Aviso>
+
+<Pregunta
+  texto="Una aplicación guarda sus claves cifradas en la base de datos, y la clave que las descifra, en un archivo del mismo servidor. ¿Qué protege?"
+  opciones={["Una copia robada de la base de datos", "Un ataque que controle el servidor", "Las dos situaciones"]}
+  correcta={0}
+>
+  Solo el robo de la base de datos, por ejemplo a través de una copia de seguridad. Quien controle el
+  servidor tendrá también el archivo. Para cubrir ese caso, la clave maestra tiene que estar en un
+  servicio de claves o en un HSM.
+</Pregunta>

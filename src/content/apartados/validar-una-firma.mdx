@@ -1,0 +1,87 @@
+---
+titulo: Verificar y validar una firma
+remate: una firma
+resumen: Que la comprobación matemática sea correcta no basta para aceptar una firma.
+orden: 22
+tema: firmas
+practicas: [cinco-contratos]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Efectos from "../../components/Efectos.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Con una firma se hacen dos comprobaciones que responden a preguntas distintas:
+
+- **Verificar** es una operación matemática. Indica si la firma se corresponde con el documento y con una
+  clave pública. Se puede hacer sin conexión y el resultado es siempre el mismo.
+- **Validar** es una decisión. Además de lo anterior, exige saber a quién pertenece la clave y si el
+  certificado servía en el momento de la firma. El resultado depende de en quién se confíe y de las
+  pruebas disponibles.
+
+## Qué se comprueba al validar
+
+1. **Integridad.** La firma se corresponde con el documento.
+2. **Titular.** El certificado pertenece a la persona esperada.
+3. **Emisor.** La cadena termina en una CA de confianza.
+4. **Uso.** Es un certificado apto para firmar documentos, no el de una web.
+5. **Vigencia.** En la fecha de la firma no había caducado ni estaba revocado.
+
+El resultado no es siempre «sí» o «no». Cuando faltan pruebas, lo correcto es indicar que la firma es
+**indeterminada**. Cambia las condiciones de este contrato y observa el resultado:
+
+<Efectos
+  calculo="firma"
+  preguntas={[
+    { titulo: "El documento", opciones: [["intacto", "No se ha modificado"], ["alterado", "Se ha cambiado una cifra"]] },
+    { titulo: "La CA que emitió el certificado", opciones: [["conocido", "Está en el almacén de confianza"], ["ajeno", "Es desconocida"]] },
+    { titulo: "El certificado, a día de hoy", opciones: [["vigente", "Vigente"], ["caducado", "Caducado"], ["revocado", "Revocado"]] },
+    { titulo: "Prueba de la fecha", opciones: [["sin-sello", "La que escribió el firmante"], ["con-sello", "Sello de tiempo anterior"]] },
+  ]}
+  resultado="Qué se comprueba"
+  efectos={[["integridad", "Integridad"], ["confianza", "Titular y emisor"], ["vigencia", "Vigencia en la fecha de la firma"]]}
+>
+  Los tres resultados son los que define la norma europea de validación de firmas. «Indeterminada» no significa que la firma sea falsa,
+  sino que con las pruebas disponibles no se puede aceptar ni rechazar.
+</Efectos>
+
+Que un certificado caduque o se revoque **después** de firmar no invalida la firma. El problema es
+demostrar que se firmó antes, y para eso sirve el sello de tiempo.
+
+## A quién se consulta
+
+El estado del certificado se obtiene de una CRL o de una respuesta OCSP. Quien presta ese servicio se
+denomina **autoridad de validación** (VA). Puede ser la propia CA u otra entidad autorizada por ella.
+Con la RA y la CA completa el reparto de funciones: una comprueba la identidad, otra emite el certificado
+y la tercera informa de su estado.
+
+En España hay dos servicios públicos que conviene no confundir:
+
+- **La sede de la FNMT** permite consultar si un certificado emitido por ella está vigente. Responde
+  sobre el certificado, no sobre un documento.
+- **VALIDe** analiza un documento firmado y genera un informe con el resultado de cada comprobación.
+
+Consultar solo el certificado no detecta que el documento se haya modificado.
+
+<Aviso titulo="El visor también puede equivocarse">
+  Un lector de PDF muestra una firma como válida según las CA de su propio almacén. Si no reconoce al
+  emisor la señala como desconocida, aunque sea correcta. Antes de aceptar o rechazar un documento
+  importante, consulta el detalle del informe y no solo el icono.
+</Aviso>
+
+## Conservar las pruebas
+
+Dentro de diez años, la CA puede haber desaparecido y sus servicios no responderán. Para poder validar
+entonces, hay que guardar con el documento la cadena de certificados, el sello de tiempo y la prueba de
+que el certificado no estaba revocado. Los formatos de firma de larga duración incluyen todo ello en el
+mismo archivo.
+
+<Pregunta
+  texto="Un visor indica que la firma de un contrato es «indeterminada» porque no reconoce a la CA. ¿Qué significa?"
+  opciones={["Que el contrato se ha modificado", "Que falta decidir si se confía en quien emitió el certificado", "Que la firma es falsa"]}
+  correcta={1}
+>
+  La comprobación matemática puede ser correcta. Lo que falta es relacionar el certificado con una CA de
+  confianza. Hay que averiguar quién lo emitió y, si procede, comprobarlo en la lista de confianza que le
+  corresponda, sin añadir la CA al almacén solo para eliminar el aviso.
+</Pregunta>

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { abreGamal, altura, anosProbando, ataques, cifraGamal, conclusion, conecta, deduceGamal, defiende, duplica, entra, exposicion, expuesto, factores, firmaEnElTiempo, GAMAL, nivelDeFirma, potencia, primo, recomienda, recorre, relevo, rsa, sumaPuntos, tiempo, type Amenaza, type Equipo, type Intento, type Medida, type Metodo, type Pieza, type Proteccion, type Punto } from "../src/practica/figuras.ts";
+import { abreGamal, altura, anosProbando, ataques, cifraGamal, claveDeDos, conclusion, conecta, deduceGamal, defiende, despliegue, desplaza, duplica, entra, ESPANOL, exposicion, expuesto, factores, firmaEnElTiempo, GAMAL, nivelDeFirma, ORDEN, parecido, potencia, primo, recomienda, recorre, relevo, respuestaSchnorr, resumen19, rotacion, rsa, sumaPuntos, tiempo, type Amenaza, type Equipo, type Intento, type Medida, type Metodo, type Nodo, type Pieza, type Proteccion, type Punto } from "../src/practica/figuras.ts";
+import { suma } from "../src/practica/cuentas.ts";
+
+type Punto19 = ReturnType<typeof suma>;
 
 const protecciones: Proteccion[] = ["cifrado", "huella", "codigo", "firma"];
 const combinaciones = Array.from({ length: 16 }, (_, n) => new Set(protecciones.filter((_, i) => n & (1 << i))));
@@ -199,4 +202,49 @@ test("la suma de dos puntos cae en la curva y no depende del orden", () => {
   const [P, Q] = [puntos[2], puntos[7]];
   const vuelve = sumaPuntos(sumaPuntos(P, Q)!.suma, [Q[0], -Q[1]])!.suma;
   assert.ok(Math.abs(vuelve[0] - P[0]) < 1e-6 && Math.abs(vuelve[1] - P[1]) < 1e-6);
+});
+
+test("el mensaje cifrado se parece al español solo con su clave", () => {
+  const claro = "LA REUNION SERA EL LUNES A LAS OCHO EN LA SALA DEL FONDO Y NADIE DEBE SABER QUE EL ACUERDO ESTA CERRADO DESDE EL MES PASADO";
+  const cifrado = desplaza(claro, 11);
+  const notas = Array.from({ length: 26 }, (_, clave) => parecido(desplaza(cifrado, -clave)));
+  assert.equal(desplaza(cifrado, -11), claro);
+  assert.equal(notas.indexOf(Math.max(...notas)), 11);
+  assert.ok(notas[11] > Math.max(...notas.filter((_, i) => i !== 11)) + 15, notas.join());
+  assert.ok(Math.abs(ESPANOL.reduce((a, b) => a + b) - 100) < 1.5);
+});
+
+test("renovar termina cuando los dos nodos sirven el certificado nuevo", () => {
+  const [viejo, copiado, listo] = [{ disco: 1, memoria: 1 }, { disco: 2, memoria: 1 }, { disco: 2, memoria: 2 }] as Nodo[];
+  assert.equal(despliegue(true, [listo, listo], true).titulo, "Renovación terminada");
+  assert.equal(despliegue(true, [listo, viejo], true).titulo, "La web falla a la mitad de los usuarios");
+  assert.equal(despliegue(true, [copiado, copiado], true).titulo, "La web falla a todos los usuarios");
+  assert.equal(despliegue(true, [copiado, viejo], false).titulo, "Falta recargar un servicio");
+  assert.equal(despliegue(true, [viejo, viejo], false).titulo, "Emitido, pero sin desplegar");
+  assert.equal(despliegue(true, [listo, viejo], false).titulo, "Falta un nodo");
+});
+
+test("una firma de Schnorr se comprueba sin la clave, y dos con el mismo número la revelan", () => {
+  const punto = (n: number) => {
+    let P: Punto19 = null;
+    for (let i = 0; i < n % ORDEN; i++) P = suma(P, [5, 1], 2, 17);
+    return P;
+  };
+  for (let x = 2; x < ORDEN; x++)
+    for (let k = 2; k < ORDEN; k++) {
+      const [P, R] = [punto(x)!, punto(k)!];
+      const [e1, e2] = ["Pagar 200 €", "Pagar 300 €"].map((m) => resumen19(R, P, m));
+      const [s1, s2] = [e1, e2].map((e) => respuestaSchnorr(k, e, x));
+      assert.deepEqual(punto(s1), suma(R, punto(e1 * x), 2, 17), `x=${x} k=${k}`);
+      if (e1 !== e2) assert.equal(claveDeDos([e1, s1], [e2, s2]), x);
+      assert.ok(["Pagar 300 €", "Pagar 400 €", "Pagar 500 €"].some((m) => resumen19(R, P, m) !== e1));
+    }
+});
+
+test("K1 se retira cuando ya no pueden llegar mensajes firmados con ella", () => {
+  assert.equal(rotacion({ entra: 5, retira: 8, tarda: 0 }).tipo, "bien");
+  assert.equal(rotacion({ entra: 5, retira: 7, tarda: 0 }).tipo, "corte");
+  assert.equal(rotacion({ entra: 5, retira: 3, tarda: 0 }).titulo, "El servicio se interrumpe");
+  assert.match(rotacion({ entra: 5, retira: 9, tarda: 0 }).titulo, /un día más/);
+  assert.match(rotacion({ entra: 5, retira: 8, tarda: 4 }).titulo, /4 días más/);
 });

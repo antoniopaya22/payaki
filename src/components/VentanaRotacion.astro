@@ -1,0 +1,82 @@
+---
+// El relevo de K1 por K2, día a día. Retirar K1 demasiado pronto corta el servicio; tarde, prolonga el riesgo.
+import { DIAS } from "../practica/figuras";
+import ComoSeLee from "./ComoSeLee.astro";
+
+const mandos = [
+  ["entra", "Se empieza a firmar con K2", 5, 2, 9],
+  ["retira", "El servicio A deja de aceptar K1", 5, 2, 13],
+  ["tarda", "El servicio B se entera", 0, 0, 5],
+] as const;
+const filas = [["firma", "Se firma con"], ["a", "El servicio A acepta"], ["b", "El servicio B acepta"]];
+---
+
+<ventana-rotacion data-ancha class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Cambia K1 por K2 sin interrumpir el servicio</p>
+  <div class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+    {mandos.map(([id, texto, valor, min, max]) => (
+      <label class="flex flex-col justify-between">
+        <span class="leading-snug">{texto}: <strong data-dia={id} class="font-semibold whitespace-nowrap"></strong></span>
+        <input type="range" name={id} min={min} max={max} value={valor} class="mt-1.5 h-8 w-full accent-marca" />
+      </label>
+    ))}
+  </div>
+  <div class="mt-5 grid gap-3">
+    {filas.map(([id, nombre]) => (
+      <div>
+        <p class="letra-nota">{nombre}</p>
+        <ol data-fila={id} class="mt-1 grid gap-[3px]" style={`grid-template-columns: repeat(${DIAS}, minmax(0, 1fr))`} aria-hidden="true">
+          {Array.from({ length: DIAS }, () => <li class="h-11 rounded-md bg-relleno sm:rounded-lg"></li>)}
+        </ol>
+      </div>
+    ))}
+    <ol class="grid gap-[3px] letra-nota text-suave tabular-nums" style={`grid-template-columns: repeat(${DIAS}, minmax(0, 1fr))`} aria-hidden="true">
+      {Array.from({ length: DIAS }, (_, i) => <li class="text-center">{i + 1}</li>)}
+    </ol>
+  </div>
+  <div role="status" data-tipo="bien" class="group mt-4 min-h-[8.5em] rounded-2xl bg-lima px-5 py-4 text-botella data-[tipo=corte]:bg-invalido-fondo data-[tipo=corte]:text-tinta data-[tipo=sobra]:bg-claro data-[tipo=sobra]:text-tinta sm:min-h-[6em]">
+    <p data-titulo class="letra-figura"></p>
+    <p data-texto class="mt-1 leading-snug"></p>
+  </div>
+  <ComoSeLee>
+    Cada columna es un día. Un mensaje firmado puede tardar hasta tres días en comprobarse, así que K1 debe seguir aceptándose durante
+    ese tiempo después de que se deje de firmar con ella. Las casillas con K1 y K2 indican que se aceptan las dos.
+  </ComoSeLee>
+</ventana-rotacion>
+
+<script>
+  import { DIAS, rotacion, type Rotacion } from "../practica/figuras";
+
+  class VentanaRotacion extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const valor = Object.fromEntries([...this.querySelectorAll("input")].map(({ name, value }) => [name, Number(value)])) as unknown as Rotacion;
+      const { entra, retira, tarda } = valor;
+      const dice: Record<string, string> = { entra: `día ${entra}`, retira: `día ${retira}`, tarda: tarda ? `${tarda} ${tarda === 1 ? "día" : "días"} después` : "a la vez" };
+      for (const [id, texto] of Object.entries(dice)) this.querySelector(`[data-dia=${id}]`)!.textContent = texto;
+      const filas: Record<string, (dia: number) => string> = {
+        firma: (dia) => (dia < entra ? "K1" : "K2"),
+        a: (dia) => (dia < retira ? "K1\nK2" : "K2"),
+        b: (dia) => (dia < retira + tarda ? "K1\nK2" : "K2"),
+      };
+      const colores: Record<string, string[]> = { K1: ["bg-bloque", "text-white"], K2: ["bg-lima", "text-botella"], "K1\nK2": ["bg-claro", "text-tinta"] };
+      for (const [id, que] of Object.entries(filas))
+        [...this.querySelector(`[data-fila=${id}]`)!.children].slice(0, DIAS).forEach((celda, i) => {
+          const texto = que(i + 1);
+          celda.className = "grid h-11 place-items-center rounded-md text-center text-xs leading-[1.15] whitespace-pre-line font-semibold max-sm:text-[0.6rem] sm:rounded-lg sm:text-sm";
+          celda.classList.add(...colores[texto]);
+          celda.textContent = texto;
+        });
+      const { tipo, titulo, texto } = rotacion(valor);
+      this.querySelector<HTMLElement>("[data-tipo]")!.dataset.tipo = tipo;
+      this.querySelector("[data-titulo]")!.textContent = titulo;
+      this.querySelector("[data-texto]")!.textContent = texto;
+    }
+  }
+  customElements.define("ventana-rotacion", VentanaRotacion);
+</script>

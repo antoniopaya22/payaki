@@ -2,8 +2,8 @@
 titulo: Acceso a servidores con SSH
 remate: con SSH
 resumen: Cómo comprobar la identidad del servidor y gestionar las claves de las personas autorizadas.
-orden: 22
-tema: identidad
+orden: 19
+tema: protocolos
 practicas: [entra-por-ssh, tuneles-ssh]
 ---
 
@@ -11,6 +11,10 @@ import Aviso from "../../components/Aviso.astro";
 import Pregunta from "../../components/Pregunta.astro";
 import Protocolo from "../../components/Protocolo.astro";
 import Tuneles from "../../components/Tuneles.astro";
+
+SSH permite administrar un servidor a distancia y copiar archivos por un canal cifrado. Tatu Ylönen lo creó en
+1995, después de que un atacante capturase miles de contraseñas en la red de su universidad. Sustituyó a
+herramientas como Telnet, rlogin o FTP, que lo transmitían todo en claro.
 
 Al conectarse por primera vez a un servidor, SSH muestra este mensaje:
 
@@ -67,6 +71,15 @@ que impiden saber a quién corresponde cada acceso.
   usuarios y ya no hace falta distribuirlas a cada servidor. Además, se les puede
   fijar una caducidad con la opción `-V`, lo que permite conceder accesos de unas horas.
 </Aviso>
+
+## Órdenes habituales
+
+```bash
+ssh-keygen -t ed25519                # crea el par de claves y pide una contraseña
+ssh-copy-id lucia@servidor.example   # añade la clave pública a authorized_keys
+ssh lucia@servidor.example           # abre una sesión
+sftp lucia@servidor.example          # copia archivos por el mismo canal
+```
 
 La clave privada debe protegerse con contraseña. El agente de SSH la mantiene disponible durante la
 sesión para no tener que escribirla en cada conexión. Con `ssh -A` se reenvía el agente: desde el servidor

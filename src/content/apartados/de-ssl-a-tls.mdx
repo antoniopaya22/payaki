@@ -1,0 +1,99 @@
+---
+titulo: De SSL a TLS 1.3
+remate: TLS 1.3
+resumen: Qué lugar ocupa TLS, cómo han evolucionado sus versiones y por qué se han retirado las anteriores.
+orden: 17
+tema: protocolos
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Efectos from "../../components/Efectos.astro";
+import EnLaRed from "../../components/EnLaRed.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+TLS se sitúa entre la aplicación y TCP. La aplicación escribe y lee como si la conexión no estuviera
+protegida, y TLS se encarga de identificar al servidor, cifrar los datos y detectar modificaciones. Por
+eso sirve para la web, el correo, las bases de datos o cualquier otro servicio sin rediseñarlos.
+
+HTTPS es exactamente eso: el mismo HTTP, transportado dentro de TLS. La diferencia se aprecia al capturar
+la red mientras se envía un formulario:
+
+<EnLaRed />
+
+Puedes hacer la prueba en tu equipo con Wireshark. Captura el tráfico, visita una página y utiliza el
+filtro `tls.handshake.type == 1` para localizar el primer mensaje de cada conexión.
+
+## Las partes de TLS
+
+- **Negociación** (*handshake*). Acuerda la versión, los algoritmos y las claves, y comprueba la
+  identidad del servidor.
+- **Finished.** Es el último mensaje de la negociación. Incluye un código calculado sobre todos los
+  anteriores, de modo que se detecta si alguien los ha alterado.
+- **Registro** (*record*). Divide los datos en bloques, los cifra y añade a cada uno el código que
+  detecta cambios.
+- **Alertas.** Comunican los errores, como un certificado caducado o una versión no admitida.
+
+## Evolución de las versiones
+
+Netscape creó SSL para el comercio electrónico. Al convertirse en una norma abierta pasó a llamarse TLS,
+aunque el nombre antiguo se sigue utilizando: lo que se vende como «certificado SSL» es un certificado
+que se utiliza con TLS.
+
+| Versión | Año | Situación |
+| --- | --- | --- |
+| SSL 2.0 y 3.0 | 1995 y 1996 | Prohibidas en 2011 y 2015 |
+| TLS 1.0 y 1.1 | 1999 y 2006 | Retiradas en 2021 |
+| TLS 1.2 | 2008 | Adecuada si se eligen bien los algoritmos |
+| TLS 1.3 | 2018 | Recomendada. Solo admite algoritmos seguros |
+
+**POODLE** (2014) aprovechaba un error de diseño de SSL 3.0 en el relleno de los bloques. **BEAST** (2011)
+aprovechaba que TLS 1.0 utilizaba valores previsibles al cifrar. En los dos casos, un atacante situado en
+la red podía recuperar partes de la comunicación, como la cookie de una sesión.
+
+## Qué versiones admitir
+
+Cliente y servidor eligen la versión más alta que tengan en común. Mantener activas las antiguas permite
+conectarse a más equipos, pero también conserva sus debilidades. Configura el servidor:
+
+<Efectos
+  calculo="versiones"
+  casillas={{
+    titulo: "Versiones activas en el servidor",
+    opciones: [["ssl3", "SSL 3.0"], ["tls10", "TLS 1.0"], ["tls11", "TLS 1.1"], ["tls12", "TLS 1.2"], ["tls13", "TLS 1.3"]],
+    puestas: ["ssl3", "tls10", "tls11", "tls12", "tls13"],
+  }}
+  resultado="Quién se conecta y qué ataques son posibles"
+  efectos={[["navegador", "Un navegador actual"], ["maquina", "Una máquina industrial, de TLS 1.0 a 1.2"], ["antiguo", "Un equipo de 2009, hasta TLS 1.0"], ["poodle", "POODLE"], ["beast", "BEAST"]]}
+>
+  Cada cliente admite un intervalo de versiones y negocia la más alta que ofrezca el servidor. Si no coinciden en ninguna, la conexión
+  no se establece.
+</Efectos>
+
+Lo adecuado es ofrecer únicamente TLS 1.2 y 1.3. Un equipo que no las admita debe actualizarse o
+conectarse a través de una pasarela, sin rebajar la configuración para todos.
+
+<Aviso titulo="También hay fallos en los programas">
+  Heartbleed, de 2014, permitía leer la memoria de un servidor. No era un error de TLS, sino de una versión
+  de OpenSSL. La configuración correcta no evita la necesidad de actualizar la biblioteca.
+</Aviso>
+
+## Practícalo en tu equipo
+
+```bash
+openssl s_client -connect example.com:443 -servername example.com -tls1_2 -brief </dev/null
+openssl s_client -connect example.com:443 -servername example.com -tls1_3 -brief </dev/null
+```
+
+Cada orden obliga a utilizar una versión. Comprueba si el servidor admite las dos y compara los
+algoritmos que se negocian en cada una.
+
+<Pregunta
+  texto="Una web admite TLS 1.0 y TLS 1.3. ¿Qué utilizará un navegador actual y qué riesgo queda?"
+  opciones={["TLS 1.3, y siguen expuestos los clientes antiguos", "TLS 1.0, porque es la más compatible", "TLS 1.3, y no queda ningún riesgo"]}
+  correcta={0}
+>
+  El navegador utilizará TLS 1.3, y esa negociación está protegida para que un atacante no pueda forzar una
+  versión inferior. El riesgo permanece para los clientes que solo admiten TLS 1.0, que seguirán
+  conectándose con una versión retirada sin que nadie lo advierta.
+</Pregunta>

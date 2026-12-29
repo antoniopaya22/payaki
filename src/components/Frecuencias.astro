@@ -1,0 +1,58 @@
+---
+// Un texto cifrado por desplazamiento se delata por la frecuencia de sus letras.
+import { desplaza, ESPANOL, frecuencias, parecido } from "../practica/figuras";
+import ComoSeLee from "./ComoSeLee.astro";
+
+const claro = "LA REUNION SERA EL LUNES A LAS OCHO EN LA SALA DEL FONDO Y NADIE DEBE SABER QUE EL ACUERDO ESTA CERRADO DESDE EL MES PASADO";
+const cifrado = desplaza(claro, 11);
+const [ancho, alto, tope] = [100 / 26, 46, 18];
+const alturas = (lista: number[]) => lista.map((f) => Math.min(1, f / tope) * alto);
+const letras = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+const suyas = alturas(frecuencias(cifrado));
+---
+
+<frecuencias-pki data-ancha data-cifrado={cifrado} class="figura block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Encuentra la clave sin probarlas todas</p>
+  <svg viewBox="0 0 100 54" role="img" aria-label="Frecuencia de cada letra en el mensaje, comparada con la del español" class="mt-4 w-full rounded-2xl bg-relleno in-data-clase:max-h-[42vh]">
+    {alturas(ESPANOL).map((h, i) => <rect x={i * ancho + 0.45} y={alto + 2 - h} width={ancho - 0.9} height={h} rx="0.5" class="fill-suave/35" />)}
+    {suyas.map((h, i) => <rect data-frecuencia x={i * ancho + 1.15} y={alto + 2 - h} width={ancho - 2.3} height={h} rx="0.4" class="fill-marca" />)}
+    {letras.map((l, i) => <text x={(i + 0.5) * ancho} y="52" text-anchor="middle" class="fill-tinta" font-size="2.7" font-weight="600">{l}</text>)}
+  </svg>
+  <label for="frec-clave" class="mt-4 block font-semibold">Desplazamiento que se deshace: <span data-clave>0</span></label>
+  <input id="frec-clave" type="range" min="0" max="25" value="0" class="mt-1.5 h-8 w-full accent-marca" />
+  <div class="mt-2 grid gap-2.5 sm:grid-cols-[1fr_auto]">
+    <output for="frec-clave" data-texto class="min-h-[7.5em] rounded-2xl bg-bloque px-5 py-4 font-mono leading-snug text-white sm:min-h-[5.5em]">{cifrado}</output>
+    <p role="status" class="grid content-center rounded-2xl bg-claro px-5 py-3 text-center max-sm:grid-flow-col max-sm:items-center max-sm:justify-start max-sm:gap-3"><strong data-parecido class="letra-cifra">{parecido(cifrado)} %</strong><span class="letra-nota">parecido al español</span></p>
+  </div>
+  <ComoSeLee>
+    Las barras claras indican cuánto aparece cada letra en un texto en español: las más frecuentes son la E y la A. Las oscuras, cuánto
+    aparece en el mensaje al deshacer el desplazamiento elegido. Con la clave correcta coinciden.
+  </ComoSeLee>
+</frecuencias-pki>
+
+<script>
+  import { desplaza, frecuencias, parecido } from "../practica/figuras";
+
+  class FrecuenciasPki extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const clave = Number(this.querySelector("input")!.value);
+      const texto = desplaza(this.dataset.cifrado!, -clave);
+      this.querySelector("[data-clave]")!.textContent = String(clave);
+      this.querySelector("[data-texto]")!.textContent = texto;
+      this.querySelector("[data-parecido]")!.textContent = `${parecido(texto)} %`;
+      const suyas = frecuencias(texto);
+      this.querySelectorAll("[data-frecuencia]").forEach((barra, i) => {
+        const alto = Math.min(1, suyas[i] / 18) * 46;
+        barra.setAttribute("y", String(48 - alto));
+        barra.setAttribute("height", String(alto));
+      });
+    }
+  }
+  customElements.define("frecuencias-pki", FrecuenciasPki);
+</script>

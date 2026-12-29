@@ -1,0 +1,107 @@
+---
+titulo: Documentar, revisar y auditar
+remate: y auditar
+resumen: Qué contiene una CPS, cómo se mantiene al día y qué hace un auditor con ella.
+orden: 29
+tema: politicas
+practicas: [quien-cumple-las-normas]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Clasifica from "../../components/Clasifica.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Una CP y una CPS solo son útiles si se pueden consultar, si están al día y si alguien comprueba que se
+cumplen. Las CA públicas las publican en su web, normalmente en un apartado llamado «repositorio» o
+«documentación legal». Puedes abrir la de cualquiera de ellas y leerla.
+
+## Cómo está organizada una CPS
+
+Suelen superar las cincuenta páginas, pero casi todas siguen el índice del RFC 3647. Conocerlo permite
+encontrar un dato en un documento que no has visto nunca. Busca cada uno en su capítulo:
+
+<Clasifica
+  titulo="¿En qué capítulo lo buscarías?"
+  sitios={[
+    ["1. Introducción", "Quién participa y para qué sirven los certificados"],
+    ["2. Publicación", "Dónde y cuándo se publica la información"],
+    ["3. Identificación", "Cómo se comprueba al solicitante"],
+    ["4. Ciclo de vida", "Solicitud, emisión, renovación y revocación"],
+    ["5. Controles de gestión", "Instalaciones, personal y registros"],
+    ["6. Controles técnicos", "Claves, HSM y redes"],
+    ["7. Perfiles", "Contenido de certificados, CRL y OCSP"],
+    ["8. Auditoría", "Quién audita, cada cuánto y qué"],
+    ["9. Aspectos legales", "Precios, responsabilidad y privacidad"],
+  ]}
+  cosas={[
+    { texto: "Cuánto tarda la CA en revocar un certificado desde que se le avisa.", sitio: 3, nombre: "Plazo de revocación", porque: "La revocación forma parte del ciclo de vida, igual que la renovación." },
+    { texto: "Si la clave de la CA se guarda en un HSM y de qué nivel.", sitio: 5, nombre: "Custodia de la clave", porque: "La generación y la protección de las claves son controles técnicos." },
+    { texto: "Qué documento tiene que presentar una persona para demostrar su identidad.", sitio: 2, nombre: "Prueba de identidad", porque: "Es la validación inicial de la identidad." },
+    { texto: "Si se puede utilizar el certificado para firmar programas.", sitio: 0, nombre: "Usos permitidos", porque: "Los usos permitidos y prohibidos delimitan el alcance del documento." },
+    { texto: "Qué ocurre si la CA emite por error un certificado y alguien sufre un perjuicio.", sitio: 8, nombre: "Responsabilidad", porque: "Las garantías y los límites de responsabilidad son aspectos legales." },
+    { texto: "Qué formación recibe quien aprueba las solicitudes.", sitio: 4, nombre: "Formación del personal", porque: "Los requisitos del personal se tratan con los controles de gestión." },
+    { texto: "Qué extensiones incluye el certificado de un servidor web.", sitio: 6, nombre: "Extensiones", porque: "El perfil describe campo a campo lo que contiene cada tipo de certificado." },
+    { texto: "Cada cuánto revisa la CA una empresa independiente.", sitio: 7, nombre: "Auditoría externa", porque: "Tiene un capítulo propio, con la periodicidad y el alcance." },
+    { texto: "En qué dirección se pueden consultar los documentos y las listas que publica la CA.", sitio: 1, nombre: "Repositorio", porque: "El repositorio, y cuándo se actualiza, se describe en el capítulo 2." },
+  ]}
+>
+  Los nueve capítulos son los del RFC 3647, con el nombre abreviado. Lee cada dato y pulsa el capítulo en el que lo buscarías.
+</Clasifica>
+
+## Mantenerla al día
+
+Los algoritmos, las normas y los procedimientos cambian. Las CA públicas deben revisar sus documentos al
+menos una vez al año, aunque no haya cambios. Cada versión lleva número, fecha y una relación de lo que se
+ha modificado.
+
+Las versiones anteriores no se eliminan. Un certificado emitido hace tres años se evalúa con la CPS que
+estaba vigente entonces, no con la actual.
+
+## Auditorías
+
+Una auditoría compara tres cosas: lo que exige la política, lo que dice el procedimiento y lo que demuestran
+los registros.
+
+- **Interna.** La realiza la propia organización, de forma periódica. Sirve para detectar y corregir los
+  problemas antes de que tengan consecuencias.
+- **Externa.** La realiza una entidad independiente, y su resultado es el que cuenta para los demás. Las CA
+  de web pública la pasan cada año, y los prestadores cualificados de la Unión Europea, al menos cada 24
+  meses.
+
+Lo que no se cumple se denomina **no conformidad**. No es un suspenso, sino el comienzo de un
+procedimiento:
+
+<Escalones pasos={[
+  ["Hallazgo", "«En 3 de las 40 emisiones revisadas falta el registro de la comprobación de identidad»."],
+  ["Corrección", "Se resuelven los tres casos: se comprueba la identidad o se revocan los certificados."],
+  ["Causa", "La aplicación permitía aprobar la solicitud sin adjuntar el registro."],
+  ["Acción correctiva", "La aplicación lo exige. En la siguiente auditoría se comprueba que ha funcionado."],
+]} />
+
+Resolver solo los tres casos no es suficiente. Si no se elimina la causa, habrá otros tres al año
+siguiente.
+
+## Responsabilidades
+
+La documentación también establece qué debe hacer cada parte. La CA responde de lo que comprueba y de
+revocar a tiempo. El titular, de proteger su clave y avisar si la pierde. Quien confía en el certificado
+tiene que validarlo, incluida la revocación, y utilizarlo solo para los usos previstos.
+
+Si algo sale mal, ese reparto determina quién responde. Una emisión negligente puede obligar a la CA a
+indemnizar a quien haya sufrido un perjuicio.
+
+<Aviso titulo="Un documento copiado se detecta">
+  Es frecuente encontrar una CPS adaptada de otra CA que describe procedimientos que nadie aplica. Es
+  preferible un documento breve que se cumpla a uno extenso que no, porque el auditor comparará cada
+  frase con los registros.
+</Aviso>
+
+<Pregunta
+  texto="Una CA mejora su procedimiento y empieza a comprobar la identidad por videollamada, pero no actualiza la CPS. ¿Es una no conformidad?"
+  opciones={["No, porque el procedimiento es mejor", "Sí, porque lo que hace no coincide con lo que declara", "Solo si alguien reclama"]}
+  correcta={1}
+>
+  Sí. Quien confía en la CA se basa en lo que está publicado, y el auditor comprueba que coincida con lo que
+  se hace. Primero se aprueba y se publica la nueva versión, y después se aplica el cambio.
+</Pregunta>

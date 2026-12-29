@@ -1,31 +1,36 @@
 ---
-titulo: Ciclo de vida de una clave
-remate: de una clave
-resumen: Generación, distribución, custodia, renovación y destrucción. Cada fase tiene sus propios riesgos.
-orden: 10
-tema: algoritmos
-practicas: [cuando-termina-una-clave, adivina-una-clave, cambia-la-clave-maestra]
+titulo: Generación y distribución de claves
+remate: de claves
+resumen: Las fases de la vida de una clave, por qué debe ser impredecible y cómo se hace llegar a quien la necesita.
+orden: 25
+tema: claves
+practicas: [adivina-una-clave]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import ClaveEncerrada from "../../components/ClaveEncerrada.astro";
 import Escalones from "../../components/Escalones.astro";
 import PocoAzar from "../../components/PocoAzar.astro";
 import Pregunta from "../../components/Pregunta.astro";
-import RelevoClaves from "../../components/RelevoClaves.astro";
+import Protocolo from "../../components/Protocolo.astro";
 
 La mayoría de los incidentes no se deben a un fallo de los algoritmos, sino a una gestión incorrecta
 de las claves: una clave publicada en un repositorio, enviada por mensajería o generada sin
 suficiente aleatoriedad.
 
+Gestionar una clave es ocuparse de ella durante toda su vida, no solo al crearla:
+
 <Escalones pasos={[
   ["Generación", "Con un generador aleatorio de calidad y en el equipo donde se va a utilizar."],
   ["Distribución", "La clave pública, acompañada de una prueba de su titularidad. La privada, si es posible, no se transmite."],
-  ["Custodia y uso", "Cifrada, con acceso restringido y con registro de cada utilización."],
-  ["Fin de la vida útil", "Se sustituye por otra, se revoca su certificado si se ha visto comprometida y se destruye cuando ya no se necesita."],
+  ["Almacenamiento y uso", "Cifrada, con acceso restringido y con registro de cada utilización."],
+  ["Rotación, revocación y destrucción", "Se sustituye por otra, se revoca si se ha visto comprometida y se destruye cuando ya no se necesita."],
 ]} />
 
 ## Generación
+
+Una clave debe ser impredecible. La medida de esa impredecibilidad es la **entropía**: una clave de 128
+bits generada al azar tiene 128 bits de entropía, pero otra del mismo tamaño puede tener muchos menos si
+procede de un generador defectuoso.
 
 Entre 2006 y 2008, una modificación en Debian dejó a OpenSSL casi sin aleatoriedad. Las claves tenían
 el tamaño correcto y aparentaban ser normales, pero solo existían 32 768 posibles de cada tipo. Un
@@ -41,72 +46,51 @@ posibles sea inabarcable.
 Utiliza siempre el generador del sistema operativo, y presta especial atención a los dispositivos
 recién encendidos y a las máquinas virtuales clonadas, que pueden arrancar en el mismo estado.
 
-## Custodia
+## Distribución
 
-Una clave permanece almacenada la mayor parte de su vida, y es entonces cuando está más expuesta. El
-nivel de protección depende del uso:
+La mejor forma de distribuir una clave privada es no hacerlo: cada equipo genera la suya y envía solo la
+pública. Cuando hay que entregar una clave simétrica, se necesitan dos garantías, y es habitual olvidar
+la segunda:
 
-- **Equipo personal o pruebas:** un archivo protegido con contraseña.
-- **Aplicaciones:** un servicio de gestión de claves, que controla y registra el acceso y permite
-  automatizar la renovación.
-- **Claves críticas, como la de una CA:** un módulo de seguridad hardware (HSM). La clave se genera y
-  se utiliza en su interior, de modo que las aplicaciones solicitan firmas pero no acceden a la
-  clave.
+1. **Confidencialidad.** Que nadie la lea en el camino.
+2. **Autenticación.** Que la reciba quien debe y que proceda de quien dice enviarla.
 
-El navegador ofrece una versión reducida de este mecanismo. Intenta extraer la clave:
+Lo habitual es cifrar la clave con la pública del destinatario. Así se entrega una clave a una aplicación
+que se acaba de instalar:
 
-<ClaveEncerrada />
+<Protocolo
+  titulo="Entrega de una clave simétrica"
+  quienes={["Servicio de claves", "Aplicación"]}
+  tienen={[["Clave maestra", "Lista de aplicaciones autorizadas"], ["Certificado", "Clave privada"], []]}
+  pregunta={{ antes: 2, texto: "La clave va a viajar cifrada con la pública de la aplicación. ¿Hace falta comprobar antes su certificado?", opciones: ["Sí", "No, porque va cifrada"], correcta: 0, porque: "Sin esa comprobación se cifraría para cualquiera que enviase su clave pública, incluido un atacante." }}
+  mensajes={[
+    { de: 1, a: 0, nombre: "Solicitud firmada", texto: "Incluye el certificado y un dato nuevo, para que no se pueda reutilizar.", gana: [["Solicitud", "Clave pública de la aplicación"], [], ["Solicitud"]] },
+    { de: 0, a: 0, nombre: "Comprobación", texto: "Verifica la firma, el certificado y que la aplicación figure entre las autorizadas.", gana: [["Aplicación identificada"], [], []] },
+    { de: 0, a: 0, nombre: "Genera la clave", texto: "Es aleatoria. Se guarda cifrada con la clave maestra.", gana: [["Clave de datos"], [], []] },
+    { de: 0, a: 1, nombre: "Clave de datos cifrada", texto: "Con la pública de la aplicación. Quien observa la red no puede abrirla.", cifrado: true, gana: [[], ["Clave de datos cifrada"], ["Clave de datos cifrada"]] },
+    { de: 1, a: 1, nombre: "Descifrado", texto: "La abre con su clave privada y la mantiene solo en memoria.", gana: [[], ["Clave de datos"], []] },
+    { de: 0, a: 0, nombre: "Registro", texto: "Anota qué clave se entregó, a quién y cuándo. No anota la clave.", gana: [["Entrega registrada"], [], []] },
+  ]}
+/>
 
-<Aviso titulo="Limitaciones de un HSM">
-  Un HSM impide copiar la clave, pero no que alguien con acceso solicite firmas indebidas. Es
-  necesario controlar quién puede utilizarlo. También hay que prever una copia de seguridad: muchos
-  modelos permiten exportar la clave cifrada para importarla en otro equipo.
+El correo electrónico, un chat o un documento compartido no son canales adecuados. La clave queda
+almacenada en ellos y se copia a otros equipos, aunque la conexión vaya cifrada.
+
+En organizaciones grandes, la distribución queda registrada y se audita. Saber quién tiene cada clave es
+imprescindible para poder retirarla.
+
+<Aviso titulo="Equilibrio entre seguridad y uso">
+  Un procedimiento demasiado complicado acaba esquivándose. Si pedir una clave por la vía correcta tarda
+  una semana, alguien la enviará por mensajería. Automatizar la entrega evita ese problema mejor que
+  prohibirlo.
 </Aviso>
 
-## Claves que protegen otras claves
-
-En lugar de custodiar muchas claves por separado, es habitual cifrar cada archivo con una clave propia
-y proteger todas esas claves con una **clave maestra**. Es comparable a guardar las llaves de un
-edificio en una caja fuerte.
-
-La ventaja es que, al renovar la clave maestra, solo hay que volver a cifrar las claves de los
-archivos y no su contenido. El inconveniente es que la clave maestra se convierte en el principal
-objetivo de un ataque.
-
-## Periodicidad de la renovación
-
-La frecuencia depende del uso y de la exposición. La clave de un servidor web, conectado de forma
-permanente, debería renovarse en semanas o meses, y de forma automática.
-
-Entre las que más duran están las de las autoridades de certificación, que se explican en el tema
-siguiente. La de una CA intermedia se renueva cada pocos años. La de una CA raíz privada puede durar
-veinte, porque permanece desconectada, se usa en contadas ocasiones y sustituirla obliga a actualizar
-todos los equipos que confían en ella. En la web pública el plazo es menor: Mozilla retira la confianza
-a las raíces cuya clave tiene más de quince años.
-
-Al renovar una clave, pon en servicio la nueva antes de retirar la anterior. La renovación no protege
-la información que ya se haya obtenido con la clave antigua.
-
-## Pérdida y robo
-
-Si se **pierde** una clave, su titular no puede utilizarla, pero tampoco nadie más. Si la clave es
-**robada**, otra persona puede suplantar al titular. En ese caso hay que generar una clave nueva,
-revocar el certificado y revisar qué se ha firmado con la anterior.
-
-El alcance de un robo depende de para qué se utiliza la clave y de cuándo se renovó. Compara los casos:
-
-<RelevoClaves />
-
-Conviene tener copia de seguridad de las claves de cifrado, porque su pérdida impide recuperar los
-datos. No conviene en las claves con las que firma una persona: si existen dos copias, ya no se puede
-afirmar que solo el titular pudo firmar. La clave de una CA es una excepción. Se guarda una copia cifrada,
-bajo el control de varias personas, porque perderla obligaría a sustituir la CA.
-
 <Pregunta
-  texto="Roban la clave de un servidor. Se renueva el certificado, pero se reutiliza la misma clave para no modificar la configuración. ¿Queda resuelto el problema?"
-  opciones={["No, el atacante conserva la clave privada", "Sí, el certificado anterior ya no se utiliza", "Sí, si además se revoca el anterior"]}
-  correcta={0}
+  texto="Hay que entregar una clave AES a otra empresa. ¿Cuál es la opción más adecuada?"
+  opciones={["En un ZIP con contraseña, con la contraseña en otro correo", "Cifrada con su clave pública, tras comprobar que es suya", "Por videollamada, dictándola"]}
+  correcta={1}
 >
-  No. El certificado es nuevo, pero el atacante conserva la clave privada que le corresponde. Hay que
-  generar otra clave, solicitar un certificado con ella y revocar el anterior.
+  Cifrada con su clave pública, siempre que se haya comprobado a quién pertenece, por ejemplo con un
+  certificado. Dos correos llegan al mismo buzón, así que quien acceda a uno tendrá el otro. Dictarla
+  obliga a que alguien la conozca y la escriba.
 </Pregunta>

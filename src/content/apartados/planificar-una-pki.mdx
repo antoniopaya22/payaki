@@ -1,0 +1,83 @@
+---
+titulo: Planificar la integración
+remate: la integración
+resumen: Qué hay que decidir antes de instalar nada y cuándo conviene una CA pública, una propia o un prestador cualificado.
+orden: 36
+tema: integracion
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Efectos from "../../components/Efectos.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Crear una CA lleva unos minutos. Integrarla en una organización consiste en conseguir que cientos de equipos
+y aplicaciones obtengan sus certificados, los renueven y dejen de aceptar los revocados sin que nadie tenga
+que acordarse. Las decisiones que lo permiten se toman antes de instalar nada.
+
+<Escalones pasos={[
+  ["Necesidades", "Qué hay que identificar: webs, servidores internos, personas, dispositivos o programas. Cada caso puede requerir una solución distinta."],
+  ["Emisor", "Una CA pública, una propia o un prestador cualificado, según quién tenga que confiar en el certificado."],
+  ["Jerarquía y políticas", "Cuántas CA, quién aprueba las solicitudes, cuánto duran los certificados y dónde se guardan las claves."],
+  ["Operación", "Cómo se solicitan, se distribuyen, se renuevan y se revocan. Si algún paso es manual, hay que indicar quién lo hace."],
+]} />
+
+## Qué emisor elegir
+
+La pregunta que lo decide es quién tiene que confiar en el certificado. Combina las dos respuestas:
+
+<Efectos
+  calculo="emisor"
+  preguntas={[
+    { titulo: "¿Quién tiene que confiar en él?", opciones: [["todos", "Cualquier persona, con su navegador"], ["propios", "Los equipos de la organización"], ["tercero", "Quien pueda impugnarlo, como un juzgado"]] },
+    { titulo: "¿Qué identifica?", opciones: [["dominio", "Un dominio público"], ["interno", "Un nombre interno"], ["persona", "A una persona que firma"]] },
+  ]}
+  resultado="Qué ofrece cada opción"
+  efectos={[["publica", "CA pública"], ["propia", "CA propia"], ["cualificado", "Prestador cualificado"]]}
+>
+  Es una orientación general. Una misma organización suele utilizar varias opciones a la vez: una CA pública para su web, una propia
+  para sus servidores internos y un prestador cualificado para las firmas de sus representantes.
+</Efectos>
+
+Una CA propia no es gratuita, aunque el programa lo sea. Hay que custodiar su clave, publicar las listas de
+revocación, distribuir la raíz y atender las incidencias. También existen servicios que la gestionan a
+cambio de una cuota.
+
+## Revocación y renovación desde el principio
+
+Son las dos partes que más se olvidan, porque no hacen falta el primer día.
+
+- **Dónde se publica la CRL.** La dirección se incluye en cada certificado y no se puede cambiar después. Debe
+  ser un nombre estable y accesible desde todos los equipos que tengan que consultarlo.
+- **Qué hace cada aplicación si no obtiene respuesta.** Hay que decidirlo en cada caso: en un control de acceso
+  puede ser razonable rechazar; en un servicio crítico, avisar y continuar.
+- **Cómo se renueva cada certificado.** Para cada tipo hay un procedimiento automático o una persona
+  responsable. No hay una tercera opción.
+
+## Empezar poco a poco
+
+Una integración gradual permite corregir los errores con un alcance limitado:
+
+1. **Prueba.** Una CA de laboratorio, con una raíz distinta de la definitiva.
+2. **Piloto.** Un servicio poco crítico, completo: emisión, renovación y revocación.
+3. **Despliegue.** El resto, por grupos, con un inventario desde el primer certificado.
+
+Antes de dar por bueno el piloto, revoca un certificado y comprueba que deja de aceptarse. Es la prueba que
+más problemas descubre.
+
+<Aviso titulo="La raíz de pruebas no pasa a producción">
+  Una CA creada para probar suele tener su clave en un portátil y copias en varios sitios. Si se convierte en
+  la definitiva, todos esos descuidos pasan a formar parte de la PKI. La raíz de producción se crea de nuevo,
+  con un procedimiento documentado.
+</Aviso>
+
+<Pregunta
+  texto="Una empresa necesita certificados para sus servidores internos, a los que solo acceden sus propios equipos. ¿Qué opción encaja mejor?"
+  opciones={["Una CA propia, con la raíz instalada en sus equipos", "Certificados autofirmados en cada servidor", "Un prestador cualificado"]}
+  correcta={0}
+>
+  Una CA propia permite certificar nombres internos y decidir los plazos, y basta con instalar una raíz en los
+  equipos. Con certificados autofirmados habría que instalar uno por servidor, y los usuarios se
+  acostumbrarían a ignorar los avisos.
+</Pregunta>

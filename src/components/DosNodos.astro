@@ -1,0 +1,102 @@
+---
+// Un certificado renovado que todavía no llega a los usuarios: hay que copiarlo y recargarlo en cada nodo.
+import { despliegue, type Nodo } from "../practica/figuras";
+import ComoSeLee from "./ComoSeLee.astro";
+import SiNo from "./SiNo.astro";
+
+const nodos = ["A", "B"];
+const { titulo, texto, tono } = despliegue(false, [{ disco: 1, memoria: 1 }, { disco: 1, memoria: 1 }] satisfies Nodo[], false);
+---
+
+<dos-nodos data-ancha class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <p class="letra-figura">Renueva el certificado de una web con dos nodos</p>
+  <fieldset class="mt-3">
+    <legend class="sr-only">Fecha</legend>
+    <div class="flex flex-wrap gap-2">
+      {["10 días antes de caducar", "Un día después"].map((cuando, i) => <label class="pildora"><input type="radio" name="nodos-fecha" value={i} checked={!i} class="sr-only" />{cuando}</label>)}
+    </div>
+  </fieldset>
+  <div class="mt-4 grid gap-2.5 @2xl:grid-cols-3">
+    <div class="flex flex-col rounded-2xl bg-relleno p-4">
+      <p class="font-semibold">CA</p>
+      <p data-ca class="mt-1 grow leading-snug">Ha emitido el certificado anterior.</p>
+      <button type="button" data-hace="emite" class="boton boton-figura mt-3 w-full">Solicitar otro</button>
+    </div>
+    {nodos.map((nombre, i) => (
+      <div data-nodo={i} data-va="si" class="group/va flex flex-col rounded-2xl bg-relleno p-4">
+        <p class="font-semibold">Nodo {nombre}</p>
+        <dl class="mt-1 grid gap-0.5 leading-snug">
+          <div class="flex justify-between gap-3"><dt>Archivo</dt><dd data-disco class="font-semibold">Anterior</dd></div>
+          <div class="flex justify-between gap-3"><dt>Servicio</dt><dd data-memoria class="font-semibold">Anterior</dd></div>
+        </dl>
+        <p class="mt-2.5 flex grow items-start gap-2.5 leading-snug"><SiNo /><span data-ve>El usuario recibe un certificado vigente.</span></p>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" data-hace={`copia-${i}`} disabled class="boton boton-2 px-3! bg-tarjeta! hover:bg-claro! disabled:opacity-50">Copiar</button>
+          <button type="button" data-hace={`recarga-${i}`} class="boton boton-2 px-3! bg-tarjeta! hover:bg-claro!">Recargar</button>
+        </div>
+      </div>
+    ))}
+  </div>
+  <div role="status" data-tono={tono} class="mt-2.5 min-h-[7em] rounded-2xl bg-claro px-5 py-4 data-[tono=bien]:bg-lima data-[tono=bien]:text-botella data-[tono=mal]:bg-invalido-fondo sm:min-h-[5.5em]">
+    <p data-titulo class="letra-figura">{titulo}</p>
+    <p data-texto class="mt-1 leading-snug">{texto}</p>
+  </div>
+  <button type="button" data-hace="vuelve" class="enlace relative dedo mt-3 rounded-md">Volver a empezar</button>
+  <ComoSeLee>
+    «Archivo» es el certificado guardado en el disco de cada nodo. «Servicio» es el que tiene cargado el programa, que es el que reciben
+    los usuarios. Muchos servidores solo leen el archivo al arrancar o al recargar la configuración.
+  </ComoSeLee>
+</dos-nodos>
+
+<script>
+  import { despliegue, type Nodo } from "../practica/figuras";
+
+  class DosNodos extends HTMLElement {
+    emitido = false;
+    nodos: Nodo[] = [];
+
+    connectedCallback() {
+      this.empieza();
+      this.addEventListener("change", () => this.pinta());
+      this.addEventListener("click", (e) => {
+        const hace = (e.target as HTMLElement).closest<HTMLElement>("[data-hace]")?.dataset.hace;
+        if (!hace) return;
+        const [que, cual] = hace.split("-");
+        const nodo = this.nodos[Number(cual)];
+        if (que === "vuelve") this.empieza();
+        if (que === "emite") this.emitido = true;
+        if (que === "copia") nodo.disco = 2;
+        if (que === "recarga") nodo.memoria = nodo.disco;
+        this.pinta();
+      });
+      this.pinta();
+    }
+
+    empieza() {
+      this.emitido = false;
+      this.nodos = [{ disco: 1, memoria: 1 }, { disco: 1, memoria: 1 }];
+    }
+
+    pinta() {
+      const caducado = this.querySelector<HTMLInputElement>("input:checked")!.value === "1";
+      const nombre = (cual: 1 | 2) => (cual === 1 ? "Anterior" : "Nuevo");
+      const { titulo, texto, tono } = despliegue(this.emitido, this.nodos, caducado);
+      this.querySelector<HTMLElement>("[data-tono]")!.dataset.tono = tono;
+      this.querySelector("[data-titulo]")!.textContent = titulo;
+      this.querySelector("[data-texto]")!.textContent = texto;
+      this.querySelector("[data-ca]")!.textContent = this.emitido ? "Ha emitido el certificado nuevo. El anterior sigue siendo válido hasta su fecha." : "Ha emitido el certificado anterior.";
+      this.querySelector<HTMLButtonElement>("[data-hace=emite]")!.disabled = this.emitido;
+      this.querySelectorAll<HTMLElement>("[data-nodo]").forEach((caja, i) => {
+        const { disco, memoria } = this.nodos[i];
+        const falla = memoria === 1 && caducado;
+        caja.dataset.va = falla ? "no" : "si";
+        caja.querySelector("[data-disco]")!.textContent = nombre(disco);
+        caja.querySelector("[data-memoria]")!.textContent = nombre(memoria);
+        caja.querySelector("[data-ve]")!.textContent = falla ? "El usuario ve un aviso de certificado caducado." : "El usuario recibe un certificado vigente.";
+        caja.querySelector<HTMLButtonElement>(`[data-hace=copia-${i}]`)!.disabled = !this.emitido || disco === 2;
+      });
+    }
+  }
+  customElements.define("dos-nodos", DosNodos);
+</script>

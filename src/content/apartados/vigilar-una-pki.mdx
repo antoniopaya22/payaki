@@ -1,0 +1,118 @@
+---
+titulo: Auditoría y monitorización
+remate: y monitorización
+resumen: Qué se registra en una PKI, cómo se relacionan los registros y qué avisos merecen la pena.
+orden: 34
+tema: seguridad
+practicas: [audita-una-ca]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Efectos from "../../components/Efectos.astro";
+import Escalones from "../../components/Escalones.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Las medidas de protección reducen la probabilidad de un incidente, pero no la eliminan. Cuando ocurre, la
+diferencia entre un problema menor y uno grave suele estar en cuánto se tarda en descubrirlo.
+
+La **monitorización** es continua y busca lo que está ocurriendo ahora. La **auditoría** es periódica y
+comprueba si lo que se hizo era correcto. Las dos dependen de lo mismo: unos registros completos y en los
+que se pueda confiar.
+
+## Qué se registra
+
+- Solicitudes, aprobaciones y rechazos, con la persona responsable.
+- Certificados emitidos y revocados, con su número de serie.
+- Cada uso de la clave de la CA, anotado por el propio HSM.
+- Accesos a los sistemas, correctos y fallidos.
+- Cambios de configuración, de permisos y de plantillas.
+- Arranque y parada del propio registro.
+
+Los registros se envían a otro sistema en el momento en que se generan. Si se quedan en el servidor de la
+CA, quien lo controle podrá modificarlos. También es necesario que todos los relojes estén sincronizados,
+porque sin una hora común no se pueden comparar.
+
+## Relacionar los registros
+
+Un registro aislado indica lo que ha pasado en un sistema. Al cruzar dos se descubre lo que ninguno muestra
+por separado. Si la autoridad de registro aprobó 7 solicitudes y el HSM realizó 8 firmas, falta explicar
+una.
+
+Esta es la actividad de una noche en una CA. Tres de los hechos son incidentes y dos son legítimos. Activa
+las reglas que detecten los primeros sin generar demasiados avisos por los segundos:
+
+<Efectos
+  calculo="alertas"
+  casillas={{
+    titulo: "Reglas de aviso",
+    opciones: [["solicitud", "Una firma sin solicitud aprobada"], ["horario", "Una firma fuera del horario laboral"], ["volumen", "Más de 50 firmas en una hora"], ["config", "Un cambio de configuración"]],
+    puestas: ["horario", "volumen"],
+  }}
+  resultado="Qué ocurrió esa noche"
+  efectos={[
+    ["firma", "02:14. El HSM firma un certificado para banco.example"],
+    ["registro", "02:20. Se desactiva el envío de registros"],
+    ["lento", "Durante cinco días, una emisión diaria a mediodía que nadie solicitó"],
+    ["renovacion", "03:00. Se renuevan 80 certificados de forma automática"],
+    ["parche", "04:30. Un técnico aplica una actualización autorizada"],
+  ]}
+>
+  El icono verde indica que un incidente se detecta o que un hecho legítimo no molesta. El rojo, que un incidente pasa inadvertido. El
+  triángulo, que hay un aviso por algo legítimo.
+</Efectos>
+
+Las reglas que parecen más evidentes, como el horario o el volumen, son las que más falsas alarmas producen
+y las más fáciles de eludir: basta con actuar despacio y en horario de oficina. Las que comparan dos
+registros son más precisas.
+
+Un exceso de avisos tiene el mismo efecto que no tener ninguno. Cuando la mayoría son falsos, dejan de
+leerse.
+
+## Revisar los certificados
+
+Vigilar los sistemas propios no basta, porque un certificado indebido puede proceder de otra CA. Hay tres
+comprobaciones periódicas:
+
+1. **Inventario frente a la realidad.** Buscar en la red los certificados que se están utilizando y
+   compararlos con los que constan.
+2. **Cadena y configuración.** Comprobar que cada servidor entrega la cadena completa y no admite versiones
+   retiradas.
+3. **Certificados de terceros.** Recibir un aviso cuando se publique uno nuevo para tus dominios en
+   Certificate Transparency.
+
+## Poner a prueba la PKI
+
+- **Revisión de configuración.** Compara cada sistema con lo que establece la política: permisos, plantillas,
+  algoritmos y versiones.
+- **Prueba de intrusión.** Un equipo especializado, con autorización por escrito y un alcance definido,
+  intenta conseguir un certificado que no le corresponde.
+- **Simulacro.** Se ensaya un incidente, como el compromiso de una CA intermedia, y se mide cuánto se tarda en
+  revocar y sustituir.
+
+## Del aviso a la respuesta
+
+<Escalones pasos={[
+  ["Confirmar", "Averiguar si el aviso corresponde a un hecho real y qué certificados están afectados."],
+  ["Contener", "Retirar accesos, detener la emisión y revocar lo que corresponda."],
+  ["Recuperar", "Emitir de nuevo con claves nuevas y comprobar que los servicios funcionan."],
+  ["Aprender", "Determinar la causa, corregirla y revisar por qué no se detectó antes."],
+]} />
+
+Cada paso debe tener un responsable y un sustituto, con un teléfono al que se pueda llamar de madrugada. Un
+plan que se lee por primera vez durante el incidente no es un plan.
+
+<Aviso titulo="No borres las pruebas">
+  Al descubrir una intrusión, lo primero que se piensa es reinstalar el servidor. Antes hay que conservar una
+  copia de los registros y del disco. Sin ellos no se puede saber qué certificados se emitieron, que es
+  justo lo que hay que revocar.
+</Aviso>
+
+<Pregunta
+  texto="Los registros de la RA y los del HSM no coinciden: el HSM ha hecho una firma más. ¿Qué indica?"
+  opciones={["Que el HSM está averiado", "Que se ha firmado algo sin una solicitud aprobada", "Nada, siempre hay pequeñas diferencias"]}
+  correcta={1}
+>
+  Indica que la clave de la CA se ha utilizado para algo que nadie aprobó. Puede tener una explicación, como
+  la firma de una CRL, y por eso el registro debe indicar el tipo de operación. Si no la tiene, se trata como
+  un incidente.
+</Pregunta>

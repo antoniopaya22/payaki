@@ -1,0 +1,101 @@
+---
+// Una firma de Schnorr sobre la curva de juguete: las dos partes de la comprobación llegan al mismo punto.
+import ComoSeLee from "./ComoSeLee.astro";
+import { suma } from "../practica/cuentas";
+
+// y² = x³ + 2x + 2 módulo 17
+const [p, a] = [17, 2];
+const G: [number, number] = [5, 1];
+const multiplos: [number, number][] = [];
+for (let P = suma(null, G, a, p); P; P = suma(P, G, a, p)) multiplos.push(P);
+const lado = 20;
+const en = (n: number) => (n + 0.5) * lado;
+const mandos = [["x", "Clave privada", 7], ["k", "Número secreto de esta firma", 5]] as const;
+const pasos = [["P", "Clave pública", "P = x · G"], ["R", "Compromiso", "R = k · G"], ["e", "Resumen", "e = H(R, P, mensaje)"], ["s", "Respuesta", "s = k + e · x"]];
+---
+
+<schnorr-vivo data-ancha data-puntos={JSON.stringify(multiplos)} class="figura @container block rounded-3xl bg-tarjeta p-5 text-base leading-normal sm:p-7">
+  <noscript><p class="mb-3">Esta figura necesita JavaScript.</p></noscript>
+  <div class="grid gap-x-7 gap-y-5 @2xl:grid-cols-[1fr_15rem]">
+    <div>
+      <p class="letra-figura">Firma «Pagar 200 €» y comprueba la firma</p>
+      <div class="mt-3 grid gap-x-6 gap-y-2 @md:grid-cols-2">
+        {mandos.map(([id, texto, valor]) => (
+          <label class="flex flex-col justify-between"><span class="leading-snug">{texto}: <strong class="font-semibold">{id} = <span data-valor={id}>{valor}</span></strong></span><input type="range" name={id} min="2" max="18" value={valor} class="mt-1 h-8 w-full accent-marca" /></label>
+        ))}
+      </div>
+      <dl class="mt-3 grid grid-cols-2 gap-2">
+        {pasos.map(([id, nombre, formula]) => (
+          <div class="rounded-2xl bg-relleno px-4 py-2.5"><dt class="leading-snug"><span class="font-semibold">{nombre}</span><br /><span class="letra-nota">{formula}</span></dt><dd data-da={id} class="mt-0.5 text-lg font-semibold"></dd></div>
+        ))}
+      </dl>
+    </div>
+    <svg viewBox={`0 0 ${p * lado} ${p * lado}`} role="img" aria-label="Los puntos de la curva, con los dos resultados de la comprobación" class="w-full self-center rounded-2xl bg-relleno max-@2xl:max-w-64">
+      {multiplos.map(([x, y]) => <circle cx={en(x)} cy={en(p - 1 - y)} r="5" class="fill-suave/45" />)}
+      <circle data-punto="sG" r="14" fill="none" class="stroke-marca" stroke-width="5"></circle>
+      <circle data-punto="ReP" r="7.5" class="fill-lima stroke-botella" stroke-width="2.5"></circle>
+    </svg>
+  </div>
+  <fieldset class="mt-4">
+    <legend class="font-semibold">Mensaje que recibe quien comprueba</legend>
+    <div class="mt-2 flex flex-wrap gap-2">
+      {["Pagar 200 €", "Pagar 900 €"].map((m, i) => <label class="pildora"><input type="radio" name="schnorr-mensaje" value={m} checked={!i} class="sr-only" />{m}</label>)}
+    </div>
+  </fieldset>
+  <p data-resultado role="status" class="mt-3 min-h-[6em] rounded-2xl bg-claro px-5 py-3.5 leading-snug sm:min-h-[4.6em]"></p>
+  <details class="mt-4">
+    <summary class="relative dedo w-fit rounded-md letra-nota font-semibold text-marca">Firmar otro mensaje con el mismo número secreto</summary>
+    <p data-repite class="mt-2.5 max-w-prose rounded-2xl bg-relleno px-4 py-3"></p>
+  </details>
+  <ComoSeLee>
+    El anillo es <em>s · G</em> y el punto lima, <em>R + e · P</em>. Si coinciden, la firma es correcta. Los dos se calculan sin conocer la
+    clave privada. La curva tiene solo 19 posibilidades y sirve para seguir las operaciones, no para proteger nada.
+  </ComoSeLee>
+</schnorr-vivo>
+
+<script>
+  import { claveDeDos, ORDEN, respuestaSchnorr, resumen19 } from "../practica/figuras";
+
+  class SchnorrVivo extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener("input", () => this.pinta());
+      this.pinta();
+    }
+
+    pinta() {
+      const puntos: [number, number][] = JSON.parse(this.dataset.puntos!);
+      // El múltiplo 0 de G es el punto en el infinito
+      const punto = (n: number) => puntos[((n % ORDEN) + ORDEN) % ORDEN - 1];
+      const escrito = (n: number) => (punto(n) ? `(${punto(n).join(", ")})` : "infinito");
+      const [x, k] = ["x", "k"].map((id) => Number(this.querySelector<HTMLInputElement>(`[name=${id}]`)!.value));
+      const recibido = this.querySelector<HTMLInputElement>("[name=schnorr-mensaje]:checked")!.value;
+      const resume = (mensaje: string) => resumen19(punto(k), punto(x), mensaje);
+      const e = resume("Pagar 200 €");
+      const s = respuestaSchnorr(k, e, x);
+      const suyo = resume(recibido);
+      for (const [id, valor] of Object.entries({ x, k })) this.querySelector(`[data-valor=${id}]`)!.textContent = String(valor);
+      for (const [id, valor] of Object.entries({ P: escrito(x), R: escrito(k), e, s })) this.querySelector(`[data-da=${id}]`)!.textContent = String(valor);
+
+      const [izquierda, derecha] = [s, k + suyo * x];
+      for (const [id, n] of [["sG", izquierda], ["ReP", derecha]] as const) {
+        const circulo = this.querySelector<SVGElement>(`[data-punto=${id}]`)!;
+        const donde = punto(n);
+        circulo.style.display = donde ? "" : "none";
+        if (!donde) continue;
+        circulo.setAttribute("cx", String((donde[0] + 0.5) * 20));
+        circulo.setAttribute("cy", String((16 - donde[1] + 0.5) * 20));
+      }
+      const coincide = izquierda % ORDEN === derecha % ORDEN;
+      this.querySelector("[data-resultado]")!.textContent =
+        `s · G = ${escrito(izquierda)} y R + ${suyo} · P = ${escrito(derecha)}. ` +
+        (coincide ? (recibido === "Pagar 200 €" ? "Coinciden: la firma es correcta." : "Coinciden por casualidad, porque solo hay 19 resúmenes posibles. Con una curva real no ocurre.") : "No coinciden: el mensaje no es el que se firmó.");
+
+      const otro = ["Pagar 300 €", "Pagar 400 €", "Pagar 500 €"].find((m) => resume(m) !== e)!;
+      const e2 = resume(otro);
+      const s2 = respuestaSchnorr(k, e2, x);
+      this.querySelector("[data-repite]")!.textContent =
+        `«${otro}» da e = ${e2} y s = ${s2}. Las dos firmas tienen el mismo R, así que cualquiera puede restarlas: x = (${s} − ${s2}) / (${e} − ${e2}) módulo ${ORDEN} = ${claveDeDos([e, s], [e2, s2])}. Es la clave privada.`;
+    }
+  }
+  customElements.define("schnorr-vivo", SchnorrVivo);
+</script>

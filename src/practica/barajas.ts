@@ -14,7 +14,7 @@ export interface Baraja {
 export const barajas: Baraja[] = [
   {
     id: "que-ha-fallado",
-    tema: "mensaje",
+    tema: "introduccion",
     titulo: "Propiedades de seguridad",
     remate: "de seguridad",
     resumen: "Identifica la propiedad que se ha perdido en cada incidente.",
@@ -35,7 +35,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "que-herramienta-uso",
-    tema: "mensaje",
+    tema: "introduccion",
     titulo: "La herramienta adecuada",
     remate: "adecuada",
     resumen: "Elige entre cifrado, huella, firma y acuerdo de claves según la necesidad.",
@@ -56,7 +56,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "que-clave-toca",
-    tema: "mensaje",
+    tema: "introduccion",
     titulo: "Clave pública o privada",
     remate: "o privada",
     resumen: "Indica qué clave se utiliza para cifrar, descifrar, firmar y comprobar.",
@@ -77,7 +77,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "cuando-termina-una-clave",
-    tema: "algoritmos",
+    tema: "claves",
     titulo: "El final de una clave",
     remate: "de una clave",
     resumen: "Decide cuándo hay que rotar, revocar, destruir o archivar una clave.",
@@ -97,7 +97,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "quien-hace-que",
-    tema: "certificados",
+    tema: "pki",
     titulo: "Funciones en una PKI",
     remate: "en una PKI",
     resumen: "Asigna cada tarea a quien solicita, comprueba, firma, publica o valida.",
@@ -118,7 +118,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "que-campo-miro",
-    tema: "certificados",
+    tema: "pki",
     titulo: "Los campos de un certificado",
     remate: "de un certificado",
     resumen: "Indica en qué campo del certificado se encuentra cada dato.",
@@ -140,7 +140,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "amenaza-o-control",
-    tema: "incidentes",
+    tema: "seguridad",
     titulo: "Amenaza, vulnerabilidad o control",
     remate: "o control",
     resumen: "Distingue tres conceptos básicos del análisis de riesgos.",
@@ -161,7 +161,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "crl-u-ocsp",
-    tema: "incidentes",
+    tema: "pki",
     titulo: "CRL u OCSP",
     remate: "u OCSP",
     resumen: "Compara los dos mecanismos para comprobar si un certificado está revocado.",
@@ -182,7 +182,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "tls-mensaje-a-mensaje",
-    tema: "uso",
+    tema: "protocolos",
     titulo: "Una conexión TLS, mensaje a mensaje",
     remate: "mensaje a mensaje",
     resumen: "Relaciona cada mensaje de TLS 1.3 con su función.",
@@ -203,7 +203,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "donde-esta-el-fallo",
-    tema: "uso",
+    tema: "integracion",
     titulo: "Diagnóstico de errores en TLS",
     remate: "en TLS",
     resumen: "Identifica la causa de cada error a partir de sus síntomas.",
@@ -224,7 +224,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "identificar-autenticar-autorizar",
-    tema: "identidad",
+    tema: "protocolos",
     titulo: "Identificar, autenticar o autorizar",
     remate: "o autorizar",
     resumen: "Distingue tres pasos consecutivos del control de acceso.",
@@ -244,7 +244,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "es-mfa",
-    tema: "identidad",
+    tema: "protocolos",
     titulo: "Autenticación multifactor",
     remate: "multifactor",
     resumen: "Dos pasos no siempre son dos factores. Identifica cuántos tipos de prueba hay.",
@@ -265,7 +265,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "que-protocolo-es",
-    tema: "identidad",
+    tema: "protocolos",
     titulo: "Protocolos de autenticación",
     remate: "de autenticación",
     resumen: "Reconoce PAP, CHAP, EAP, OAuth, OpenID Connect y Kerberos por su funcionamiento.",
@@ -285,7 +285,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "tuneles-ssh",
-    tema: "identidad",
+    tema: "protocolos",
     titulo: "Archivos y túneles de SSH",
     remate: "de SSH",
     resumen: "Identifica la función de cada archivo y la dirección de cada túnel.",
@@ -304,7 +304,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "cp-o-cps",
-    tema: "normas",
+    tema: "politicas",
     titulo: "Política, práctica o evidencia",
     remate: "o evidencia",
     resumen: "Distingue qué exige una política, cómo se cumple y cómo se demuestra.",
@@ -325,7 +325,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "que-firma-es",
-    tema: "normas",
+    tema: "politicas",
     titulo: "Tipos de firma electrónica",
     remate: "electrónica",
     resumen: "Clasifica cada firma como simple, avanzada o cualificada según el Reglamento eIDAS.",
@@ -345,7 +345,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "que-rompe-la-cuantica",
-    tema: "futuro",
+    tema: "tendencias",
     titulo: "El efecto de un ordenador cuántico",
     remate: "de un ordenador cuántico",
     resumen: "Distingue los algoritmos vulnerables, los que solo se debilitan y los diseñados para resistir.",
@@ -367,7 +367,7 @@ export const barajas: Baraja[] = [
   },
   {
     id: "verdad-o-mito",
-    tema: "futuro",
+    tema: "tendencias",
     titulo: "Verdadero o falso",
     remate: "o falso",
     resumen: "Repaso final con afirmaciones habituales sobre PKI. No todas son correctas.",

@@ -1,0 +1,111 @@
+---
+titulo: PKI en Windows y Linux
+remate: Windows y Linux
+resumen: Qué herramientas ofrece cada sistema para emitir, distribuir y comprobar certificados.
+orden: 38
+tema: integracion
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Efectos from "../../components/Efectos.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Los certificados son los mismos en todos los sistemas. Lo que cambia es quién los emite, dónde se guardan y
+cómo llegan a cada equipo.
+
+## Windows
+
+En una red con Active Directory, la CA es un servicio del propio Windows Server, **Active Directory
+Certificate Services** (AD CS). Su ventaja es la integración con el directorio:
+
+- **Las plantillas** definen cada tipo de certificado: quién puede solicitarlo, qué uso tiene, cuánto dura y
+  de dónde procede el nombre.
+- **La inscripción automática** permite que cada equipo y cada persona obtenga y renueve el suyo sin
+  intervenir. Se activa con una directiva de grupo.
+- **La raíz** se distribuye a todos los equipos del dominio a través del directorio.
+- **La revocación** se publica en una CRL, con la dirección incluida en cada certificado, y mediante un
+  servicio OCSP opcional.
+
+```powershell
+certlm.msc                          # certificados del equipo
+certutil -verify -urlfetch web.cer  # comprueba la cadena y la revocación
+certutil -pulse                     # solicita ahora la inscripción automática
+```
+
+### Una plantilla mal configurada
+
+Quien obtiene un certificado que sirve para iniciar sesión obtiene la identidad que figura en él. Por eso, la
+configuración de las plantillas es tan importante como la contraseña de un administrador. Revisa esta:
+
+<Efectos
+  calculo="plantilla"
+  casillas={{
+    titulo: "Configuración de la plantilla",
+    opciones: [["libre", "El solicitante escribe el nombre del titular"], ["todos", "Puede solicitarlo cualquier usuario del dominio"], ["acceso", "Sirve para iniciar sesión"], ["aprueba", "Un responsable aprueba cada solicitud"]],
+    puestas: ["libre", "todos", "acceso"],
+  }}
+  resultado="Qué consecuencias tiene"
+  efectos={[["impostor", "Una persona sin privilegios quiere hacerse pasar por un administrador"], ["automatica", "Los equipos renuevan sus certificados sin ayuda"], ["sesion", "Uso en el inicio de sesión"]]}
+>
+  Es uno de los errores de configuración más conocidos de AD CS. Ninguna de las opciones es incorrecta por sí misma: el problema aparece
+  al combinarlas.
+</Efectos>
+
+## Linux
+
+No hay una única CA integrada, sino varias opciones según el tamaño de la instalación:
+
+| Herramienta | Para qué se utiliza |
+| --- | --- |
+| **OpenSSL** | Crear claves y solicitudes y examinar certificados. Es adecuada para aprender y para pruebas, no para gestionar una CA grande |
+| **Dogtag** | CA completa, con autoridad de registro, revocación y perfiles. Es la que incluye FreeIPA |
+| **FreeIPA** | Dominio de Linux con LDAP, Kerberos y certificados. Equivale en parte a Active Directory |
+| **certmonger** | Vigila los certificados de un equipo y los renueva antes de que caduquen |
+| **certbot** y otros clientes ACME | Obtienen y renuevan certificados de una CA pública o de una propia compatible |
+
+LDAP cumple en Linux una función parecida a la del directorio de Windows: guarda las cuentas y, si se
+necesita, sus certificados, para que las aplicaciones puedan consultarlos.
+
+La raíz propia se instala en el almacén del sistema. La carpeta y la orden dependen de la distribución:
+
+```bash
+# Debian y Ubuntu
+sudo cp raiz.crt /usr/local/share/ca-certificates/
+sudo update-ca-certificates
+
+# Red Hat y Fedora
+sudo cp raiz.crt /etc/pki/ca-trust/source/anchors/
+sudo update-ca-trust
+```
+
+En los sistemas UNIX comerciales el procedimiento es similar, con OpenSSL y un almacén propio de cada
+fabricante. Hay que tener en cuenta que Java y Firefox pueden no utilizar el almacén del sistema.
+
+## Permisos de la clave en un servidor
+
+La clave privada solo debe poder leerla el servicio que la utiliza. En Linux, esta orden limita el acceso al
+administrador:
+
+```bash
+sudo chown root:root /etc/ssl/private/web.key
+sudo chmod 600 /etc/ssl/private/web.key
+```
+
+La mayoría de los servidores web arrancan como administrador, leen la clave y continúan con un usuario sin
+privilegios. En Windows, la clave se guarda en el almacén del equipo y se puede marcar como no exportable.
+
+<Aviso titulo="Entornos mixtos">
+  Un equipo Linux puede obtener certificados de una CA de Windows y al revés, porque los formatos son estándar.
+  Lo que no se comparte es la automatización: hay que comprobar que cada sistema sabe renovar los suyos.
+</Aviso>
+
+<Pregunta
+  texto="Se instala la raíz de la empresa en un servidor Linux y `curl` funciona, pero una aplicación Java sigue rechazando el certificado. ¿Por qué?"
+  opciones={["Porque el certificado ha caducado", "Porque Java utiliza su propio almacén", "Porque falta reiniciar el servidor"]}
+  correcta={1}
+>
+  `curl` utiliza el almacén del sistema y Java, su propio archivo `cacerts`. Algunas distribuciones sincronizan
+  los dos en sus paquetes de Java. Si no es el caso, hay que importar la raíz con `keytool` o indicar a la
+  aplicación otro almacén.
+</Pregunta>

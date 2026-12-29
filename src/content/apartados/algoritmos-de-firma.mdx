@@ -1,0 +1,94 @@
+---
+titulo: Algoritmos de firma
+remate: de firma
+resumen: RSA-PSS, DSA, ECDSA, EdDSA y Schnorr. En qué se parecen, en qué se diferencian y qué puede fallar en cada uno.
+orden: 24
+tema: firmas
+practicas: [compara-cuatro-firmas, numero-repetido]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Pregunta from "../../components/Pregunta.astro";
+import SchnorrVivo from "../../components/SchnorrVivo.astro";
+import Tamanos from "../../components/Tamanos.astro";
+
+Todos los algoritmos de firma cumplen la misma función: la clave privada genera la firma y la pública la
+comprueba. Se distinguen por el problema matemático en el que se apoyan y por lo que ocurre si se
+utilizan mal.
+
+| Algoritmo | En qué se basa | Situación |
+| --- | --- | --- |
+| **RSA-PSS** | Factorizar un número grande | Recomendado, con claves de 3072 bits o más si debe durar |
+| **DSA** | Logaritmo discreto | Retirado en 2023 para generar firmas nuevas |
+| **ECDSA** | Logaritmo discreto en curvas elípticas | Recomendado. El más habitual en certificados nuevos |
+| **EdDSA** (Ed25519, Ed448) | Logaritmo discreto en curvas de Edwards | Recomendado si todos los programas lo admiten |
+| **Schnorr** | Logaritmo discreto, con o sin curvas | Utilizado en Bitcoin desde 2021. Es la base de EdDSA |
+
+Conviene distinguir tres elementos que suelen aparecer juntos. En «ECDSA con P-256 y SHA-256», ECDSA es el
+algoritmo, P-256 es la curva y SHA-256, la función resumen.
+
+## RSA
+
+La operación es la misma que al descifrar, aplicada a una huella preparada con un relleno. PSS incorpora
+un valor aleatorio, así que dos firmas del mismo documento son distintas. El relleno anterior,
+PKCS #1 v1.5, sigue siendo habitual en los certificados.
+
+Las firmas son grandes, 384 bytes con una clave de 3072 bits, pero se verifican muy rápido.
+
+## Schnorr
+
+Es el esquema más sencillo de entender y ayuda a comprender los demás. El firmante elige un número
+secreto *k*, publica el punto que le corresponde y combina *k* con su clave privada:
+
+<SchnorrVivo />
+
+La comprobación funciona porque *s · G = (k + e · x) · G = R + e · P*. Quien verifica conoce todos esos
+valores excepto *k* y *x*, que no necesita.
+
+El número *k* es tan delicado como la clave. Abre el desplegable de la figura: si se repite en dos firmas,
+cualquiera puede calcular la clave privada con una resta y una división.
+
+## DSA, ECDSA y EdDSA
+
+**DSA** y **ECDSA** siguen una idea parecida, con una fórmula distinta, y tienen el mismo riesgo: cada
+firma necesita un número secreto nuevo. No basta con que no se repita. Si es previsible, aunque solo sea
+en unos pocos bits, también se puede llegar a obtener la clave.
+
+**EdDSA** es una variante de Schnorr que evita ese problema. Calcula *k* a partir de la clave y del
+mensaje, sin depender del generador aleatorio, y por eso firmar dos veces el mismo documento da el mismo
+resultado. ECDSA admite también esta técnica, descrita en el RFC 6979.
+
+## HMAC no es una firma
+
+HMAC detecta modificaciones y es muy rápido, pero quien lo comprueba necesita la misma clave que quien lo
+genera. Entre dos partes es suficiente. Ante un tercero no demuestra quién creó el mensaje, porque pudo
+ser cualquiera de las dos.
+
+## Cómo elegir
+
+<Tamanos
+  titulo="Tamaño de claves y firmas"
+  medidas={["Clave pública", "Firma"]}
+  filas={[["Ed25519", 32, 64], ["ECDSA con P-256", 64, 64], ["RSA-3072", 384, 384], ["ML-DSA-65", 1952, 3309], ["SLH-DSA-128s", 32, 7856]]}
+  nota="Un certificado contiene una clave y una firma, y en cada conexión se envían varios."
+/>
+
+- **Compatibilidad.** Es lo primero que hay que comprobar. Las CA públicas de web, por ejemplo, no emiten
+  certificados con Ed25519.
+- **Rendimiento.** Firmar es más rápido con curvas elípticas; verificar, con RSA. Mide en tu propio caso.
+- **Duración.** Todos los de la tabla inicial son vulnerables a un ordenador cuántico. **ML-DSA** y
+  **SLH-DSA** resisten, a cambio de firmas de varios kilobytes.
+
+<Aviso titulo="No firmes con un algoritmo propio">
+  Los fallos reales no suelen estar en el algoritmo, sino en el número *k*, en la función resumen o en una
+  comprobación que acepta más de lo que debe. Utiliza una biblioteca mantenida y sus opciones por defecto.
+</Aviso>
+
+<Pregunta
+  texto="Firmas dos veces el mismo archivo con la misma clave y obtienes dos firmas distintas. ¿Hay un error?"
+  opciones={["Sí, una firma debe ser siempre igual", "No, ECDSA y RSA-PSS utilizan un valor nuevo en cada firma", "Sí, la clave se ha modificado"]}
+  correcta={1}
+>
+  No. ECDSA y RSA-PSS incorporan un valor aleatorio en cada firma, y las dos se verifican correctamente.
+  Con Ed25519 o con el relleno antiguo de RSA el resultado sería idéntico.
+</Pregunta>

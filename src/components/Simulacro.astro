@@ -1,7 +1,7 @@
 ---
 // Diez preguntas contra el reloj. Hasta el final no se dice nada, y entonces sale qué tema va flojo.
 import type { CollectionEntry } from "astro:content";
-import { ruta } from "../lib/rutas";
+import { ruta, rutaDeTema } from "../lib/rutas";
 import { temas } from "../practica/laboratorios/todos";
 import { preguntas } from "../practica/preguntas";
 import { CUANTAS, idDe, MINUTOS } from "../practica/simulacro";
@@ -105,9 +105,9 @@ const letrero = [
         <h2 id="por-temas" class="letra-tarjeta">Resultado por temas</h2>
         <ul class="mt-3 grid gap-1">
           {
-            temas.map(({ id, titulo }) => (
+            temas.map(({ id, titulo }, i) => (
               <li data-fila={id} class="flex items-center justify-between gap-3">
-                <a class="enlace leading-snug" href={ruta(`temas/#${id}`)}>{titulo}</a>
+                <a class="enlace leading-snug" href={rutaDeTema(i + 1)}>{titulo}</a>
                 <span data-iconos class="flex shrink-0 gap-1 py-1.5"></span>
               </li>
             ))

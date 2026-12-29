@@ -1,0 +1,73 @@
+---
+titulo: De César a la criptografía moderna
+remate: criptografía moderna
+resumen: Cómo se han cifrado los mensajes a lo largo de la historia y por qué se rompieron los primeros métodos.
+orden: 1
+tema: introduccion
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Cesar from "../../components/Cesar.astro";
+import Escalones from "../../components/Escalones.astro";
+import Frecuencias from "../../components/Frecuencias.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+La criptografía estudia cómo proteger la información para que solo pueda utilizarla quien está
+autorizado. Durante siglos sirvió para ocultar mensajes militares y diplomáticos. Hoy protege cada pago
+con tarjeta, cada mensaje del móvil y cada página web.
+
+## Los primeros cifrados
+
+Julio César desplazaba cada letra tres posiciones en el alfabeto, y el destinatario deshacía el
+desplazamiento. Cambia la clave y observa el resultado:
+
+<Cesar />
+
+Quien intercepta el mensaje no conoce el desplazamiento, pero solo hay 25 posibilidades y puede
+probarlas todas. La debilidad de este cifrado no es que se conozca el método, sino que tiene muy pocas
+claves.
+
+## La frecuencia de las letras
+
+Aumentar el número de claves no siempre es suficiente. Si cada letra se sustituye por otra cualquiera,
+hay más de 400 cuatrillones de claves, pero el mensaje se descifra igual. En el siglo IX, el matemático
+Al-Kindi explicó cómo: en cada idioma, unas letras aparecen más que otras, y el cifrado conserva esas
+diferencias. El mismo método revela la clave de un cifrado por desplazamiento sin necesidad de leer las
+25 pruebas:
+
+<Frecuencias />
+
+Un buen cifrado no debe dejar ningún patrón. Los que se utilizan hoy producen un resultado que no se
+distingue de una secuencia aleatoria.
+
+## De las máquinas a los ordenadores
+
+<Escalones pasos={[
+  ["Máquinas de rotores", "Enigma cambiaba la sustitución con cada letra. Los matemáticos polacos la descifraron en 1932 y el equipo de Bletchley Park lo hizo durante la guerra, con máquinas y aprovechando errores de uso."],
+  ["DES, 1977", "Primer cifrado público y normalizado. Tenía claves de 56 bits: en 1998, una máquina encontró una en menos de tres días."],
+  ["Clave pública, 1976-1977", "Diffie y Hellman publican cómo acordar un secreto en un canal abierto. Un año después, RSA permite cifrar y firmar con dos claves distintas."],
+  ["AES, 2001", "Sustituye a DES tras un concurso público en el que especialistas de todo el mundo intentaron romper a los candidatos."],
+]} />
+
+Dos cambios separan la criptografía clásica de la moderna. El primero es que los algoritmos son
+públicos y solo la clave es secreta. El segundo es que ya no se limita a ocultar información: también
+detecta modificaciones, identifica a las personas y permite firmar.
+
+El siguiente cambio ya ha comenzado. En 2024 se publicaron las primeras normas de criptografía
+poscuántica, preparadas para resistir a un ordenador cuántico.
+
+<Aviso titulo="Por qué se rompen los cifrados">
+  Casi nunca se debe a que alguien resuelva el problema matemático. Se debe a que hay pocas claves, a
+  que el resultado conserva algún patrón o a un error al utilizarlo. Los tres motivos siguen vigentes.
+</Aviso>
+
+<Pregunta
+  texto="Un programa sustituye cada letra por un símbolo inventado, siempre el mismo. ¿Es seguro para un texto de varias páginas?"
+  opciones={["Sí, porque nadie conoce los símbolos", "No, los símbolos conservan la frecuencia de las letras", "Sí, porque hay millones de combinaciones"]}
+  correcta={1}
+>
+  No. Cambiar las letras por símbolos no altera cuántas veces aparece cada una. El símbolo más repetido
+  será probablemente la E, y a partir de ahí se deducen las demás. Cuanto más largo es el texto, más
+  fácil resulta.
+</Pregunta>

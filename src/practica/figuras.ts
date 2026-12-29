@@ -381,3 +381,70 @@ export function sumaPuntos([x1, y1]: Punto, [x2, y2]: Punto): { pendiente: numbe
   const y = y1 + pendiente * (x - x1);
   return { pendiente, corte: [x, y], suma: [x, -y] };
 }
+
+/* ---------- Análisis de frecuencias ---------- */
+
+const LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/** Porcentaje de cada letra en un texto en español. La ñ se cuenta como n */
+export const ESPANOL = [12.5, 1.4, 4.7, 5.9, 13.7, 0.7, 1, 0.7, 6.2, 0.4, 0.1, 5, 3.2, 6.9, 8.7, 2.5, 0.9, 6.9, 8, 4.6, 3.9, 0.9, 0.1, 0.2, 0.9, 0.5];
+export const desplaza = (texto: string, clave: number) => [...texto].map((c) => (LETRAS.includes(c) ? LETRAS[(LETRAS.indexOf(c) + clave + 26) % 26] : c)).join("");
+export function frecuencias(texto: string): number[] {
+  const letras = [...texto].filter((c) => LETRAS.includes(c));
+  return [...LETRAS].map((l) => (100 * letras.filter((c) => c === l).length) / letras.length);
+}
+/** Cuánto se parece un texto al español, de 0 a 100 */
+export function parecido(texto: string): number {
+  const suyas = frecuencias(texto);
+  const distancia = ESPANOL.reduce((s, f, i) => s + Math.abs(f - suyas[i]), 0) / 2;
+  return Math.round(Math.max(0, 100 - distancia));
+}
+
+/* ---------- Renovar no es desplegar ---------- */
+
+export interface Nodo {
+  /** Qué certificado hay en el archivo y cuál tiene cargado el servicio: el 1 es el antiguo */
+  disco: 1 | 2;
+  memoria: 1 | 2;
+}
+export function despliegue(emitido: boolean, nodos: Nodo[], caducado: boolean): { titulo: string; texto: string; tono: "bien" | "mal" | "falta" } {
+  const al = nodos.filter(({ memoria }) => memoria === 2).length;
+  if (al === nodos.length) return { titulo: "Renovación terminada", texto: "Los dos nodos presentan el certificado nuevo. Ya se puede retirar el anterior.", tono: "bien" };
+  if (caducado && al) return { titulo: "La web falla a la mitad de los usuarios", texto: "Depende del nodo que les toque. Es un fallo intermitente, difícil de localizar.", tono: "mal" };
+  if (caducado) return { titulo: "La web falla a todos los usuarios", texto: emitido ? "El certificado nuevo existe, pero ningún nodo lo presenta." : "El certificado ha caducado y no se ha solicitado otro.", tono: "mal" };
+  if (nodos.some(({ disco, memoria }) => disco > memoria)) return { titulo: "Falta recargar un servicio", texto: "El archivo ya es el nuevo, pero el servicio sigue utilizando el que cargó al arrancar.", tono: "falta" };
+  if (al) return { titulo: "Falta un nodo", texto: "La mitad de los usuarios recibe todavía el certificado anterior.", tono: "falta" };
+  return emitido ? { titulo: "Emitido, pero sin desplegar", texto: "La CA ha hecho su parte. Los usuarios siguen recibiendo el certificado anterior.", tono: "falta" } : { titulo: "El certificado caduca en 10 días", texto: "Solicita uno nuevo y llévalo a los dos nodos.", tono: "falta" };
+}
+
+/* ---------- Schnorr con una curva de juguete ---------- */
+
+/** El orden del punto G en y² = x³ + 2x + 2 módulo 17 */
+export const ORDEN = 19;
+/** Hace de función resumen: mezcla R, la clave pública y el mensaje. Con 19 valores posibles no protege nada. */
+export const resumen19 = (R: number[], P: number[], mensaje: string) => [...R, ...P, ...[...mensaje].map((c) => c.codePointAt(0)!)].reduce((s, n) => (s * 31 + n) % 1009, 7) % ORDEN;
+export const respuestaSchnorr = (k: number, e: number, x: number) => (k + e * x) % ORDEN;
+/** Dos firmas con el mismo k descubren la clave: s₁ − s₂ = (e₁ − e₂) · x */
+export const claveDeDos = ([e1, s1]: [number, number], [e2, s2]: [number, number]) => ((((s1 - s2 + ORDEN) % ORDEN) * potencia((e1 - e2 + ORDEN) % ORDEN, ORDEN - 2, ORDEN)) % ORDEN);
+
+/* ---------- El relevo entre dos claves ---------- */
+
+export const DIAS = 14;
+/** Días que puede tardar un mensaje legítimo en comprobarse */
+export const DURA = 3;
+export interface Rotacion {
+  /** Primer día en que se firma con K2 */
+  entra: number;
+  /** Primer día en que el servicio A deja de aceptar K1 */
+  retira: number;
+  /** Días que tarda el servicio B en enterarse */
+  tarda: number;
+}
+export function rotacion({ entra, retira, tarda }: Rotacion): { tipo: "bien" | "corte" | "sobra"; titulo: string; texto: string } {
+  const di = (n: number) => (n === 1 ? "un día" : `${n} días`);
+  const ultimo = entra + DURA; // el último mensaje firmado con K1 puede llegar hasta ese día
+  if (retira < entra) return { tipo: "corte", titulo: "El servicio se interrumpe", texto: `Durante ${di(entra - retira)} se firma con K1 y A ya no la acepta.` };
+  if (retira < ultimo) return { tipo: "corte", titulo: "Se rechazan mensajes legítimos", texto: `Hay mensajes firmados con K1 que todavía pueden llegar durante ${di(ultimo - retira)} más.` };
+  const deMas = retira + tarda - ultimo;
+  if (deMas > 0) return { tipo: "sobra", titulo: `K1 se acepta ${di(deMas)} más de lo necesario`, texto: tarda ? "El servicio B no ha recibido el aviso. Si alguien ha copiado K1, puede seguir utilizándola allí." : "Si alguien ha copiado K1, tiene ese margen para utilizarla." };
+  return { tipo: "bien", titulo: "Relevo correcto", texto: "Se aceptan las dos claves hasta que llega el último mensaje firmado con K1, y se retira en los dos servicios." };
+}

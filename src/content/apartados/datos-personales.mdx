@@ -1,0 +1,80 @@
+---
+titulo: Protección de datos en una PKI
+remate: en una PKI
+resumen: Qué datos personales maneja una CA, cuáles deben figurar en un certificado y cuánto tiempo se conservan.
+orden: 30
+tema: politicas
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Efectos from "../../components/Efectos.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Para emitir un certificado a una persona hay que comprobar quién es, y eso obliga a tratar sus datos. En la
+Unión Europea se aplica el **Reglamento General de Protección de Datos** (RGPD) y, en España, además, la
+**Ley Orgánica 3/2018** (LOPDGDD), que lo adapta y lo completa.
+
+Una PKI presenta una dificultad particular. Un certificado está pensado para mostrarse, se copia con cada
+firma y no se puede modificar. Un dato que se incluya en él queda fuera del control de su titular.
+
+## Solo los datos necesarios
+
+El principio de **minimización** exige utilizar únicamente los datos adecuados para cada finalidad. Elige
+para qué es el certificado y decide qué debe incluir:
+
+<Efectos
+  calculo="datos"
+  preguntas={[{ titulo: "¿Para qué es el certificado?", opciones: [["firmar", "Firma cualificada de una persona"], ["red", "Acceso de una empleada a la red"], ["web", "Web de la empresa"]] }]}
+  casillas={{ titulo: "Datos que incluye", opciones: [["nombre", "Nombre y apellidos"], ["dni", "Número de DNI"], ["correo", "Correo de la empresa"], ["nacimiento", "Fecha de nacimiento"], ["domicilio", "Domicilio"]], puestas: ["nombre", "dni", "nacimiento", "domicilio"] }}
+  resultado="Qué consecuencias tiene"
+  efectos={[["finalidad", "Cumple su función"], ["minimo", "Se limita a lo necesario"], ["vista", "Qué queda a la vista"]]}
+>
+  En un certificado cualificado de persona física, la ley española exige el nombre y el número de DNI, NIE o NIF, o bien un seudónimo
+  que se identifique como tal. En los demás casos decide la organización que lo emite.
+</Efectos>
+
+Si se utiliza un seudónimo en un certificado cualificado, el prestador comprueba igualmente la identidad
+real, conserva la prueba y solo la revela a quien la ley autoriza.
+
+## Qué conserva la CA
+
+Además de lo que aparece en el certificado, la CA guarda la documentación con la que comprobó la identidad.
+Tres reglas ayudan a tratarla correctamente:
+
+- **Informar.** El titular debe saber qué datos se recogen, para qué, durante cuánto tiempo y ante quién
+  puede ejercer sus derechos.
+- **Limitar el acceso.** Quien aprueba las solicitudes necesita ver el documento de identidad. Quien
+  administra los servidores, no.
+- **Fijar un plazo.** Los prestadores cualificados en España deben conservar la información de cada servicio
+  durante 15 años desde que el certificado se extingue. Una CA interna no tiene esa obligación y debe
+  establecer un plazo mucho menor.
+
+El derecho de supresión tiene límites. No se puede eliminar un dato que la ley obliga a conservar, pero sí
+los que no eran necesarios.
+
+## Datos que se publican sin intención
+
+- **Certificate Transparency.** Los certificados de web pública se inscriben en registros que no permiten
+  borrar nada. Un nombre como `juan-perez.empresa.example` quedará publicado de forma indefinida.
+- **Números de serie y direcciones.** Una consulta OCSP indica a la CA qué certificado se está comprobando y
+  desde dónde.
+- **Documentos firmados.** Al enviar un contrato firmado con el DNI electrónico se envía también el número de
+  DNI, que forma parte del certificado.
+
+<Aviso titulo="Ante una filtración">
+  Si se filtran datos personales, el RGPD obliga a notificarlo a la autoridad de control en un máximo de 72
+  horas, salvo que sea improbable que suponga un riesgo para las personas. En España es la Agencia Española
+  de Protección de Datos. Este plazo es independiente del que tenga la CA para revocar.
+</Aviso>
+
+<Pregunta
+  texto="Una empresa quiere incluir el número de DNI en los certificados con los que su personal accede a la wifi. ¿Es adecuado?"
+  opciones={["Sí, porque identifica sin ambigüedad", "Sí, si la wifi está cifrada", "No, basta con un identificador interno"]}
+  correcta={2}
+>
+  No es necesario para esa finalidad. Un identificador interno o el correo de la empresa cumplen la misma
+  función sin exponer un dato que la persona no puede cambiar.
+</Pregunta>
+
+*Este contenido tiene finalidad docente y no constituye asesoramiento jurídico.*

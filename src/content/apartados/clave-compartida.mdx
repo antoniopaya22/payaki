@@ -2,31 +2,25 @@
 titulo: Cifrado simétrico
 remate: simétrico
 resumen: La misma clave cifra y descifra. Es rápido y seguro; la dificultad está en repartir la clave.
-orden: 2
-tema: mensaje
+orden: 3
+tema: introduccion
 practicas: [cambia-un-mensaje-cifrado]
 ---
 
 import Aviso from "../../components/Aviso.astro";
-import Cesar from "../../components/Cesar.astro";
 import ImagenCifrada from "../../components/ImagenCifrada.astro";
 import Parejas from "../../components/Parejas.astro";
 import Pregunta from "../../components/Pregunta.astro";
 
-El cifrado simétrico es el más antiguo: la misma clave sirve para cifrar y para descifrar. En el
-cifrado de Julio César, cada letra se desplazaba tres posiciones en el alfabeto y el destinatario
-deshacía el desplazamiento.
-
-<Cesar />
-
-Quien intercepta el mensaje no conoce el desplazamiento, pero solo hay 25 posibilidades y puede
-probarlas todas. La debilidad de este cifrado no es que se conozca el método, sino que tiene muy
-pocas claves.
+En el cifrado simétrico, la misma clave sirve para cifrar y para descifrar. Es el que utilizaba Julio
+César y es también el que protege hoy los discos y las conexiones. Han cambiado los algoritmos y, sobre
+todo, el número de claves posibles.
 
 DES, de 1977, tenía 2⁵⁶ claves, que hoy se pueden recorrer en un día con el equipo adecuado. AES-128
 tiene 2¹²⁸. Cada bit adicional duplica el trabajo del atacante, de modo que probar todas las claves
 es inviable. AES-256 mantiene un margen suficiente incluso frente a un ordenador cuántico. Con claves de
-128 o de 256 bits, AES protege los discos, los móviles y la mayoría de las conexiones actuales.
+128 o de 256 bits, AES protege los discos, los móviles y la mayoría de las conexiones actuales. ChaCha20 es la alternativa
+más extendida en los equipos que no tienen instrucciones específicas para AES.
 
 ## Confidencialidad sin integridad
 

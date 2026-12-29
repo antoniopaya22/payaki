@@ -1,0 +1,110 @@
+---
+titulo: Desarrollar con certificados
+remate: con certificados
+resumen: Qué debe comprobar un programa al conectarse, cómo se prueba y qué errores aparecen una y otra vez.
+orden: 40
+tema: integracion
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Efectos from "../../components/Efectos.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Cualquier aplicación que se conecte a un servicio, a una base de datos o a una API utiliza certificados,
+aunque quien la programa no los vea. Las bibliotecas actuales hacen lo correcto si no se modifica nada. La
+mayoría de los fallos proceden de haberlo desactivado.
+
+## Qué comprueba una conexión
+
+El navegador protege a quien visita una web. En un programa, esa responsabilidad es de quien lo desarrolla.
+Decide qué comprueba este cliente:
+
+<Efectos
+  calculo="programa"
+  casillas={{
+    titulo: "Comprobaciones del programa",
+    opciones: [["cadena", "La cadena termina en una raíz de confianza"], ["nombre", "El nombre coincide"], ["version", "TLS 1.2 o posterior"], ["revocacion", "El certificado no está revocado"]],
+    puestas: ["nombre", "version"],
+  }}
+  resultado="Qué intenta quien controla la red"
+  efectos={[["autofirmado", "Presentar un certificado creado por él mismo"], ["ajeno", "Presentar el certificado auténtico de otra web suya"], ["antigua", "Forzar una versión antigua de TLS"], ["revocado", "Utilizar una clave robada, ya revocada"]]}
+>
+  Las tres primeras comprobaciones vienen activadas en las bibliotecas actuales para conectarse por HTTPS. La última suele requerir
+  configuración adicional.
+</Efectos>
+
+En Python, la configuración segura es la que se obtiene por defecto:
+
+```python
+import ssl, urllib.request
+
+contexto = ssl.create_default_context()  # comprueba la cadena, el nombre y las fechas
+urllib.request.urlopen("https://tienda.example", context=contexto)
+```
+
+## Confiar en una CA propia
+
+Es la situación en la que más se desactiva la comprobación. El servicio interno utiliza una CA de la
+empresa, la conexión falla y alguien encuentra en internet una línea que «lo arregla»:
+
+```python
+requests.get("https://nominas.interno", verify=False)          # acepta a cualquiera
+requests.get("https://nominas.interno", verify="empresa.pem")  # acepta solo a tu CA
+```
+
+Las dos funcionan y la segunda cuesta lo mismo. La diferencia es que con la primera, cualquiera que se
+interponga en la red puede leer las nóminas. Estas opciones tienen un nombre distinto en cada lenguaje:
+`-k` en curl, `rejectUnauthorized: false` en Node o `InsecureSkipVerify` en Go. Búscalas en el código antes
+de publicarlo.
+
+## Probar sin rebajar la seguridad
+
+Para que las pruebas se parezcan a producción, crea una CA de desarrollo, instala su raíz solo en los equipos
+de prueba y emite con ella los certificados de los servicios. El código será el mismo en los dos entornos;
+lo único que cambia es el archivo con la CA.
+
+Comprueba también que falla cuando debe. Una prueba automática por cada caso evita que un cambio posterior
+desactive la validación sin que nadie lo advierta:
+
+- un certificado caducado;
+- un certificado válido para otro nombre;
+- un certificado firmado por una CA desconocida.
+
+## Claves y secretos
+
+- La clave privada no se guarda en el repositorio ni en la imagen del contenedor. Se obtiene al arrancar, desde
+  un servicio de secretos.
+- El programa debe poder cargar un certificado nuevo sin detenerse. Si solo lo lee al arrancar, la renovación
+  automática no servirá de nada.
+- Un registro de errores no debe incluir claves, contraseñas ni *tokens*.
+
+Al firmar o verificar datos, utiliza una función que haga la operación completa. Comparar huellas a mano,
+aceptar el algoritmo que indica el propio mensaje o ignorar el valor que devuelve la verificación son errores
+que se siguen repitiendo.
+
+## Firmar lo que se publica
+
+El último paso del desarrollo también necesita certificados. Firmar los paquetes y las imágenes permite
+comprobar que lo que se instala es lo que se construyó. La clave de firma reside en un servicio dedicado, y el
+sistema de compilación solicita la firma sin acceder a ella.
+
+Una actualización necesita, además, protegerse del **retroceso**. Una versión antigua tiene una firma
+auténtica, así que un atacante podría ofrecerla para recuperar un fallo ya corregido. El programa debe
+rechazar cualquier versión anterior a la instalada.
+
+<Aviso titulo="Fijar un certificado en la aplicación">
+  Algunas aplicaciones móviles solo aceptan un certificado o una clave concretos. Protege frente a una CA
+  comprometida, pero si se renueva sin haberlo previsto, la aplicación deja de funcionar en todos los
+  dispositivos. Si se utiliza, hay que incluir siempre una clave de reserva.
+</Aviso>
+
+<Pregunta
+  texto="En una revisión de código aparece `verify=False` con el comentario «solo para pruebas». ¿Qué conviene hacer?"
+  opciones={["Dejarlo, porque está documentado", "Sustituirlo por la CA de pruebas", "Ocultarlo con una variable de entorno"]}
+  correcta={1}
+>
+  Sustituirlo por la CA de pruebas, que resuelve el mismo problema sin desactivar nada. Lo que es «solo para
+  pruebas» acaba llegando a producción con frecuencia, y una variable de entorno solo hace más difícil
+  advertirlo.
+</Pregunta>

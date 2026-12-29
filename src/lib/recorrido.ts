@@ -4,13 +4,15 @@ import { temas } from "../practica/laboratorios/todos";
 import { retos } from "../practica/retos/todos";
 import { apartadosOrdenados } from "./apartados";
 import { practica } from "./practicas";
-import { ruta } from "./rutas";
+import { ruta, rutaDeTema } from "./rutas";
 
 export interface TemaDelRecorrido {
   id: string;
   numero: number;
   titulo: string;
   resumen: string;
+  /** Dirección corta y estable, pensada para enlazarla desde una presentación */
+  destino: string;
   paradas: Parada[];
 }
 
@@ -24,6 +26,7 @@ export const recorrido = async (): Promise<TemaDelRecorrido[]> => {
     numero: i + 1,
     titulo,
     resumen,
+    destino: rutaDeTema(i + 1),
     paradas: [
       ...apartados
         .filter(({ data }) => data.tema === id)

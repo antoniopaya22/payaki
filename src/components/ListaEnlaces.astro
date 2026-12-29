@@ -21,7 +21,9 @@ const enlace = "rounded-xl px-3.5 py-2 leading-snug font-medium text-white hover
     ))
   }
 </ul>
-<p class="mt-7 px-3.5 font-titulo text-lg leading-snug font-bold">{situacion ? `${situacion.tema.numero}. ${situacion.tema.titulo}` : "Los temas"}</p>
+<p class="mt-7 px-3.5 font-titulo text-lg leading-snug font-bold">
+  {situacion ? <a href={situacion.tema.destino} class="rounded-md hover:text-lima">{situacion.tema.numero}. {situacion.tema.titulo}</a> : "Los temas"}
+</p>
 <ul class="mt-2 grid gap-0.5">
   {
     situacion
@@ -33,9 +35,9 @@ const enlace = "rounded-xl px-3.5 py-2 leading-snug font-medium text-white hover
             </a>
           </li>
         ))
-      : temas.map(({ id, numero, titulo }) => (
+      : temas.map(({ numero, titulo, destino }) => (
           <li>
-            <a href={ruta(`temas/#${id}`)} class:list={["block", enlace]}>{numero}. {titulo}</a>
+            <a href={destino} aria-current={destino === aqui ? "page" : undefined} class:list={["block", enlace]}>{numero}. {titulo}</a>
           </li>
         ))
   }

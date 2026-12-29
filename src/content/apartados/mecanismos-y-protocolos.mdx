@@ -1,0 +1,92 @@
+---
+titulo: Mecanismos y protocolos
+remate: protocolos
+resumen: Qué familias de algoritmos existen y cómo se combinan en TLS, SSH e IPsec.
+orden: 6
+tema: introduccion
+practicas: [que-herramienta-uso]
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Clasifica from "../../components/Clasifica.astro";
+import Efectos from "../../components/Efectos.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Los nombres de los algoritmos son muchos, pero las familias son pocas. Al encontrar uno que no conoces,
+lo primero es averiguar a cuál pertenece, porque eso indica para qué sirve y qué clave utiliza. Coloca
+cada uno en la suya:
+
+<Clasifica
+  titulo="¿A qué familia pertenece?"
+  sitios={[
+    ["Cifrado simétrico", "Una clave compartida"],
+    ["Cifrado de clave pública", "Se cifra con la pública"],
+    ["Función resumen", "No utiliza ninguna clave"],
+    ["Firma digital", "Se firma con la privada"],
+    ["Acuerdo de claves", "Obtiene un secreto común"],
+  ]}
+  cosas={[
+    { texto: "`AES-256-GCM`, el más habitual para proteger discos y conexiones.", sitio: 0, nombre: "AES-256-GCM", porque: "La misma clave cifra y descifra. GCM añade la detección de modificaciones." },
+    { texto: "`SHA-256`, que devuelve siempre 64 cifras hexadecimales.", sitio: 2, nombre: "SHA-256", porque: "Calcula una huella. Cualquiera obtiene el mismo resultado a partir del mismo contenido." },
+    { texto: "`X25519`, presente en casi todas las conexiones a webs.", sitio: 4, nombre: "X25519", porque: "Es Diffie-Hellman sobre una curva elíptica. No cifra ni firma." },
+    { texto: "`Ed25519`, frecuente en las claves de SSH.", sitio: 3, nombre: "Ed25519", porque: "Solo sirve para firmar, aunque su nombre se parezca al anterior." },
+    { texto: "`ChaCha20-Poly1305`, rápido en móviles sin instrucciones para AES.", sitio: 0, nombre: "ChaCha20-Poly1305", porque: "Es la alternativa a AES. También detecta modificaciones." },
+    { texto: "`RSA-OAEP`, que protege una clave con la del destinatario.", sitio: 1, nombre: "RSA-OAEP", porque: "Se utiliza para enviar una clave simétrica. RSA también firma, con el relleno PSS." },
+    { texto: "`ECDSA`, con el que se firman la mayoría de los certificados nuevos.", sitio: 3, nombre: "ECDSA", porque: "Es la firma con curvas elípticas." },
+  ]}
+>
+  Lee la descripción y pulsa la familia a la que pertenece. Al acertar, el algoritmo queda anotado en ella y el mapa se completa.
+</Clasifica>
+
+Todavía aparecen algoritmos retirados. DES y 3DES se han sustituido por AES. MD5 y SHA-1 no deben
+utilizarse para firmar, porque se pueden preparar dos documentos distintos con la misma huella.
+
+## Cómo se combinan
+
+Ningún mecanismo es suficiente por sí solo. El cifrado simétrico es rápido, pero hay que repartir la
+clave. El acuerdo de claves la reparte, pero no dice con quién. La firma identifica, pero no oculta
+nada. Un protocolo los combina para que cada uno cubra lo que les falta a los demás.
+
+Quita una pieza de una conexión segura y comprueba qué ataque deja de estar cubierto:
+
+<Efectos
+  calculo="conexion"
+  casillas={{
+    titulo: "Mecanismos de la conexión",
+    opciones: [["acuerdo", "Acuerdo de claves nuevo en cada conexión"], ["certificado", "Certificado y firma del servidor"], ["cifrado", "Cifrado simétrico"], ["codigo", "Código de autenticación en cada mensaje"]],
+    puestas: ["acuerdo", "certificado", "cifrado", "codigo"],
+  }}
+  resultado="Qué intenta un atacante"
+  efectos={[["escucha", "Escuchar la red"], ["suplanta", "Hacerse pasar por el servidor"], ["altera", "Modificar los datos en tránsito"], ["graba", "Grabarlo todo y robar después la clave del servidor"]]}
+>
+  Sin el acuerdo de claves se supone que el navegador envía la clave cifrada con la pública del servidor, como permitía TLS 1.2. El
+  código de autenticación y el cifrado suelen ir unidos en un solo algoritmo, como AES-GCM.
+</Efectos>
+
+## Los protocolos más utilizados
+
+| Protocolo | Qué protege | Cómo se identifica el otro extremo |
+| --- | --- | --- |
+| **TLS** | La conexión de una aplicación: web, correo, bases de datos | Con un certificado emitido por una CA |
+| **SSH** | El acceso a servidores y la copia de archivos | Con una clave que el cliente ya conoce |
+| **IPsec** | Todo el tráfico entre dos redes o equipos, como en una VPN | Con certificados o con una clave compartida |
+
+Los tres siguen el mismo esquema: acuerdan una clave, comprueban la identidad y cifran el resto con un
+algoritmo simétrico. Se diferencian en la capa en la que actúan y en cómo se establece la confianza.
+
+La identidad es el paso más delicado. Todos los demás los resuelven las matemáticas, pero saber a quién
+pertenece una clave exige que alguien lo acredite. De eso trata el tema siguiente.
+
+<Aviso titulo="Una pieza mal utilizada anula las demás">
+  Un protocolo se diseña y se revisa como un conjunto. Combinar por cuenta propia buenos algoritmos
+  suele dar un mal resultado. Utiliza un protocolo existente y una biblioteca mantenida.
+</Aviso>
+
+<Pregunta
+  texto="Un equipo diseña su propio protocolo: acuerda una clave con X25519 y cifra con AES-256-GCM. ¿Qué le falta?"
+  opciones={["Nada, los dos algoritmos son seguros", "Una clave AES más larga", "Comprobar con quién se ha acordado la clave"]}
+  correcta={2}
+>
+  Falta la autenticación. Un atacante que intercepte la conexión puede acordar una clave con cada parte
+  y reenviar los mensajes. El cifrado funcionará correctamente en los dos tramos y nadie lo detectará.
+</Pregunta>

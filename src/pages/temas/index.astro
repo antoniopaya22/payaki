@@ -8,10 +8,10 @@ import { ruta } from "../../lib/rutas";
 const temas = await recorrido();
 ---
 
-<Base titulo="Temas" descripcion="Los ocho temas de PayaKI, con lo que se lee, lo que se practica en la terminal y los retos del final.">
+<Base titulo="Temas" descripcion="Los diez temas de PayaKI, con lo que se lee, lo que se practica en la terminal y los retos del final.">
   <div class="mx-auto grid max-w-6xl items-start gap-x-8 gap-y-7 px-5 pt-8 pb-28 md:px-8 md:pt-12 lg:grid-cols-[1fr_21.5rem] lg:grid-rows-[auto_1fr]">
     <div>
-      <h1 class="px-1 letra-titulo"><span data-dice>Los ocho temas</span> <em data-cual>de PKI</em></h1>
+      <h1 class="px-1 letra-titulo"><span data-dice>Los diez temas</span> <em data-cual>de PKI</em></h1>
       <p data-si-nuevo class="mt-3 px-1 letra-entrada text-suave">Sigue el orden propuesto o entra directamente en el tema que necesites.</p>
     </div>
 
@@ -38,7 +38,7 @@ const temas = await recorrido();
 
     <div class="grid min-w-0 gap-1.5" data-temas>
       {
-        temas.map(({ id, numero, titulo, resumen, paradas }, i) => (
+        temas.map(({ id, numero, titulo, resumen, destino, paradas }, i) => (
           <details id={id} open={i === 0} class="group/tema rounded-3xl open:bg-tarjeta open:px-2 open:pb-3 sm:open:px-3">
             <summary class="grid list-none grid-cols-[1.6rem_1fr] items-center gap-x-4 gap-y-2 rounded-2xl px-3 py-3.5 group-open/tema:pt-5 hover:bg-relleno group-open/tema:hover:bg-transparent sm:grid-cols-[1.9rem_17rem_1fr] [&::-webkit-details-marker]:hidden">
               <span class="letra-tarjeta text-marca">{numero}</span>
@@ -48,7 +48,7 @@ const temas = await recorrido();
                 {paradas.map(({ clave, total }) => <span data-clave={clave} data-total={total} class="h-3 flex-1 rounded-full bg-relleno data-[estado=hecho]:bg-marca data-[estado=medias]:bg-lima sm:h-4" />)}
               </span>
             </summary>
-            <p class="mb-3 px-3 leading-snug text-suave sm:pl-14.5">{resumen}</p>
+            <p class="mb-3 px-3 leading-snug text-suave sm:pl-14.5">{resumen} <a class="enlace" href={destino}>Ver el tema<span class="sr-only"> {numero}</span></a></p>
             <ListaParadas paradas={paradas} />
           </details>
         ))
@@ -76,7 +76,7 @@ const temas = await recorrido();
     for (const a of enlaces) a.removeAttribute("aria-current");
     if (!toca) {
       document.querySelector("[data-dice]")!.textContent = "Has completado";
-      document.querySelector("[data-cual]")!.textContent = "los ocho temas";
+      document.querySelector("[data-cual]")!.textContent = "los diez temas";
       return;
     }
     const enlace = enlaces.find((a) => a.dataset.id === toca.id)!;
@@ -97,7 +97,7 @@ const temas = await recorrido();
       if (plan.length === 2) break;
     }
     const { hoy: flojas } = pendientes();
-    const frases = plan.map(({ tipo, titulo }) => `${verbos[tipo]} «${titulo}»`);
+    const frases = plan.map(({ tipo, titulo }, i) => (tipo === plan[i - 1]?.tipo ? `«${titulo}»` : `${verbos[tipo]} «${titulo}»`));
     if (flojas && frases.length < 2) frases.push(flojas === 1 ? "repasar la ficha que toca hoy" : `repasar las ${flojas} fichas que tocan hoy`);
     document.querySelector("[data-plan]")!.textContent = `Puedes ${frases.join(" y ")}.`;
     const venga = document.querySelector<HTMLAnchorElement>("[data-venga]")!;

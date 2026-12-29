@@ -1,0 +1,87 @@
+---
+titulo: Autenticación según el riesgo
+remate: según el riesgo
+resumen: El contexto de cada acceso permite pedir más pruebas cuando hay un motivo, y menos cuando no lo hay.
+orden: 42
+tema: tendencias
+practicas: []
+---
+
+import Aviso from "../../components/Aviso.astro";
+import Efectos from "../../components/Efectos.astro";
+import Pregunta from "../../components/Pregunta.astro";
+
+Pedir un segundo factor en cada acceso es seguro, pero tiene un coste. Quien recibe veinte avisos al día acaba
+aprobándolos sin leerlos, y hay atacantes que cuentan con ello: envían solicitudes hasta que la persona
+acepta una por cansancio.
+
+La alternativa es observar el contexto. Un acceso desde el portátil habitual, a la hora de siempre, no
+requiere lo mismo que otro desde un país distinto diez minutos después.
+
+## Qué señales se utilizan
+
+- **Dispositivo.** Si es conocido, está actualizado y lo gestiona la organización.
+- **Ubicación y red.** Si es un lugar habitual y si es posible haber llegado hasta allí desde el último
+  acceso.
+- **Comportamiento.** Horario, ritmo de escritura o secuencia de operaciones.
+- **Operación.** Consultar un saldo no tiene el mismo riesgo que ordenar una transferencia.
+
+Con esas señales, el sistema decide si permite el acceso, si pide otra prueba o si lo bloquea. Configura el
+de este banco:
+
+<Efectos
+  calculo="riesgo"
+  casillas={{
+    titulo: "Qué tiene en cuenta el banco, además de la contraseña",
+    opciones: [["equipo", "Si el equipo es conocido"], ["lugar", "Si la ubicación es la habitual"], ["operacion", "Si la operación mueve dinero"], ["siempre", "Repetir la valoración durante la sesión"]],
+    puestas: ["lugar"],
+  }}
+  resultado="Qué ocurre en cada caso"
+  efectos={[["titular", "Lucía entra desde su portátil de siempre"], ["contrasena", "Un atacante tiene su contraseña y entra desde otro país"], ["cookie", "Un atacante copia su sesión abierta y la usa en su equipo"], ["dentro", "Un programa malicioso en el portátil de Lucía ordena una transferencia"]]}
+>
+  «Pedir otra prueba» significa solicitar un segundo factor, como una passkey o la aplicación del banco en el móvil. Se supone que el
+  atacante no lo tiene.
+</Efectos>
+
+## Autenticación continua
+
+La autenticación tradicional ocurre una vez, al entrar. A partir de ahí, la sesión es válida durante horas,
+también si alguien la copia. La autenticación continua repite la valoración y reacciona si cambia algo: el
+equipo deja de cumplir los requisitos, la cuenta se bloquea o la sesión aparece en otro lugar.
+
+Es una de las ideas centrales de la **confianza cero**: estar dentro de la red o haber entrado antes no da
+derecho a nada. Cada petición se evalúa por sí misma, y un certificado de dispositivo es una de las formas más
+fiables de identificar el equipo.
+
+## El papel de la inteligencia artificial
+
+Se utiliza en los dos lados. Los sistemas de detección aprenden qué es habitual para cada persona y localizan
+desviaciones que una regla fija no contempla. Los atacantes la emplean para redactar correos convincentes e
+imitar voces y rostros.
+
+Eso cambia qué pruebas son fiables. Reconocer la voz de una compañera por teléfono o ver su cara en una
+videollamada ya no basta para autorizar una operación. Una firma con una clave que no puede salir de su
+dispositivo no se puede imitar de ese modo.
+
+## Limitaciones
+
+- **Es una estimación.** Habrá accesos legítimos que se bloqueen y ataques que pasen. Debe haber una forma de
+  resolver los primeros sin debilitar la protección.
+- **Requiere datos personales.** La ubicación y el comportamiento están protegidos por el RGPD. Hay que
+  recoger solo lo necesario, informar de ello y limitar cuánto se conserva.
+- **No sustituye a un buen método de autenticación.** Complementa a una passkey o a un certificado, no
+  convierte en segura una contraseña débil.
+
+<Aviso titulo="Confirmar qué se aprueba">
+  Un aviso que solo pregunta «¿Eres tú?» se acepta por costumbre. Es más seguro que muestre la operación, el
+  importe y el destinatario, y que pida escribir un número que aparece en la otra pantalla.
+</Aviso>
+
+<Pregunta
+  texto="Una empleada viaja y el sistema le pide otra prueba, aunque su contraseña es correcta. ¿Es un fallo?"
+  opciones={["Sí, porque ya ha demostrado quién es", "No, el contexto ha cambiado y se comprueba de nuevo", "Sí, porque tiene derecho a viajar"]}
+  correcta={1}
+>
+  No. La contraseña podría estar en otras manos, y la ubicación es distinta de la habitual. Con la segunda
+  prueba continúa sin problemas. Un atacante en la misma situación se quedaría ahí.
+</Pregunta>

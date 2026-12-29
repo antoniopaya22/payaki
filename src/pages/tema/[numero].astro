@@ -1,0 +1,112 @@
+---
+// Un tema entero en una página: sus apartados, lo que se practica en cada uno y sus retos. Es la que se enlaza desde las presentaciones.
+import Hecho from "../../components/Hecho.astro";
+import ListaParadas from "../../components/ListaParadas.astro";
+import Base from "../../layouts/Base.astro";
+import { recorrido, type TemaDelRecorrido } from "../../lib/recorrido";
+import type { Parada } from "../../practica/avance";
+
+export async function getStaticPaths() {
+  const temas = await recorrido();
+  return temas.map((tema, i) => ({ params: { numero: String(tema.numero) }, props: { tema, anterior: temas[i - 1], siguiente: temas[i + 1] } }));
+}
+
+interface Props {
+  tema: TemaDelRecorrido;
+  anterior?: TemaDelRecorrido;
+  siguiente?: TemaDelRecorrido;
+}
+
+const { tema, anterior, siguiente } = Astro.props;
+const { numero, titulo, resumen, paradas } = tema;
+// Cada apartado, seguido de sus prácticas
+const apartados: { apartado: Parada; practicas: Parada[] }[] = [];
+for (const parada of paradas) {
+  if (parada.tipo === "Lee") apartados.push({ apartado: parada, practicas: [] });
+  else if (parada.tipo !== "Reto") apartados.at(-1)!.practicas.push(parada);
+}
+const retos = paradas.filter(({ tipo }) => tipo === "Reto");
+const minutos = paradas.reduce((suma, { tipo, minutos }) => suma + (tipo === "Lee" ? minutos : 0), 0);
+---
+
+<Base titulo={`Tema ${numero}. ${titulo}`} descripcion={resumen} estudio>
+  <div class="mx-auto grid max-w-[44rem] gap-x-12 px-5 pt-8 pb-24 md:pt-14 lg:max-w-[49rem] lg:px-10 xl:max-w-[67rem] xl:grid-cols-[minmax(0,1fr)_16rem]">
+    <div class="min-w-0">
+      <header>
+        <p class="font-medium text-suave">Tema {numero}</p>
+        <h1 class="mt-2 letra-titulo text-balance">{titulo}</h1>
+        <p class="mt-4 letra-entrada text-suave">{resumen}</p>
+      </header>
+
+      <section aria-label="Avance" class="mt-7 grid gap-4 rounded-3xl bg-tarjeta p-6 sm:grid-cols-[1fr_auto] sm:items-center xl:hidden">
+        <div>
+          <p data-lleva class="font-semibold">{paradas.length} actividades</p>
+          <progress data-barra max={paradas.length} value="0" aria-label={`Hecho del tema ${numero}`} class="barra mt-2 h-3"></progress>
+        </div>
+        <a data-seguir class="boton" href={paradas[0].destino}>Empezar</a>
+      </section>
+
+      <ol class="mt-7 grid gap-3">
+        {apartados.map(({ apartado, practicas }) => (
+          <li class="rounded-3xl bg-tarjeta p-2.5">
+            <a href={apartado.destino} data-clave={apartado.clave} data-total={apartado.total} data-destino class="group grid grid-cols-[auto_1fr] gap-x-3.5 rounded-2xl px-3 py-3 hover:bg-relleno">
+              <Hecho class="mt-0.5 size-7" />
+              <span>
+                <span class="block letra-tarjeta">{apartado.titulo}<span data-estado-dicho class="sr-only" /></span>
+                <span class="mt-1 block leading-snug text-suave">{apartado.resumen}</span>
+              </span>
+            </a>
+            {practicas.length > 0 && <ListaParadas paradas={practicas} />}
+          </li>
+        ))}
+      </ol>
+
+      <h2 class="mt-11 letra-seccion">{retos.length === 1 ? "Reto del tema" : "Retos del tema"}</h2>
+      <ListaParadas paradas={retos} class="mt-4 rounded-3xl bg-tarjeta p-2" />
+
+      <nav aria-label="Otros temas" class="mt-14 grid gap-4 sm:grid-cols-2">
+        {[["Tema anterior", anterior], ["Tema siguiente", siguiente]].map(([que, otro]) => typeof otro === "object" && (
+          <a href={otro.destino} class:list={["rounded-3xl bg-tarjeta p-6 hover:bg-relleno", otro === siguiente && "sm:col-start-2"]}>
+            <span class="block letra-nota text-suave">{que as string}</span>
+            <span class="mt-1 block letra-figura">{otro.numero}. {otro.titulo}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
+
+    <aside aria-label="El tema" class="max-xl:hidden">
+      <div class="sticky top-14 grid gap-3">
+        <section aria-label="Avance" class="rounded-3xl bg-tarjeta p-6">
+          <p data-lleva class="font-semibold">{paradas.length} actividades</p>
+          <progress data-barra max={paradas.length} value="0" aria-label={`Hecho del tema ${numero}`} class="barra mt-2.5 h-3"></progress>
+          <a data-seguir class="boton mt-5 w-full" href={paradas[0].destino}>Empezar</a>
+          <p class="mt-4 leading-snug text-suave">{apartados.length} apartados, unos {minutos} minutos de lectura.</p>
+        </section>
+        <section aria-labelledby="proyectar" class="rounded-3xl bg-tarjeta p-6">
+          <h2 id="proyectar" class="letra-figura">Para proyectar</h2>
+          <p class="mt-1.5 mb-3 leading-snug text-suave">Las figuras del tema, a pantalla completa y una a una.</p>
+          <a class="enlace" href={`${apartados[0].apartado.destino}?clase=0`}>Abrir el modo clase</a>
+        </section>
+      </div>
+    </aside>
+  </div>
+</Base>
+
+<script>
+  import { estadoDe } from "../../practica/avance";
+
+  function pinta() {
+    const paradas = [...document.querySelectorAll<HTMLAnchorElement>("main a[data-clave]")];
+    const pendientes = paradas.filter(({ dataset: { clave, total } }) => estadoDe(clave!, Number(total)) !== "hecho");
+    const hechas = paradas.length - pendientes.length;
+    for (const barra of document.querySelectorAll<HTMLProgressElement>("[data-barra]")) barra.value = hechas;
+    if (!hechas) return;
+    for (const texto of document.querySelectorAll("[data-lleva]")) texto.textContent = `${hechas} de ${paradas.length} completadas`;
+    for (const boton of document.querySelectorAll<HTMLAnchorElement>("[data-seguir]")) {
+      boton.textContent = pendientes.length ? "Continuar" : "Repasar";
+      boton.href = (pendientes[0] ?? paradas[0]).href;
+    }
+  }
+  pinta();
+  addEventListener("pageshow", (e) => e.persisted && pinta());
+</script>

@@ -53,12 +53,12 @@ const [primera] = paradas;
 
   <section aria-labelledby="temas" class="mx-auto max-w-6xl px-5 pt-14 md:px-8 md:pt-16">
     <h2 id="temas" class="sr-only">Los temas</h2>
-    <ul class="grid gap-x-7 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+    <ul class="grid gap-x-7 gap-y-5 sm:grid-cols-2 lg:grid-cols-5">
       {
-        temas.map(({ id, titulo, paradas }) => (
+        temas.map(({ numero, titulo, destino, paradas }) => (
           <li>
-            <a href={ruta(`temas/#${id}`)} class="grid gap-1.5 rounded-xl font-semibold hover:text-marca">
-              <span class="leading-tight">{titulo}</span>
+            <a href={destino} class="flex h-full flex-col justify-between gap-1.5 rounded-xl font-semibold hover:text-marca">
+              <span class="leading-tight">{numero}. {titulo}</span>
               <progress data-tema data-primera={paradas[0].destino} max={paradas.length} value="0" aria-label={`Hecho de ${titulo}`} class="barra h-3"></progress>
             </a>
           </li>
